@@ -1,0 +1,5 @@
+arXiv API Terms of Use Notification
+Date: 2026-11-28T11:29:05+01:00
+User notified to check the arXiv API Terms of Use at:
+https://info.arxiv.org/help/api/index.html
+and to check the individual license of every paper retrieved by the literature-search-arxiv skill for any restrictions.

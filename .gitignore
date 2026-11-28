@@ -1,0 +1,39 @@
+# Python & tooling
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+dist/
+build/
+
+# Environment & local secrets
+.env
+*.local
+
+# Large binary caches (stored on D:\rl-neural-geometry-cache or HF Hub)
+*.pt
+*.pth
+*.bin
+*.ckpt
+*.tar.gz
+*.zip
+papers/
+cache/
+tmp/
+*.tmp
+
+# Keep trained lightweight LoRA adapters (<2MB) and JSON/NPZ results tracked selectively
+!results/**/*.json
+!results/**/*.npz
+!results/**/*.safetensors
+!results/**/*.csv
+!results/**/*.png
+!results/**/*.svg
+!reports/**/*.pdf
+!reports/**/*.md
+!reports/**/*.png
+!docs/**/*
