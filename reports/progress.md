@@ -1,19 +1,20 @@
 # Progress Report
 
-**Last Updated:** 2026-11-28 11:42 CET  
-**Overall Completion:** ~18% (Phase 0 & Phase 1 complete; entering Phase 2 Core Implementation)
+**Last Updated:** 2026-11-28 11:55 CET  
+**Overall Completion:** ~30% (Core framework implemented & 11/11 tests passing; launching model screening)
 
 ## Completed
-- [x] Verified Python 3.12 + PyTorch `2.11.0+cu128` + `transformers 5.24.1` (`Qwen3_5ForCausalLM` & `Qwen3_5ForConditionalGeneration` confirmed) on NVIDIA GeForce RTX 5070 Laptop GPU, stored cleanly on `D:\rl-neural-geometry-cache\venv`.
-- [x] Read all three cited arXiv papers in full (`2405.14860`, `2602.10067`, `2611.26832`) + companion repositories (`goodfire-ai/geometric-supervision`, `JoshEngels/MultiDimensionalFeatures`).
-- [x] Wrote and fact-checked [reports/literature-review.md](literature-review.md) and [reports/state-of-the-art-review.md](state-of-the-art-review.md).
-- [x] Wrote timestamped [reports/preregistration.md](preregistration.md), [reports/planned-runs.md](planned-runs.md), and detailed [README.md](../README.md) — pushing to GitHub prior to any empirical results.
+- [x] Preregistration, literature review, SOTA review, and planned run matrix committed & pushed to GitHub (`20f46d4`).
+- [x] Implemented full modular framework in `src/rl_neural_geometry/` (Tracks A, B1, B2, differentiable & task CE baselines, leak-free G1/G2 probes, control plane builders, causal patching, reward-hacking diagnostics, live FastAPI dashboard, modular CLI pipeline).
+- [x] Wrote and passed all 11/11 unit & synthetic-Transformer mathematical verification tests (`uv run pytest -v`, 0 warnings).
+- [x] Completed Pre-Run Adversarial Self-Review (`reports/reviews/pre-run-review.md`) and implemented Fix #1 (`canonical_cot` base-CoT pre-answer frame calibration).
+- [x] Pushing verified codebase to GitHub prior to running any pretrained LLM.
 
 ## In Progress
-- [ ] Implementing modular framework in `src/rl_neural_geometry/` (`config.py`, `data.py`, `model.py`, `geometry.py`, `probes.py`, `trainers/`, `evaluate.py`, `patching.py`, `diagnostics.py`, `dashboard.py`, `pipeline.py`) and comprehensive unit/synthetic-circle test suite in `tests/`.
+- [ ] Real-time training dashboard running at `http://127.0.0.1:8765`.
+- [ ] Zero-training model screening on `Qwen/Qwen3.5-2B`, `Qwen/Qwen3.5-0.8B`, and `Qwen/Qwen3-1.7B` (VRAM, tokenization, base accuracy, CoT format rate, layer-wise G1 circle $R^2$, baseline perplexity).
 
 ## Next Up
-1. Complete `src/rl_neural_geometry/` and `tests/`, run `uv run pytest -v`, and push verified code to GitHub before launching model runs.
-2. Write pre-run adversarial methodology review (`reports/reviews/pre-run-review.md`).
-3. Run zero-training model screening on `Qwen/Qwen3.5-2B` (and companions) to inspect month tokenization, base accuracy, and layer-wise circular $R^2$, then lock `(edit_layer, supervise_layer)` and build frozen G1/G2 plane records.
-4. Train & evaluate main RL methods (Track B1 Latent-Action GRPO, Track B2 Antithetic ES + Procrustes $R^2$, Track A Token-Space RLFR), pushing to GitHub and Hugging Face after every milestone.
+1. Analyze screening results, lock `(edit_layer, supervise_layer)` from zero-training base probe $R^2$, fit leak-free G1 & G2 probes (`pipeline.py probes`), and freeze `canonical`, `canonical_cot`, `g1_cal`, `random`, and `span` planes (`pipeline.py planes`).
+2. Train & evaluate main RL methods (Track B1 Latent-Action GRPO, Track B2 Antithetic ES + non-differentiable Procrustes $R^2$, Track A Token-Space CISPO RLFR) — single seed first alongside untrained base, pushing to GitHub & Hugging Face after every milestone.
+3. Run controls, supervised/RLVR baselines, ablations, causal patching, multi-seed sweeps, interactive GitHub Pages site, and final paper (`reports/paper.pdf`).

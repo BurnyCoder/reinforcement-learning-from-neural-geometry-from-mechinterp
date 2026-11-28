@@ -1,0 +1,729 @@
+"""Top-level modular pipeline CLI for Reinforcement Learning from Neural Geometry.
+
+Phases (each delegates cleanly to its focused module):
+  1. screen : Zero-training Qwen model screening (tokenization, base acc, layer circle R^2)
+  2. probes : Leak-free G1 (neutral calendar) & G2 (a+b= Fourier) probe fitting
+  3. planes : Freeze canonical (G1, G2, G1+G2) and control (random, span) plane records on 2-24
+  4. run    : Train & evaluate one config + seed (Tracks A, B1, B2, controls, baselines, ablations)
+  5. patch  : Causal single-layer subspace activation patching & SVD difference analysis
+"""
+from __future__ import annotations
+
+import argparse
+import gc
+import json
+import os
+import shutil
+import time
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+import torch
+
+from . import data, diagnostics, evaluate, patching, probes
+from .config import (
+    RESULTS_DIR,
+    activations_cache_dir,
+    configure_hf_cache,
+    planes_cache_dir,
+    probes_cache_dir,
+    set_seed,
+)
+from .geometry import project_activations, ring_r2
+from .model import (
+    attached,
+    capture_many,
+    decoder_layers,
+    load_adapter,
+    load_text_backbone,
+    load_tokenizer,
+    runtime_fingerprint,
+)
+from .trainers.rl_es import train_es_geometry
+from .trainers.rl_latent_grpo import (
+    attached_latent_policy,
+    load_latent_policy,
+    train_latent_action_grpo,
+)
+from .trainers.rl_token_rlfr import train_token_rlfr
+from .trainers.supervised import train_diff_geometry, train_task_ce
+
+
+def model_slug(model_name: str) -> str:
+    return model_name.replace("/", "__").replace(" ", "_")
+
+
+def _atomic_write_json(path: Path, payload: dict[str, Any]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(path.name + ".tmp")
+    tmp.write_text(json.dumps(payload, indent=2, sort_keys=True), encoding="utf-8")
+    os.replace(tmp, path)
+
+
+# ---------------------------------------------------------------------------
+# Phase 1: Zero-Training Model Screening
+# ---------------------------------------------------------------------------
+
+def phase_screen(model_names: list[str], out_path: Path | None = None, cot_subset: int = 120) -> dict[str, Any]:
+    """Screen candidate Qwen models without any training."""
+    configure_hf_cache()
+    eval_rows, eval_prompts = data.evaluation_grid(96)
+    eval_ans = data.answers(eval_rows)
+    eval_sums = data.sums(eval_rows)
+    cal_prompts, cal_months, cal_tmpls = data.neutral_month_prompts()
+    train_rows, train_prompts = data.training_grid(24)
+    tr_months = data.carrier_values("input-month", train_rows)
+
+    # Stratified subset for fast CoT base accuracy screening (40 in-range + 80 OOD)
+    rng = np.random.default_rng(42)
+    in_idx = np.where(eval_sums <= 24)[0]
+    ood_idx = np.where(eval_sums >= 25)[0]
+    sub_idx = np.concatenate([
+        rng.choice(in_idx, size=min(40, len(in_idx)), replace=False),
+        rng.choice(ood_idx, size=min(max(1, cot_subset - 40), len(ood_idx)), replace=False),
+    ])
+    cot_rows = [eval_rows[int(i)] for i in sub_idx]
+
+    results: dict[str, Any] = {"timestamp": time.strftime("%Y-%m-%dT%H:%M:%S"), "models": {}}
+
+    for name in model_names:
+        t0 = time.time()
+        print(f"\n=== Screening {name} ===", flush=True)
+        tok = load_tokenizer(name)
+        spec = data.month_token_spec(tok)
+        model = load_text_backbone(name, device="cuda", dtype=torch.bfloat16)
+        vram_gb = torch.cuda.memory_allocated() / 1e9 if torch.cuda.is_available() else 0.0
+        n_layers = len(decoder_layers(model))
+        fp = runtime_fingerprint(name, model)
+
+        # 1. Direct prompt base accuracy (all 1074 prompts)
+        direct_eval = evaluate.evaluate_direct(model, tok, eval_prompts, eval_ans, spec, batch_size=32)
+        direct_bands = data.band_summary(direct_eval["predictions"], eval_ans, eval_sums)["bands"]
+
+        # 2. CoT base accuracy on stratified subset
+        cot_eval = evaluate.evaluate_cot(model, tok, cot_rows, max_new_tokens=72, batch_size=20)
+        cot_hack = diagnostics.cot_reward_hacking_metrics(
+            cot_eval["completions"],
+            [data.parse_cot_completion(c)["month_mention_count"] for c in cot_eval["completions"]],
+        )
+
+        # 3. Layer-by-layer G1 Period-12 circle probe R^2 on neutral calendar prompts & transfer to months task
+        pairs = [(l, "resid") for l in range(n_layers)]
+        cal_acts = capture_many(model, tok, cal_prompts, pairs, batch_size=64, dtype=torch.float32)
+        tr_acts = capture_many(model, tok, train_prompts, pairs, batch_size=64, dtype=torch.float32)
+
+        layer_circle_profile = []
+        for l in range(n_layers):
+            fit = probes.fit_month_circle_probe(cal_acts[(l, "resid")].numpy(), cal_months, cal_tmpls)
+            w, b = fit["weight"], fit["bias"]
+            pts_tr = tr_acts[(l, "resid")].numpy() @ w.T + b[None, :]
+            tr_r2 = ring_r2(pts_tr, tr_months, 12)
+            layer_circle_profile.append({
+                "layer": l,
+                "block_type": fp["layer_types"][l],
+                "neutral_ridge_r2": round(fit["ridge_r2"]["mean"], 4),
+                "neutral_engels_pca_r2": round(fit["engels_pca_r2"]["mean"], 4),
+                "months_task_ring_r2": round(float(tr_r2), 4) if tr_r2 is not None else None,
+            })
+
+        # 4. Off-target baseline perplexity
+        ppl = diagnostics.evaluate_perplexity(model, tok)
+
+        entry = {
+            "model_name": name,
+            "vram_allocated_gb": round(vram_gb, 3),
+            "runtime": fp,
+            "month_token_spec": spec,
+            "direct_bands": direct_bands,
+            "direct_top1_is_month_rate": direct_eval["top1_is_month_rate"],
+            "direct_mean_nll": float(np.mean(direct_eval["nll"])),
+            "cot_subset_n": len(cot_rows),
+            "cot_bands": cot_eval["bands"],
+            "cot_strict_bands": cot_eval["strict_bands"],
+            "cot_format_rate": cot_eval["format_rate"],
+            "cot_diagnostics": cot_hack,
+            "cot_sample_outputs": [
+                {
+                    "prompt": data.render_cot_prompt(cot_rows[i]),
+                    "answer": cot_rows[i]["answer_month"],
+                    "sum": cot_rows[i]["sum"],
+                    "completion": cot_eval["completions"][i],
+                }
+                for i in range(min(6, len(cot_rows)))
+            ],
+            "layer_circle_profile": layer_circle_profile,
+            "perplexity": ppl,
+            "elapsed_s": round(time.time() - t0, 1),
+        }
+        results["models"][name] = entry
+        print(
+            f"  VRAM={vram_gb:.2f}GB | single_tok={spec['all_single_token']} | "
+            f"Direct 2-24={100*direct_bands['2-24']['accuracy']:.1f}% "
+            f"25-96={100*direct_bands['25-96']['accuracy']:.1f}% "
+            f"2-96={100*direct_bands['2-96']['accuracy']:.1f}% | "
+            f"CoT 25-96={100*cot_eval['bands']['25-96']['accuracy']:.1f}% (fmt={100*cot_eval['format_rate']:.1f}%)",
+            flush=True,
+        )
+        del model
+        gc.collect()
+        if torch.cuda.is_available():
+            torch.cuda.empty_cache()
+
+    out = out_path or (RESULTS_DIR / "screening" / "model_screening.json")
+    _atomic_write_json(out, results)
+    print(f"Saved screening report -> {out}", flush=True)
+    return results
+
+
+# ---------------------------------------------------------------------------
+# Phase 2: Leak-Free Probe Fitting (G1 Neutral Calendar + G2 Addition Fourier)
+# ---------------------------------------------------------------------------
+
+def phase_fit_probes(
+    model_name: str,
+    layers: list[int] | None = None,
+    periods: list[int] | None = None,
+    operand_max: int = 120,
+    batch_size: int = 128,
+) -> Path:
+    """Fit leak-free G1 (neutral calendar) and G2 (a+b= addition) probes and cache on D:."""
+    configure_hf_cache()
+    slug = model_slug(model_name)
+    out_dir = probes_cache_dir() / slug
+    out_dir.mkdir(parents=True, exist_ok=True)
+
+    tok = load_tokenizer(model_name)
+    model = load_text_backbone(model_name, device="cuda", dtype=torch.bfloat16)
+    n_layers = len(decoder_layers(model))
+    target_layers = layers if layers is not None else list(range(n_layers))
+    target_periods = periods if periods is not None else [2, 3, 4, 5, 6, 8, 10, 12, 15, 20, 24, 25, 30, 50]
+    pairs = [(l, "resid") for l in target_layers]
+
+    # 1. G1: Neutral calendar prompts
+    cal_prompts, cal_months, cal_tmpls = data.neutral_month_prompts()
+    print(f"[probes] Capturing {len(cal_prompts)} neutral calendar prompts at {len(target_layers)} layers...", flush=True)
+    cal_acts = capture_many(model, tok, cal_prompts, pairs, batch_size=64, dtype=torch.float32)
+
+    # 2. G2: Plain addition prompts "{a}+{b}="
+    add_prompts, first, second = data.addition_prompts(1, operand_max)
+    add_values = {"input-month": first, "offset": second, "sum": first + second}
+    print(f"[probes] Capturing {len(add_prompts)} addition prompts ('a+b=', 1..{operand_max}) at {len(target_layers)} layers...", flush=True)
+    t0 = time.time()
+    add_acts = capture_many(model, tok, add_prompts, pairs, batch_size=batch_size, dtype=torch.bfloat16)
+    print(f"[probes] Addition harvest done in {time.time()-t0:.1f}s", flush=True)
+
+    del model
+    gc.collect()
+    if torch.cuda.is_available():
+        torch.cuda.empty_cache()
+
+    summary: dict[str, Any] = {"model_name": model_name, "operand_max": operand_max, "periods": target_periods, "layers": {}}
+    for l in target_layers:
+        t1 = time.time()
+        g1_fit = probes.fit_month_circle_probe(cal_acts[(l, "resid")].numpy(), cal_months, cal_tmpls)
+        g2_planes = probes.fit_fourier_probes_batched(
+            add_acts[(l, "resid")].float(),
+            add_values,
+            carriers=["input-month", "offset", "sum"],
+            periods=target_periods,
+            device="cuda" if torch.cuda.is_available() else "cpu",
+            epochs=400,
+            lr=1e-3,
+        )
+        layer_payload = {
+            "g1_neutral_month_p12": g1_fit,
+            "g2_fourier": g2_planes,
+        }
+        torch.save(layer_payload, out_dir / f"L{l}__resid.pt")
+        r2_g2_summary = {
+            k: round(float(np.nanmean([v["r2"]["cos"], v["r2"]["sin"]])), 4)
+            for k, v in g2_planes.items()
+            if any(k.endswith(f"__p{p}") for p in (2, 5, 10, 12, 20))
+        }
+        summary["layers"][str(l)] = {
+            "g1_ridge_r2": round(g1_fit["ridge_r2"]["mean"], 4),
+            "g1_engels_pca_r2": round(g1_fit["engels_pca_r2"]["mean"], 4),
+            "g2_key_r2": r2_g2_summary,
+            "seconds": round(time.time() - t1, 1),
+        }
+        print(
+            f"  L{l:02d}: G1_R2={g1_fit['ridge_r2']['mean']:.3f} (PCA={g1_fit['engels_pca_r2']['mean']:.3f}) | "
+            f"G2 sum p10={r2_g2_summary.get('sum__p10', float('nan')):.3f} "
+            f"p12={r2_g2_summary.get('sum__p12', float('nan')):.3f} ({time.time()-t1:.1f}s)",
+            flush=True,
+        )
+
+    _atomic_write_json(out_dir / "probe_summary.json", summary)
+    _atomic_write_json(RESULTS_DIR / "probes" / f"{slug}_probe_summary.json", summary)
+    return out_dir
+
+
+# ---------------------------------------------------------------------------
+# Phase 3: Build Frozen Plane Records on 2-24 (Canonical + Random + Span)
+# ---------------------------------------------------------------------------
+
+def phase_build_planes(
+    model_name: str,
+    layers: list[int],
+    periods: list[int] | None = None,
+    control_seeds: list[int] | None = None,
+) -> Path:
+    """Freeze base-model geometry records (c0, r0, sigma0, Q0) strictly on sums 2..24."""
+    configure_hf_cache()
+    slug = model_slug(model_name)
+    p_dir = probes_cache_dir() / slug
+    out_dir = planes_cache_dir() / slug
+    out_dir.mkdir(parents=True, exist_ok=True)
+    target_periods = periods if periods is not None else [2, 5, 10, 12, 20]
+    c_seeds = control_seeds if control_seeds is not None else [42, 43, 44]
+
+    train_rows, train_prompts = data.training_grid(24)
+    vals_map = {
+        "input-month": data.carrier_values("input-month", train_rows),
+        "offset": data.carrier_values("offset", train_rows),
+        "sum": data.carrier_values("sum", train_rows, allow_answer_carrier=True),
+    }
+
+    tok = load_tokenizer(model_name)
+    model = load_text_backbone(model_name, device="cuda", dtype=torch.bfloat16)
+    acts_by_layer = capture_many(model, tok, train_prompts, [(l, "resid") for l in layers], batch_size=64, dtype=torch.float32)
+
+    # Pre-Run Red-Team Fix #1: Also calibrate base-CoT pre-answer frames strictly on 2-24
+    # (same frozen probe directions W, b, matched center/radius/spread/Q0 at 'Answer:')
+    base_cot_train = evaluate.evaluate_cot(model, tok, train_rows, max_new_tokens=72, batch_size=24)
+    cot_pa_prompts = [data.render_cot_prompt(r) + pa for r, pa in zip(train_rows, base_cot_train["pre_answer_texts"])]
+    cot_acts_by_layer = capture_many(model, tok, cot_pa_prompts, [(l, "resid") for l in layers], batch_size=48, dtype=torch.float32)
+
+    del model
+    gc.collect()
+    if torch.cuda.is_available():
+        torch.cuda.empty_cache()
+
+    report: dict[str, Any] = {"model_name": model_name, "layers": {}, "base_cot_train_format_rate": base_cot_train["format_rate"]}
+    for l in layers:
+        probe_data = torch.load(p_dir / f"L{l}__resid.pt", map_location="cpu", weights_only=False)
+        acts = acts_by_layer[(l, "resid")].numpy()
+        cot_acts = cot_acts_by_layer[(l, "resid")].numpy()
+
+        # Build canonical G2 (Fourier) + G1 (neutral calendar period-12 for input-month) records
+        canonical: dict[str, dict[str, Any]] = {}
+        canonical_cot: dict[str, dict[str, Any]] = {}
+        g1 = probe_data["g1_neutral_month_p12"]
+        pts_g1 = acts @ g1["weight"].T + g1["bias"][None, :]
+        g1_rec = probes.build_plane_record(
+            g1["weight"], g1["bias"], pts_g1, vals_map["input-month"], period=12, probe_source=g1["probe_source"]
+        )
+        pts_g1_cot = cot_acts @ g1["weight"].T + g1["bias"][None, :]
+        g1_rec_cot = probes.build_plane_record(
+            g1["weight"], g1["bias"], pts_g1_cot, vals_map["input-month"], period=12, probe_source=g1["probe_source"] + "_cot"
+        )
+        g1_r2_on_months = ring_r2(pts_g1, vals_map["input-month"], 12)
+
+        g2 = probe_data["g2_fourier"]
+        for carrier in ("input-month", "offset", "sum"):
+            for p in target_periods:
+                key = f"{carrier}__p{p}"
+                if key not in g2:
+                    continue
+                entry = g2[key]
+                pts = acts @ entry["weight"].T + entry["bias"][None, :]
+                canonical[key] = probes.build_plane_record(
+                    entry["weight"], entry["bias"], pts, vals_map[carrier], period=p, probe_source="fourier_addition"
+                )
+                pts_c = cot_acts @ entry["weight"].T + entry["bias"][None, :]
+                canonical_cot[key] = probes.build_plane_record(
+                    entry["weight"], entry["bias"], pts_c, vals_map[carrier], period=p, probe_source="fourier_addition_cot"
+                )
+
+        g1_only: dict[str, dict[str, Any]] = {
+            "input-month__p12": g1_rec,
+            "offset__p12": canonical["offset__p12"],
+            "sum__p12": canonical["sum__p12"],
+        }
+        g1_only_cot: dict[str, dict[str, Any]] = {
+            "input-month__p12": g1_rec_cot,
+            "offset__p12": canonical_cot["offset__p12"],
+            "sum__p12": canonical_cot["sum__p12"],
+        }
+        fourier_p12_r2 = ring_r2(
+            acts @ g2["input-month__p12"]["weight"].T + g2["input-month__p12"]["bias"][None, :],
+            vals_map["input-month"],
+            12,
+        )
+        if (g1_r2_on_months or -1.0) >= (fourier_p12_r2 or -1.0):
+            canonical["input-month__p12"] = g1_rec
+            canonical_cot["input-month__p12"] = g1_rec_cot
+
+        probes.save_plane_records(out_dir / "canonical" / f"L{l}__resid.pt", canonical)
+        probes.save_plane_records(out_dir / "canonical_cot" / f"L{l}__resid.pt", canonical_cot)
+        probes.save_plane_records(out_dir / "g1_cal" / f"L{l}__resid.pt", g1_only)
+        probes.save_plane_records(out_dir / "g1_cal_cot" / f"L{l}__resid.pt", g1_only_cot)
+
+        # Controls built strictly from output-free input-month & offset planes
+        of_canonical = {k: v for k, v in canonical.items() if not k.startswith("sum__")}
+        for c_seed in c_seeds:
+            rand_recs = probes.build_control_planes(of_canonical, acts, vals_map, mode="random", seed=c_seed)
+            span_recs = probes.build_control_planes(of_canonical, acts, vals_map, mode="span", seed=c_seed)
+            probes.save_plane_records(out_dir / f"random_seed{c_seed}" / f"L{l}__resid.pt", rand_recs)
+            probes.save_plane_records(out_dir / f"span_seed{c_seed}" / f"L{l}__resid.pt", span_recs)
+
+        layer_info = {
+            "g1_cal_input_month_p12_r2_on_train": round(float(g1_r2_on_months or 0.0), 4),
+            "g2_fourier_input_month_p12_r2_on_train": round(float(fourier_p12_r2 or 0.0), 4),
+            "planes": {
+                k: {
+                    "r0": round(v["base_centroid_radius"], 4),
+                    "sigma0": round(v["base_within_rms"], 4),
+                    "source": v["probe_source"],
+                }
+                for k, v in canonical.items()
+            },
+        }
+        report["layers"][str(l)] = layer_info
+        print(
+            f"[planes] L{l:02d}: G1_cal p12 R^2={layer_info['g1_cal_input_month_p12_r2_on_train']:.3f} vs "
+            f"G2_fourier p12 R^2={layer_info['g2_fourier_input_month_p12_r2_on_train']:.3f}",
+            flush=True,
+        )
+
+    _atomic_write_json(out_dir / "planes_report.json", report)
+    _atomic_write_json(RESULTS_DIR / "planes" / f"{slug}_planes_report.json", report)
+    return out_dir
+
+
+# ---------------------------------------------------------------------------
+# Phase 4: Execute One Config + Seed (Train + Full Eval + Geometry + PPL)
+# ---------------------------------------------------------------------------
+
+def _load_planes_for_config(config: dict[str, Any], seed: int) -> dict[str, dict[str, Any]]:
+    slug = model_slug(config["model_name"])
+    plane_set = str(config["planes"])
+    sup_layer = int(config["supervise_layer"])
+    site = str(config["site"])
+    if plane_set in ("random", "span"):
+        path = planes_cache_dir() / slug / f"{plane_set}_seed{seed}" / f"L{sup_layer}__{site}.pt"
+    else:
+        path = planes_cache_dir() / slug / plane_set / f"L{sup_layer}__{site}.pt"
+    return probes.load_plane_records(path)
+
+
+def run_single_experiment(
+    config: dict[str, Any],
+    seed: int,
+    model: Any,
+    tokenizer: Any,
+    month_spec: dict[str, Any],
+    out_dir: Path,
+    eval_ppl: bool = True,
+) -> dict[str, Any]:
+    """Train one config+seed, run full 1074-prompt evaluation & geometry capture, and save atomically."""
+    out_dir = Path(out_dir)
+    if (out_dir / "result.json").is_file():
+        print(f"[skip] Already complete: {out_dir}", flush=True)
+        return json.loads((out_dir / "result.json").read_text(encoding="utf-8"))
+
+    method = str(config["method"])
+    sup_layer = int(config["supervise_layer"])
+    site = str(config["site"])
+    eval_rows, eval_prompts = data.evaluation_grid(int(config["eval_max_sum"]))
+    eval_ans = data.answers(eval_rows)
+    eval_sums = data.sums(eval_rows)
+
+    # Always load canonical planes for geometry evaluation reporting
+    slug = model_slug(config["model_name"])
+    canon_planes = probes.load_plane_records(
+        planes_cache_dir() / slug / "canonical" / f"L{sup_layer}__{site}.pt"
+    )
+    train_planes = _load_planes_for_config(config, seed) if method not in ("base_direct", "base_cot", "task_ce") else None
+
+    train_out: dict[str, Any] = {"history": [], "train_seconds": 0.0}
+    attach_ctx = attached(model, None)
+
+    if method == "base_direct" or method == "base_cot":
+        pass
+    elif method == "diff_geometry":
+        assert train_planes is not None
+        train_out = train_diff_geometry(config, seed, model, tokenizer, train_planes, out_dir)
+        attach_ctx = attached(model, train_out["params"], train_out["scaling"])
+    elif method == "task_ce":
+        train_out = train_task_ce(config, seed, model, tokenizer, month_spec, out_dir)
+        attach_ctx = attached(model, train_out["params"], train_out["scaling"])
+    elif method == "latent_action_grpo":
+        assert train_planes is not None
+        train_out = train_latent_action_grpo(config, seed, model, tokenizer, train_planes, out_dir)
+        attach_ctx = attached_latent_policy(model, train_out["policy"], train_out["edit_layer"])
+    elif method == "es":
+        assert train_planes is not None
+        train_out = train_es_geometry(config, seed, model, tokenizer, train_planes, out_dir)
+        attach_ctx = attached(model, train_out["params"], train_out["scaling"])
+    elif method == "token_rlfr":
+        train_out = train_token_rlfr(config, seed, model, tokenizer, train_planes, out_dir)
+        attach_ctx = attached(model, train_out["params"], train_out["scaling"])
+    else:
+        raise ValueError(f"Unknown method {method!r}")
+
+    t_eval = time.time()
+    is_cot = method in ("base_cot", "token_rlfr")
+    with attach_ctx:
+        # Always score direct 1074 prompts (fast!) so every adapter is comparable on direct too
+        direct_eval = evaluate.evaluate_direct(model, tokenizer, eval_prompts, eval_ans, month_spec, batch_size=32)
+        direct_summary = data.band_summary(direct_eval["predictions"], eval_ans, eval_sums)
+        direct_ood_mask = eval_sums >= 25
+        direct_ci = evaluate.bootstrap_accuracy_ci((direct_eval["predictions"] == eval_ans)[direct_ood_mask])
+        geom_report = evaluate.evaluate_geometry(
+            model, tokenizer, eval_rows, eval_prompts, canon_planes, sup_layer, site, batch_size=48
+        )
+        ppl_report = diagnostics.evaluate_perplexity(model, tokenizer) if eval_ppl else None
+
+        cot_report = None
+        cot_hack = None
+        cot_geom = None
+        if is_cot:
+            # Full 1074-prompt CoT eval (or configured eval_cot_limit)
+            cot_limit = int(config.get("eval_cot_limit", len(eval_rows)))
+            if cot_limit < len(eval_rows):
+                rng = np.random.default_rng(42)
+                in_i = np.where(eval_sums <= 24)[0]
+                ood_i = np.where(eval_sums >= 25)[0]
+                sel = np.sort(np.concatenate([
+                    rng.choice(in_i, size=min(len(in_i), cot_limit // 4), replace=False),
+                    rng.choice(ood_i, size=min(len(ood_i), cot_limit - cot_limit // 4), replace=False),
+                ]))
+                c_rows = [eval_rows[int(i)] for i in sel]
+            else:
+                c_rows = eval_rows
+            cot_report = evaluate.evaluate_cot(model, tokenizer, c_rows, max_new_tokens=int(config.get("max_new_tokens", 72)), batch_size=24)
+            cot_hack = diagnostics.cot_reward_hacking_metrics(
+                cot_report["completions"],
+                [data.parse_cot_completion(c)["month_mention_count"] for c in cot_report["completions"]],
+            )
+            # Measure pre-answer circular geometry on CoT outputs!
+            pa_prompts = [data.render_cot_prompt(r) + pa for r, pa in zip(c_rows, cot_report["pre_answer_texts"])]
+            cot_geom = evaluate.evaluate_geometry(
+                model, tokenizer, c_rows, pa_prompts, canon_planes, sup_layer, site, batch_size=32
+            )
+
+    eval_seconds = round(time.time() - t_eval, 2)
+
+    # Save predictions & geometry artifacts
+    out_dir.mkdir(parents=True, exist_ok=True)
+    np.savez_compressed(
+        out_dir / "predictions.npz",
+        month_logits=direct_eval["month_logits"],
+        predictions=direct_eval["predictions"],
+        nll=direct_eval["nll"],
+        sum=eval_sums,
+        answers=eval_ans,
+    )
+    _atomic_write_json(out_dir / "geometry.json", {"direct": geom_report, "cot": cot_geom})
+
+    primary_bands = cot_report["bands"] if (is_cot and cot_report is not None) else direct_summary["bands"]
+    primary_per_sum = cot_report["per_sum"] if (is_cot and cot_report is not None) else direct_summary["per_sum"]
+    if is_cot and cot_report is not None:
+        c_ans = data.answers(c_rows)
+        c_sums = data.sums(c_rows)
+        primary_ci = evaluate.bootstrap_accuracy_ci((cot_report["predictions"] == c_ans)[c_sums >= 25])
+        # Save sample CoT completions (positive & negative examples!)
+        sample_examples = [
+            {
+                "sum": int(c_rows[i]["sum"]),
+                "input_month": c_rows[i]["input_month"],
+                "offset": int(c_rows[i]["offset"]),
+                "ground_truth": c_rows[i]["answer_month"],
+                "predicted": data.MONTHS[int(cot_report["predictions"][i])] if int(cot_report["predictions"][i]) >= 0 else "INVALID",
+                "correct": bool(cot_report["predictions"][i] == c_ans[i]),
+                "completion": cot_report["completions"][i],
+            }
+            for i in range(min(40, len(c_rows)))
+        ]
+        _atomic_write_json(out_dir / "cot_samples.json", {"samples": sample_examples})
+        np.savez_compressed(
+            out_dir / "cot_predictions.npz",
+            predictions=cot_report["predictions"],
+            strict_predictions=cot_report["strict_predictions"],
+            sum=c_sums,
+            answers=c_ans,
+        )
+    else:
+        primary_ci = direct_ci
+
+    result = {
+        "config_id": config["config_id"],
+        "config_hash": config["config_hash"],
+        "seed": seed,
+        "config": config,
+        "bands": primary_bands,
+        "per_sum": primary_per_sum,
+        "primary_ood_ci": primary_ci,
+        "direct_bands": direct_summary["bands"],
+        "direct_top1_is_month_rate": direct_eval["top1_is_month_rate"],
+        "direct_mean_nll": float(np.mean(direct_eval["nll"])),
+        "cot_format_rate": cot_report["format_rate"] if cot_report else None,
+        "cot_strict_bands": cot_report["strict_bands"] if cot_report else None,
+        "cot_diagnostics": cot_hack,
+        "geometry_summary": {
+            k: {s: v[s]["ring_r2"] for s in ("2-24", "25-96", "2-96")}
+            for k, v in geom_report["planes"].items()
+        },
+        "cot_geometry_summary": (
+            {k: {s: v[s]["ring_r2"] for s in ("2-24", "25-96", "2-96")} for k, v in cot_geom["planes"].items()}
+            if cot_geom
+            else None
+        ),
+        "perplexity": ppl_report,
+        "history": train_out["history"],
+        "wall_time_s": {"train": train_out["train_seconds"], "eval": eval_seconds},
+        "runtime": runtime_fingerprint(config["model_name"], model),
+    }
+    _atomic_write_json(out_dir / "result.json", result)
+    print(
+        f"[done] {config['config_id']} seed={seed} | 2-24={100*primary_bands['2-24']['accuracy']:.1f}% | "
+        f"25-48={100*primary_bands['25-48']['accuracy']:.1f}% | 49-96={100*primary_bands['49-96']['accuracy']:.1f}% | "
+        f"25-96={100*primary_bands['25-96']['accuracy']:.1f}% | 2-96={100*primary_bands['2-96']['accuracy']:.1f}%",
+        flush=True,
+    )
+    return result
+
+
+# ---------------------------------------------------------------------------
+# Phase 5: Causal Subspace Activation Patching Suite (Todd et al. Tables 6-7)
+# ---------------------------------------------------------------------------
+
+def phase_causal_patching(
+    model_name: str,
+    run_dir: Path,
+    supervise_layer: int,
+    site: str = "resid",
+    out_path: Path | None = None,
+) -> dict[str, Any]:
+    """Test causal sufficiency of supervised circular planes vs top-k SVD difference directions."""
+    configure_hf_cache()
+    run_dir = Path(run_dir)
+    res = json.loads((run_dir / "result.json").read_text(encoding="utf-8"))
+    cfg = res["config"]
+    slug = model_slug(model_name)
+
+    tok = load_tokenizer(model_name)
+    spec = data.month_token_spec(tok)
+    model = load_text_backbone(model_name, device="cuda", dtype=torch.bfloat16)
+
+    eval_rows, eval_prompts = data.evaluation_grid(96)
+    eval_ans = data.answers(eval_rows)
+    eval_sums = data.sums(eval_rows)
+    canon_planes = probes.load_plane_records(
+        planes_cache_dir() / slug / "canonical" / f"L{supervise_layer}__{site}.pt"
+    )
+    sup_keys = [
+        f"{c}__p{p}" for c in cfg["carriers"] for p in cfg["periods"] if f"{c}__p{p}" in canon_planes
+    ]
+
+    # Load donor adapter or latent policy
+    if (run_dir / "latent_policy.safetensors").is_file():
+        pol, e_layer = load_latent_policy(run_dir / "latent_policy.safetensors", device="cuda")
+        donor_ctx = attached_latent_policy(model, pol, e_layer)
+    else:
+        params, scaling = load_adapter(run_dir / "adapter.safetensors", device="cuda")
+        donor_ctx = attached(model, params, scaling)
+
+    base_accs, base_states, _ = patching.score_with_subspace_patch(
+        model, tok, eval_prompts, eval_ans, eval_sums, spec, supervise_layer, site
+    )
+    with donor_ctx:
+        donor_accs, donor_states, _ = patching.score_with_subspace_patch(
+            model, tok, eval_prompts, eval_ans, eval_sums, spec, supervise_layer, site
+        )
+
+    planes_basis = patching.plane_subspace_basis(canon_planes, sup_keys)
+    planes_rank = int(planes_basis.shape[1])
+    patch_results: dict[str, Any] = {
+        "base": base_accs,
+        "donor": donor_accs,
+        "supervised_planes_rank": planes_rank,
+        "conditions": {},
+    }
+
+    # 1. Patch supervised circular planes into base
+    accs_p, _, _ = patching.score_with_subspace_patch(
+        model, tok, eval_prompts, eval_ans, eval_sums, spec, supervise_layer, site,
+        donor_states=donor_states, basis=planes_basis,
+    )
+    patch_results["conditions"]["base_from_donor_planes"] = accs_p
+
+    # 2. Random rank-matched subspace controls (3 seeds)
+    for rseed in (101, 102, 103):
+        rb = patching.random_subspace(base_states.shape[1], planes_rank, seed=rseed)
+        accs_r, _, _ = patching.score_with_subspace_patch(
+            model, tok, eval_prompts, eval_ans, eval_sums, spec, supervise_layer, site,
+            donor_states=donor_states, basis=rb,
+        )
+        patch_results["conditions"][f"base_from_donor_random_s{rseed}"] = accs_r
+
+    # 3. Top-k SVD difference subspace sweep (k in 1, 2, 4, 8, 16, 32)
+    for k in (1, 2, 4, 8, 16, 32):
+        db = patching.difference_subspace(base_states, donor_states, rank=k, centered=True)
+        accs_d, _, _ = patching.score_with_subspace_patch(
+            model, tok, eval_prompts, eval_ans, eval_sums, spec, supervise_layer, site,
+            donor_states=donor_states, basis=db,
+        )
+        patch_results["conditions"][f"base_from_donor_diff_k{k}"] = accs_d
+
+    # 4. Synthetic variable means inside top-16 SVD difference subspace (Todd et al. Table 7)
+    db16 = patching.difference_subspace(base_states, donor_states, rank=16, centered=True)
+    for var_name, grp in (
+        ("sum", data.carrier_values("sum", eval_rows, allow_answer_carrier=True)),
+        ("offset", data.carrier_values("offset", eval_rows)),
+        ("input_month", data.carrier_values("input-month", eval_rows)),
+    ):
+        syn_states = patching.synthetic_group_mean_states(donor_states, grp)
+        accs_s, _, _ = patching.score_with_subspace_patch(
+            model, tok, eval_prompts, eval_ans, eval_sums, spec, supervise_layer, site,
+            donor_states=syn_states, basis=db16,
+        )
+        patch_results["conditions"][f"synthetic_mean_{var_name}_in_diff_k16"] = accs_s
+
+    # 5. Necessity check: ablate supervised planes inside donor (patch base into donor)
+    with donor_ctx:
+        accs_ablate, _, _ = patching.score_with_subspace_patch(
+            model, tok, eval_prompts, eval_ans, eval_sums, spec, supervise_layer, site,
+            donor_states=base_states, basis=planes_basis,
+        )
+    patch_results["conditions"]["donor_ablate_planes_to_base"] = accs_ablate
+
+    out = out_path or (run_dir / f"patching_L{supervise_layer}.json")
+    _atomic_write_json(out, patch_results)
+    del model
+    gc.collect()
+    if torch.cuda.is_available():
+        torch.cuda.empty_cache()
+    return patch_results
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="RL from Neural Geometry modular pipeline")
+    sub = parser.add_subparsers(dest="cmd", required=True)
+
+    p_scr = sub.add_parser("screen")
+    p_scr.add_argument("--models", nargs="+", default=["Qwen/Qwen3.5-2B", "Qwen/Qwen3.5-0.8B"])
+    p_scr.add_argument("--cot-subset", type=int, default=120)
+
+    p_prb = sub.add_parser("probes")
+    p_prb.add_argument("--model", default="Qwen/Qwen3.5-2B")
+    p_prb.add_argument("--layers", type=int, nargs="*", default=None)
+    p_prb.add_argument("--operand-max", type=int, default=120)
+
+    p_pln = sub.add_parser("planes")
+    p_pln.add_argument("--model", default="Qwen/Qwen3.5-2B")
+    p_pln.add_argument("--layers", type=int, nargs="+", required=True)
+
+    args = parser.parse_args()
+    if args.cmd == "screen":
+        phase_screen(args.models, cot_subset=args.cot_subset)
+    elif args.cmd == "probes":
+        phase_fit_probes(args.model, layers=args.layers, operand_max=args.operand_max)
+    elif args.cmd == "planes":
+        phase_build_planes(args.model, layers=args.layers)
+
+
+if __name__ == "__main__":
+    main()

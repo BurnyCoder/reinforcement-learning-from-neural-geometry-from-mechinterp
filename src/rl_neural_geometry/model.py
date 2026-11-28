@@ -1,0 +1,387 @@
+"""Model loading, Qwen3.5 text-backbone handling, hook-based LoRA, and activation capture.
+
+LoRA forward-hook and truncated activation-capture design grounded in:
+- Todd et al. (2026, arXiv:2611.26832):
+  https://github.com/goodfire-ai/geometric-supervision/blob/main/src/common/lora.py
+  https://github.com/goodfire-ai/geometric-supervision/blob/main/src/months/capture.py
+"""
+from __future__ import annotations
+
+import math
+from contextlib import contextmanager
+from pathlib import Path
+from typing import Any
+
+import torch
+from safetensors import safe_open
+from safetensors.torch import save_file
+from torch import nn
+
+from .config import configure_hf_cache
+
+MLP_MODULES = ["gate_proj", "up_proj", "down_proj"]
+ATTENTION_MODULES = ["q_proj", "k_proj", "v_proj", "o_proj"]
+
+
+def load_tokenizer(model_name: str, padding_side: str = "left") -> Any:
+    """Load tokenizer with left padding so position -1 is always the final prompt token."""
+    configure_hf_cache()
+    from transformers import AutoTokenizer
+
+    tok = AutoTokenizer.from_pretrained(model_name, trust_remote_code=False)
+    if tok.pad_token is None:
+        tok.pad_token = tok.eos_token
+    tok.padding_side = padding_side
+    return tok
+
+
+def load_text_backbone(
+    model_name: str,
+    device: str = "cuda",
+    dtype: torch.dtype = torch.bfloat16,
+) -> Any:
+    """Load a frozen text causal LM in bfloat16, stripping unused vision encoders on Qwen3.5.
+
+    On `Qwen/Qwen3.5-*` (config.model_type == 'qwen3_5'), uses `Qwen3_5ForCausalLM`
+    directly with `config.text_config` or `AutoModelForCausalLM` so the ~0.7 GB vision
+    tower is never allocated on the 8 GB RTX 5070 GPU.
+    """
+    configure_hf_cache()
+    from transformers import AutoConfig, AutoModelForCausalLM
+
+    cfg = AutoConfig.from_pretrained(model_name)
+    if getattr(cfg, "model_type", None) == "qwen3_5":
+        from transformers import Qwen3_5ForCausalLM
+
+        # Qwen3_5ForCausalLM expects Qwen3_5TextConfig and loads matching text weights
+        # directly from a Qwen3_5ForConditionalGeneration checkpoint (ignoring visual.*).
+        text_cfg = getattr(cfg, "text_config", cfg)
+        model = Qwen3_5ForCausalLM.from_pretrained(
+            model_name,
+            config=text_cfg,
+            dtype=dtype,
+            low_cpu_mem_usage=True,
+        )
+    else:
+        model = AutoModelForCausalLM.from_pretrained(
+            model_name,
+            dtype=dtype,
+            low_cpu_mem_usage=True,
+        )
+
+    model = model.to(device)
+    model.eval()
+    for p in model.parameters():
+        p.requires_grad_(False)
+    return model
+
+
+def decoder_layers(model: Any) -> nn.ModuleList:
+    """Architecture-agnostic accessor for the transformer/hybrid decoder block list."""
+    # Direct synthetic test models or causal LMs
+    if hasattr(model, "layers") and isinstance(model.layers, (nn.ModuleList, list)):
+        return model.layers
+    inner = model
+    for attr in ("language_model", "model", "transformer"):
+        if hasattr(inner, attr):
+            cand = getattr(inner, attr)
+            if hasattr(cand, "layers"):
+                return cand.layers
+            if hasattr(cand, "h"):
+                return cand.h
+            inner = cand
+    if hasattr(inner, "layers"):
+        return inner.layers
+    raise AttributeError(f"Could not locate decoder layers on {type(model).__name__}")
+
+
+def hidden_size(model: Any) -> int:
+    cfg = getattr(model, "config", None)
+    if cfg is not None:
+        if hasattr(cfg, "hidden_size"):
+            return int(cfg.hidden_size)
+        if hasattr(cfg, "text_config") and hasattr(cfg.text_config, "hidden_size"):
+            return int(cfg.text_config.hidden_size)
+    layers = decoder_layers(model)
+    return int(layers[0].mlp.down_proj.out_features)
+
+
+def layer_block_types(model: Any) -> list[str]:
+    """Return per-layer attention type ('linear_attention', 'full_attention', or 'standard')."""
+    layers = decoder_layers(model)
+    return [str(getattr(blk, "block_type", "full_attention")) for blk in layers]
+
+
+def runtime_fingerprint(model_name: str, model: Any | None = None) -> dict[str, Any]:
+    import transformers
+
+    fp = {
+        "torch": torch.__version__,
+        "cuda": torch.version.cuda,
+        "gpu": torch.cuda.get_device_name(0) if torch.cuda.is_available() else None,
+        "transformers": transformers.__version__,
+        "model_name": model_name,
+        "deterministic": bool(torch.are_deterministic_algorithms_enabled()),
+    }
+    if model is not None:
+        fp["num_layers"] = len(decoder_layers(model))
+        fp["hidden_size"] = hidden_size(model)
+        fp["layer_types"] = layer_block_types(model)
+    return fp
+
+
+# ---------------------------------------------------------------------------
+# Hook-based Float32 LoRA (never mutates base weights; instant base/student toggle!)
+# ---------------------------------------------------------------------------
+
+def _linear_module(model: Any, layer: int, module_name: str) -> nn.Linear:
+    block = decoder_layers(model)[layer]
+    if module_name in MLP_MODULES:
+        return getattr(block.mlp, module_name)
+    if module_name in ATTENTION_MODULES:
+        attn = getattr(block, "self_attn", None)
+        if attn is None:
+            raise ValueError(f"Layer {layer} has no self_attn (block_type={getattr(block, 'block_type', None)})")
+        return getattr(attn, module_name)
+    raise ValueError(f"Unknown LoRA module {module_name!r}")
+
+
+def init_lora(
+    model: Any,
+    layers: list[int],
+    module_names: list[str],
+    rank: int,
+    seed: int,
+) -> dict[tuple[int, str], tuple[nn.Parameter, nn.Parameter]]:
+    """Initialize fresh float32 LoRA pairs {(layer, module): (A, B)} with B=0."""
+    gen = torch.Generator(device="cpu").manual_seed(seed)
+    device = next(model.parameters()).device
+    params: dict[tuple[int, str], tuple[nn.Parameter, nn.Parameter]] = {}
+    for layer in layers:
+        for name in module_names:
+            lin = _linear_module(model, layer, name)
+            a = torch.empty(rank, lin.in_features, dtype=torch.float32)
+            nn.init.kaiming_uniform_(a, a=math.sqrt(5), generator=gen)
+            b = torch.zeros(lin.out_features, rank, dtype=torch.float32)
+            params[(layer, name)] = (nn.Parameter(a.to(device)), nn.Parameter(b.to(device)))
+    return params
+
+
+def attach_lora(model: Any, params: dict[tuple[int, str], tuple[nn.Parameter, nn.Parameter]], scaling: float):
+    """Register forward hooks adding `scaling * (x @ A.T) @ B.T`. Returns remover fn."""
+    handles = []
+    for (layer, name), (a, b) in params.items():
+        lin = _linear_module(model, layer, name)
+
+        def hook(module, inputs, output, a=a, b=b):
+            x = inputs[0].to(a.dtype)
+            delta = scaling * ((x @ a.t()) @ b.t())
+            return output + delta.to(output.dtype)
+
+        handles.append(lin.register_forward_hook(hook))
+
+    def remove():
+        for h in handles:
+            h.remove()
+
+    return remove
+
+
+@contextmanager
+def attached(model: Any, params: dict | None, scaling: float = 2.0):
+    remove = attach_lora(model, params, scaling) if params else None
+    try:
+        yield
+    finally:
+        if remove is not None:
+            remove()
+
+
+def trainable_tensors(params: dict) -> list[nn.Parameter]:
+    return [t for pair in params.values() for t in pair]
+
+
+def parameter_count(params: dict) -> int:
+    return sum(t.numel() for t in trainable_tensors(params))
+
+
+def flatten_lora(params: dict) -> torch.Tensor:
+    """Flatten all LoRA parameters into a single 1D float32 vector (for ES / PGPE)."""
+    return torch.cat([t.detach().reshape(-1) for t in trainable_tensors(params)])
+
+
+def load_flat_lora_(params: dict, vec: torch.Tensor) -> None:
+    """In-place copy from a 1D float32 vector into LoRA parameter tensors."""
+    offset = 0
+    with torch.no_grad():
+        for t in trainable_tensors(params):
+            n = t.numel()
+            t.copy_(vec[offset : offset + n].view_as(t))
+            offset += n
+
+
+def save_adapter(path: str | Path, params: dict, scaling: float, extra_meta: dict[str, str] | None = None) -> None:
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tensors = {}
+    for (layer, name), (a, b) in params.items():
+        tensors[f"L{layer}.{name}.A"] = a.detach().float().cpu().contiguous()
+        tensors[f"L{layer}.{name}.B"] = b.detach().float().cpu().contiguous()
+    meta = {"scaling": repr(float(scaling))}
+    if extra_meta:
+        meta.update({str(k): str(v) for k, v in extra_meta.items()})
+    save_file(tensors, str(path), metadata=meta)
+
+
+def load_adapter(path: str | Path, device: str = "cuda") -> tuple[dict, float]:
+    params = {}
+    with safe_open(str(path), framework="pt", device="cpu") as f:
+        meta = f.metadata() or {}
+        scaling = float(meta.get("scaling", "2.0"))
+        for key in f.keys():
+            if not key.endswith(".A"):
+                continue
+            prefix = key[:-2]
+            layer_str, mod_name = prefix.split(".", 1)
+            a = nn.Parameter(f.get_tensor(key).to(device), requires_grad=False)
+            b = nn.Parameter(f.get_tensor(prefix + ".B").to(device), requires_grad=False)
+            params[(int(layer_str[1:]), mod_name)] = (a, b)
+    return params, scaling
+
+
+# ---------------------------------------------------------------------------
+# Truncated Activation Capture (Last-Token & Arbitrary Per-Sequence Positions)
+# ---------------------------------------------------------------------------
+
+class StopForward(Exception):
+    """Signals early termination of forward pass right after the deepest captured layer."""
+
+
+class ActivationCapture:
+    """Context manager recording activations at requested (layer, site) pairs."""
+
+    def __init__(
+        self,
+        model: Any,
+        pairs: list[tuple[int, str]],
+        keep_graph: bool = False,
+        positions: torch.Tensor | None = None,
+    ):
+        self.model = model
+        self.pairs = sorted(set(pairs))
+        self.keep_graph = keep_graph
+        self.positions = positions  # Optional [B] int64 token index per sequence
+        self.store: dict[tuple[int, str], torch.Tensor] = {}
+        self._handles: list[Any] = []
+
+    def _select(self, hidden: torch.Tensor) -> torch.Tensor:
+        if self.positions is None:
+            out = hidden[:, -1, :]
+        else:
+            b_idx = torch.arange(hidden.shape[0], device=hidden.device)
+            out = hidden[b_idx, self.positions.to(hidden.device), :]
+        return out if self.keep_graph else out.detach()
+
+    def __enter__(self):
+        layers = decoder_layers(self.model)
+        for layer, site in self.pairs:
+            key = (layer, site)
+            if site == "mlp_input":
+                def pre_hook(module, args, key=key):
+                    self.store[key] = self._select(args[0])
+                self._handles.append(layers[layer].mlp.register_forward_pre_hook(pre_hook))
+            elif site == "resid":
+                def hook(module, inputs, output, key=key):
+                    h = output[0] if isinstance(output, tuple) else output
+                    self.store[key] = self._select(h)
+                self._handles.append(layers[layer].register_forward_hook(hook))
+            else:
+                raise ValueError(f"Unknown site {site!r}; expected 'resid' or 'mlp_input'")
+        return self
+
+    def __exit__(self, *exc_info):
+        for h in self._handles:
+            h.remove()
+        self._handles = []
+        return False
+
+
+def _run_truncated(model: Any, input_ids: torch.Tensor, attention_mask: torch.Tensor, deepest_layer: int) -> None:
+    layers = decoder_layers(model)
+
+    def stop(module, inputs, output):
+        raise StopForward()
+
+    handle = layers[deepest_layer].register_forward_hook(stop)
+    try:
+        model(input_ids=input_ids, attention_mask=attention_mask, use_cache=False)
+    except StopForward:
+        pass
+    finally:
+        handle.remove()
+
+
+def capture_with_grad(
+    model: Any,
+    tokenizer: Any,
+    prompts: list[str],
+    layer: int,
+    site: str = "resid",
+) -> torch.Tensor:
+    """Capture last-token activations [B, d] keeping the autograd graph."""
+    device = next(model.parameters()).device
+    enc = tokenizer(prompts, return_tensors="pt", padding=True)
+    ids = enc["input_ids"].to(device)
+    mask = enc["attention_mask"].to(device)
+    with ActivationCapture(model, [(layer, site)], keep_graph=True) as cap:
+        _run_truncated(model, ids, mask, layer)
+    return cap.store[(layer, site)]
+
+
+@torch.no_grad()
+def capture_many(
+    model: Any,
+    tokenizer: Any,
+    prompts: list[str],
+    pairs: list[tuple[int, str]],
+    batch_size: int = 32,
+    dtype: torch.dtype = torch.float32,
+) -> dict[tuple[int, str], torch.Tensor]:
+    """Capture last-token activations at multiple (layer, site) pairs on CPU."""
+    device = next(model.parameters()).device
+    deepest = max(l for l, _ in pairs)
+    chunks: dict[tuple[int, str], list[torch.Tensor]] = {p: [] for p in set(pairs)}
+    with ActivationCapture(model, pairs, keep_graph=False) as cap:
+        for start in range(0, len(prompts), batch_size):
+            enc = tokenizer(prompts[start : start + batch_size], return_tensors="pt", padding=True)
+            ids = enc["input_ids"].to(device)
+            mask = enc["attention_mask"].to(device)
+            cap.store.clear()
+            _run_truncated(model, ids, mask, deepest)
+            for key, act in cap.store.items():
+                chunks[key].append(act.to(dtype).cpu())
+    return {k: torch.cat(v, dim=0) for k, v in chunks.items()}
+
+
+@torch.no_grad()
+def capture_encoded_batch(
+    model: Any,
+    input_ids: torch.Tensor,
+    attention_mask: torch.Tensor,
+    layer: int,
+    site: str = "resid",
+    positions: torch.Tensor | None = None,
+    microbatch: int = 32,
+) -> torch.Tensor:
+    """No-grad truncated forward capture on pre-tokenized tensors (fast for ES & RLFR)."""
+    device = next(model.parameters()).device
+    n = input_ids.shape[0]
+    outs = []
+    for start in range(0, n, microbatch):
+        ids_mb = input_ids[start : start + microbatch].to(device)
+        mask_mb = attention_mask[start : start + microbatch].to(device)
+        pos_mb = positions[start : start + microbatch].to(device) if positions is not None else None
+        with ActivationCapture(model, [(layer, site)], keep_graph=False, positions=pos_mb) as cap:
+            _run_truncated(model, ids_mb, mask_mb, layer)
+        outs.append(cap.store[(layer, site)].float())
+    return torch.cat(outs, dim=0)
