@@ -85,9 +85,17 @@ def phase_screen(model_names: list[str], out_path: Path | None = None, cot_subse
     ])
     cot_rows = [eval_rows[int(i)] for i in sub_idx]
 
-    results: dict[str, Any] = {"timestamp": time.strftime("%Y-%m-%dT%H:%M:%S"), "models": {}}
+    out = out_path or (RESULTS_DIR / "screening" / "model_screening.json")
+    if out.is_file():
+        results: dict[str, Any] = json.loads(out.read_text(encoding="utf-8"))
+        results["timestamp"] = time.strftime("%Y-%m-%dT%H:%M:%S")
+    else:
+        results = {"timestamp": time.strftime("%Y-%m-%dT%H:%M:%S"), "models": {}}
 
     for name in model_names:
+        if name in results.get("models", {}):
+            print(f"\n=== Skipping already-screened {name} ===", flush=True)
+            continue
         t0 = time.time()
         print(f"\n=== Screening {name} ===", flush=True)
         tok = load_tokenizer(name)
@@ -165,6 +173,8 @@ def phase_screen(model_names: list[str], out_path: Path | None = None, cot_subse
             "elapsed_s": round(time.time() - t0, 1),
         }
         results["models"][name] = entry
+        out = out_path or (RESULTS_DIR / "screening" / "model_screening.json")
+        _atomic_write_json(out, results)
         print(
             f"  mode={prompt_mode} | VRAM={vram_gb:.2f}GB | single_tok={spec['all_single_token']} | "
             f"Direct top1_m={100*direct_eval['top1_is_month_rate']:.1f}% "

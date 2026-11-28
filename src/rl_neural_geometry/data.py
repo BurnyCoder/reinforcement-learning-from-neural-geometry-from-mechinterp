@@ -308,7 +308,7 @@ def band_summary(
 
 
 _ANSWER_REGEX = re.compile(
-    r"Answer\s*:\s*(January|February|March|April|May|June|July|August|September|October|November|December)\b",
+    r"Answer\s*:\s*<?(January|February|March|April|May|June|July|August|September|October|November|December)>?\b",
     re.IGNORECASE,
 )
 _ANY_MONTH_REGEX = re.compile(
