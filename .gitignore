@@ -23,6 +23,7 @@ build/
 *.zip
 papers/
 cache/
+.cache/
 tmp/
 *.tmp
 

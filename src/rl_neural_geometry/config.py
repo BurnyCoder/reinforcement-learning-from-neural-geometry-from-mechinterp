@@ -28,19 +28,28 @@ CONFIGS_DIR = REPO_ROOT / "configs"
 
 
 def cache_root() -> Path:
-    """Root directory for large binary caches (HF weights, harvested activations, checkpoints)."""
-    root = Path(os.environ.get("RLNG_CACHE_DIR", r"D:\rl-neural-geometry-cache"))
+    """Root directory for binary caches (prefers D:\\ if mounted, falls back to repo .cache/)."""
+    env_dir = os.environ.get("RLNG_CACHE_DIR", "").strip()
+    if env_dir:
+        root = Path(env_dir)
+    elif Path("D:\\").exists():
+        root = Path(r"D:\rl-neural-geometry-cache")
+    else:
+        root = REPO_ROOT / ".cache"
     root.mkdir(parents=True, exist_ok=True)
     return root
 
 
 def configure_hf_cache() -> Path:
-    """Ensure Hugging Face downloads go to cache_root()/hf_home unless explicitly overridden."""
-    if "HF_HOME" not in os.environ or not os.environ["HF_HOME"].strip():
+    """Configure Hugging Face cache (uses D:\\ when mounted, else reuses default ~/.cache/huggingface)."""
+    if "HF_HOME" in os.environ and os.environ["HF_HOME"].strip():
+        return Path(os.environ["HF_HOME"])
+    if Path("D:\\").exists():
         hf_home = cache_root() / "hf_home"
         hf_home.mkdir(parents=True, exist_ok=True)
         os.environ["HF_HOME"] = str(hf_home)
-    return Path(os.environ["HF_HOME"])
+        return hf_home
+    return Path.home() / ".cache" / "huggingface"
 
 
 def activations_cache_dir() -> Path:
