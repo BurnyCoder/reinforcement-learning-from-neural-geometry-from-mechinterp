@@ -137,6 +137,73 @@ def render_cot_prompt(row: dict[str, Any]) -> str:
     return render_prompt(row, template=COT_TEMPLATE)
 
 
+def infer_prompt_mode(model_name: str, tokenizer: Any) -> str:
+    """Use 'raw' for *-Base pretrained checkpoints and 'chat' for chat-templated models."""
+    if model_name.lower().endswith("-base") or not getattr(tokenizer, "chat_template", None):
+        return "raw"
+    return "chat"
+
+
+def format_direct_prompts(
+    rows: list[dict[str, Any]],
+    tokenizer: Any | None = None,
+    prompt_mode: str = "raw",
+) -> list[str]:
+    """Render direct single-token prompts for either raw base models or chat-templated models."""
+    if prompt_mode == "raw" or tokenizer is None or not getattr(tokenizer, "chat_template", None):
+        return [render_prompt(r) for r in rows]
+    prompts = []
+    for r in rows:
+        user_msg = f"What month is {r['offset_words']} months after {r['input_month']}? Reply with only the month name."
+        try:
+            p = tokenizer.apply_chat_template(
+                [{"role": "user", "content": user_msg}],
+                tokenize=False,
+                add_generation_prompt=True,
+                enable_thinking=False,
+            )
+        except TypeError:
+            p = tokenizer.apply_chat_template(
+                [{"role": "user", "content": user_msg}],
+                tokenize=False,
+                add_generation_prompt=True,
+            )
+        prompts.append(p)
+    return prompts
+
+
+def format_cot_prompts(
+    rows: list[dict[str, Any]],
+    tokenizer: Any | None = None,
+    prompt_mode: str = "raw",
+    enable_thinking: bool = False,
+) -> list[str]:
+    """Render Track A CoT prompts for either raw base models or chat-templated models."""
+    if prompt_mode == "raw" or tokenizer is None or not getattr(tokenizer, "chat_template", None):
+        return [render_cot_prompt(r) for r in rows]
+    prompts = []
+    for r in rows:
+        user_msg = (
+            f"What month is {r['offset_words']} months after {r['input_month']}? "
+            "Reason step by step in one or two short sentences, then end with 'Answer: <Month>'."
+        )
+        try:
+            p = tokenizer.apply_chat_template(
+                [{"role": "user", "content": user_msg}],
+                tokenize=False,
+                add_generation_prompt=True,
+                enable_thinking=enable_thinking,
+            )
+        except TypeError:
+            p = tokenizer.apply_chat_template(
+                [{"role": "user", "content": user_msg}],
+                tokenize=False,
+                add_generation_prompt=True,
+            )
+        prompts.append(p)
+    return prompts
+
+
 def training_grid(max_sum: int = TRAIN_MAX_SUM) -> tuple[list[dict[str, Any]], list[str]]:
     """Training prompts (sums 2..max_sum). For max_sum=24, exactly 210 prompts."""
     rows = build_grid(2, max_sum)
@@ -286,22 +353,25 @@ def parse_cot_completion(text: str) -> dict[str, Any]:
     }
 
 
-def month_token_spec(tokenizer: Any) -> dict[str, Any]:
-    """Check whether ' January'..' December' encode as single tokens.
+def month_token_spec(tokenizer: Any, leading_space: bool = True) -> dict[str, Any]:
+    """Check whether month names encode as single tokens (with or without leading space).
 
-    Returns both single-token IDs (when all 12 are 1 token) and full token-ID sequences
-    so evaluation works cleanly across both single-token and multi-token tokenizers.
+    Raw base models completing 'A:' predict ' January'..' December' (leading_space=True);
+    chat-templated models completing '<think>\\n\\n</think>\\n\\n' predict 'January'..'December'
+    (leading_space=False).
     """
+    prefix = " " if leading_space else ""
     sequences: list[list[int]] = []
     for name in MONTHS:
-        ids = tokenizer.encode(f" {name}", add_special_tokens=False)
+        ids = tokenizer.encode(f"{prefix}{name}", add_special_tokens=False)
         if not ids:
-            raise RuntimeError(f"Empty tokenization for ' {name}'")
+            raise RuntimeError(f"Empty tokenization for '{prefix}{name}'")
         sequences.append([int(i) for i in ids])
     all_single = all(len(s) == 1 for s in sequences)
     first_ids = [s[0] for s in sequences]
     unique_first = len(set(first_ids)) == 12
     return {
+        "leading_space": leading_space,
         "all_single_token": all_single,
         "unique_first_token": unique_first,
         "single_token_ids": first_ids if (all_single and unique_first) else None,

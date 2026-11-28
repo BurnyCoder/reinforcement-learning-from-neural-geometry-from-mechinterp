@@ -90,10 +90,12 @@ def evaluate_cot(
     rows: list[dict[str, Any]],
     max_new_tokens: int = 72,
     batch_size: int = 24,
+    prompt_mode: str = "raw",
+    enable_thinking: bool = False,
 ) -> dict[str, Any]:
     """Greedy CoT evaluation for Track A RLFR / RLVR models + reward-hacking diagnostics."""
     device = next(model.parameters()).device
-    cot_prompts = [data.render_cot_prompt(r) for r in rows]
+    cot_prompts = data.format_cot_prompts(rows, tokenizer, prompt_mode=prompt_mode, enable_thinking=enable_thinking)
     prev_side = tokenizer.padding_side
     tokenizer.padding_side = "left"
     completions: list[str] = []

@@ -71,3 +71,27 @@ def test_cot_parser_extracts_pre_answer_and_detects_malformed() -> None:
     assert pb["has_answer_tag"] is False
     assert pb["strict_predicted_index"] == -1
     assert pb["month_mention_count"] == 5
+
+
+def test_prompt_mode_inference_and_formatting() -> None:
+    class _RawTok:
+        chat_template = None
+
+    class _ChatTok:
+        chat_template = "dummy"
+
+        def apply_chat_template(self, msgs, tokenize=False, add_generation_prompt=True, enable_thinking=False):
+            tag = "<think>" if enable_thinking else "<think>\n\n</think>\n\n"
+            return f"USER:{msgs[0]['content']}|ASS:{tag}"
+
+    assert data.infer_prompt_mode("Qwen/Qwen3.5-2B-Base", _ChatTok()) == "raw"
+    assert data.infer_prompt_mode("Qwen/Qwen3.5-2B", _RawTok()) == "raw"
+    assert data.infer_prompt_mode("Qwen/Qwen3.5-2B", _ChatTok()) == "chat"
+
+    rows = data.build_grid(2, 4)
+    raw_d = data.format_direct_prompts(rows, _ChatTok(), prompt_mode="raw")
+    chat_d = data.format_direct_prompts(rows, _ChatTok(), prompt_mode="chat")
+    chat_c = data.format_cot_prompts(rows, _ChatTok(), prompt_mode="chat", enable_thinking=False)
+    assert raw_d[0].startswith("Q: What month is") and raw_d[0].endswith("\nA:")
+    assert chat_d[0].startswith("USER:What month is") and "<think>\n\n</think>" in chat_d[0]
+    assert "Answer: <Month>" in chat_c[0]

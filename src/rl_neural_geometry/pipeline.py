@@ -68,11 +68,11 @@ def _atomic_write_json(path: Path, payload: dict[str, Any]) -> None:
 def phase_screen(model_names: list[str], out_path: Path | None = None, cot_subset: int = 120) -> dict[str, Any]:
     """Screen candidate Qwen models without any training."""
     configure_hf_cache()
-    eval_rows, eval_prompts = data.evaluation_grid(96)
+    eval_rows, _ = data.evaluation_grid(96)
     eval_ans = data.answers(eval_rows)
     eval_sums = data.sums(eval_rows)
     cal_prompts, cal_months, cal_tmpls = data.neutral_month_prompts()
-    train_rows, train_prompts = data.training_grid(24)
+    train_rows, _ = data.training_grid(24)
     tr_months = data.carrier_values("input-month", train_rows)
 
     # Stratified subset for fast CoT base accuracy screening (40 in-range + 80 OOD)
@@ -91,7 +91,12 @@ def phase_screen(model_names: list[str], out_path: Path | None = None, cot_subse
         t0 = time.time()
         print(f"\n=== Screening {name} ===", flush=True)
         tok = load_tokenizer(name)
-        spec = data.month_token_spec(tok)
+        prompt_mode = data.infer_prompt_mode(name, tok)
+        spec = data.month_token_spec(tok, leading_space=(prompt_mode == "raw"))
+        eval_prompts = data.format_direct_prompts(eval_rows, tok, prompt_mode=prompt_mode)
+        train_prompts = data.format_direct_prompts(train_rows, tok, prompt_mode=prompt_mode)
+        cot_prompts_rendered = data.format_cot_prompts(cot_rows, tok, prompt_mode=prompt_mode, enable_thinking=False)
+
         model = load_text_backbone(name, device="cuda", dtype=torch.bfloat16)
         vram_gb = torch.cuda.memory_allocated() / 1e9 if torch.cuda.is_available() else 0.0
         n_layers = len(decoder_layers(model))
@@ -102,7 +107,9 @@ def phase_screen(model_names: list[str], out_path: Path | None = None, cot_subse
         direct_bands = data.band_summary(direct_eval["predictions"], eval_ans, eval_sums)["bands"]
 
         # 2. CoT base accuracy on stratified subset
-        cot_eval = evaluate.evaluate_cot(model, tok, cot_rows, max_new_tokens=72, batch_size=20)
+        cot_eval = evaluate.evaluate_cot(
+            model, tok, cot_rows, max_new_tokens=72, batch_size=20, prompt_mode=prompt_mode, enable_thinking=False
+        )
         cot_hack = diagnostics.cot_reward_hacking_metrics(
             cot_eval["completions"],
             [data.parse_cot_completion(c)["month_mention_count"] for c in cot_eval["completions"]],
@@ -132,6 +139,7 @@ def phase_screen(model_names: list[str], out_path: Path | None = None, cot_subse
 
         entry = {
             "model_name": name,
+            "prompt_mode": prompt_mode,
             "vram_allocated_gb": round(vram_gb, 3),
             "runtime": fp,
             "month_token_spec": spec,
@@ -145,7 +153,7 @@ def phase_screen(model_names: list[str], out_path: Path | None = None, cot_subse
             "cot_diagnostics": cot_hack,
             "cot_sample_outputs": [
                 {
-                    "prompt": data.render_cot_prompt(cot_rows[i]),
+                    "prompt": cot_prompts_rendered[i],
                     "answer": cot_rows[i]["answer_month"],
                     "sum": cot_rows[i]["sum"],
                     "completion": cot_eval["completions"][i],
@@ -158,8 +166,9 @@ def phase_screen(model_names: list[str], out_path: Path | None = None, cot_subse
         }
         results["models"][name] = entry
         print(
-            f"  VRAM={vram_gb:.2f}GB | single_tok={spec['all_single_token']} | "
-            f"Direct 2-24={100*direct_bands['2-24']['accuracy']:.1f}% "
+            f"  mode={prompt_mode} | VRAM={vram_gb:.2f}GB | single_tok={spec['all_single_token']} | "
+            f"Direct top1_m={100*direct_eval['top1_is_month_rate']:.1f}% "
+            f"2-24={100*direct_bands['2-24']['accuracy']:.1f}% "
             f"25-96={100*direct_bands['25-96']['accuracy']:.1f}% "
             f"2-96={100*direct_bands['2-96']['accuracy']:.1f}% | "
             f"CoT 25-96={100*cot_eval['bands']['25-96']['accuracy']:.1f}% (fmt={100*cot_eval['format_rate']:.1f}%)",
@@ -268,6 +277,7 @@ def phase_build_planes(
     layers: list[int],
     periods: list[int] | None = None,
     control_seeds: list[int] | None = None,
+    prompt_mode: str | None = None,
 ) -> Path:
     """Freeze base-model geometry records (c0, r0, sigma0, Q0) strictly on sums 2..24."""
     configure_hf_cache()
@@ -278,21 +288,26 @@ def phase_build_planes(
     target_periods = periods if periods is not None else [2, 5, 10, 12, 20]
     c_seeds = control_seeds if control_seeds is not None else [42, 43, 44]
 
-    train_rows, train_prompts = data.training_grid(24)
+    tok = load_tokenizer(model_name)
+    pmode = prompt_mode or data.infer_prompt_mode(model_name, tok)
+    train_rows, _ = data.training_grid(24)
+    train_prompts = data.format_direct_prompts(train_rows, tok, prompt_mode=pmode)
+    cot_prompts_train = data.format_cot_prompts(train_rows, tok, prompt_mode=pmode, enable_thinking=False)
     vals_map = {
         "input-month": data.carrier_values("input-month", train_rows),
         "offset": data.carrier_values("offset", train_rows),
         "sum": data.carrier_values("sum", train_rows, allow_answer_carrier=True),
     }
 
-    tok = load_tokenizer(model_name)
     model = load_text_backbone(model_name, device="cuda", dtype=torch.bfloat16)
     acts_by_layer = capture_many(model, tok, train_prompts, [(l, "resid") for l in layers], batch_size=64, dtype=torch.float32)
 
     # Pre-Run Red-Team Fix #1: Also calibrate base-CoT pre-answer frames strictly on 2-24
     # (same frozen probe directions W, b, matched center/radius/spread/Q0 at 'Answer:')
-    base_cot_train = evaluate.evaluate_cot(model, tok, train_rows, max_new_tokens=72, batch_size=24)
-    cot_pa_prompts = [data.render_cot_prompt(r) + pa for r, pa in zip(train_rows, base_cot_train["pre_answer_texts"])]
+    base_cot_train = evaluate.evaluate_cot(
+        model, tok, train_rows, max_new_tokens=72, batch_size=24, prompt_mode=pmode, enable_thinking=False
+    )
+    cot_pa_prompts = [p + pa for p, pa in zip(cot_prompts_train, base_cot_train["pre_answer_texts"])]
     cot_acts_by_layer = capture_many(model, tok, cot_pa_prompts, [(l, "resid") for l in layers], batch_size=48, dtype=torch.float32)
 
     del model
@@ -300,7 +315,12 @@ def phase_build_planes(
     if torch.cuda.is_available():
         torch.cuda.empty_cache()
 
-    report: dict[str, Any] = {"model_name": model_name, "layers": {}, "base_cot_train_format_rate": base_cot_train["format_rate"]}
+    report: dict[str, Any] = {
+        "model_name": model_name,
+        "prompt_mode": pmode,
+        "layers": {},
+        "base_cot_train_format_rate": base_cot_train["format_rate"],
+    }
     for l in layers:
         probe_data = torch.load(p_dir / f"L{l}__resid.pt", map_location="cpu", weights_only=False)
         acts = acts_by_layer[(l, "resid")].numpy()
@@ -362,11 +382,17 @@ def phase_build_planes(
 
         # Controls built strictly from output-free input-month & offset planes
         of_canonical = {k: v for k, v in canonical.items() if not k.startswith("sum__")}
+        of_canonical_cot = {k: v for k, v in canonical_cot.items() if not k.startswith("sum__")}
         for c_seed in c_seeds:
             rand_recs = probes.build_control_planes(of_canonical, acts, vals_map, mode="random", seed=c_seed)
             span_recs = probes.build_control_planes(of_canonical, acts, vals_map, mode="span", seed=c_seed)
             probes.save_plane_records(out_dir / f"random_seed{c_seed}" / f"L{l}__resid.pt", rand_recs)
             probes.save_plane_records(out_dir / f"span_seed{c_seed}" / f"L{l}__resid.pt", span_recs)
+
+            rand_cot = probes.build_control_planes(of_canonical_cot, cot_acts, vals_map, mode="random", seed=c_seed)
+            span_cot = probes.build_control_planes(of_canonical_cot, cot_acts, vals_map, mode="span", seed=c_seed)
+            probes.save_plane_records(out_dir / f"random_cot_seed{c_seed}" / f"L{l}__resid.pt", rand_cot)
+            probes.save_plane_records(out_dir / f"span_cot_seed{c_seed}" / f"L{l}__resid.pt", span_cot)
 
         layer_info = {
             "g1_cal_input_month_p12_r2_on_train": round(float(g1_r2_on_months or 0.0), 4),
@@ -401,7 +427,7 @@ def _load_planes_for_config(config: dict[str, Any], seed: int) -> dict[str, dict
     plane_set = str(config["planes"])
     sup_layer = int(config["supervise_layer"])
     site = str(config["site"])
-    if plane_set in ("random", "span"):
+    if plane_set in ("random", "span", "random_cot", "span_cot"):
         path = planes_cache_dir() / slug / f"{plane_set}_seed{seed}" / f"L{sup_layer}__{site}.pt"
     else:
         path = planes_cache_dir() / slug / plane_set / f"L{sup_layer}__{site}.pt"
@@ -426,7 +452,11 @@ def run_single_experiment(
     method = str(config["method"])
     sup_layer = int(config["supervise_layer"])
     site = str(config["site"])
-    eval_rows, eval_prompts = data.evaluation_grid(int(config["eval_max_sum"]))
+    prompt_mode = str(config.get("prompt_mode", data.infer_prompt_mode(str(config["model_name"]), tokenizer)))
+    enable_thinking = bool(config.get("enable_thinking", False))
+
+    eval_rows, _ = data.evaluation_grid(int(config["eval_max_sum"]))
+    eval_prompts = data.format_direct_prompts(eval_rows, tokenizer, prompt_mode=prompt_mode)
     eval_ans = data.answers(eval_rows)
     eval_sums = data.sums(eval_rows)
 
@@ -435,6 +465,8 @@ def run_single_experiment(
     canon_planes = probes.load_plane_records(
         planes_cache_dir() / slug / "canonical" / f"L{sup_layer}__{site}.pt"
     )
+    cot_plane_path = planes_cache_dir() / slug / "canonical_cot" / f"L{sup_layer}__{site}.pt"
+    canon_cot_planes = probes.load_plane_records(cot_plane_path) if cot_plane_path.is_file() else canon_planes
     train_planes = _load_planes_for_config(config, seed) if method not in ("base_direct", "base_cot", "task_ce") else None
 
     train_out: dict[str, Any] = {"history": [], "train_seconds": 0.0}
@@ -493,15 +525,24 @@ def run_single_experiment(
                 c_rows = [eval_rows[int(i)] for i in sel]
             else:
                 c_rows = eval_rows
-            cot_report = evaluate.evaluate_cot(model, tokenizer, c_rows, max_new_tokens=int(config.get("max_new_tokens", 72)), batch_size=24)
+            cot_report = evaluate.evaluate_cot(
+                model,
+                tokenizer,
+                c_rows,
+                max_new_tokens=int(config.get("max_new_tokens", 72)),
+                batch_size=24,
+                prompt_mode=prompt_mode,
+                enable_thinking=enable_thinking,
+            )
             cot_hack = diagnostics.cot_reward_hacking_metrics(
                 cot_report["completions"],
                 [data.parse_cot_completion(c)["month_mention_count"] for c in cot_report["completions"]],
             )
             # Measure pre-answer circular geometry on CoT outputs!
-            pa_prompts = [data.render_cot_prompt(r) + pa for r, pa in zip(c_rows, cot_report["pre_answer_texts"])]
+            c_prompts = data.format_cot_prompts(c_rows, tokenizer, prompt_mode=prompt_mode, enable_thinking=enable_thinking)
+            pa_prompts = [p + pa for p, pa in zip(c_prompts, cot_report["pre_answer_texts"])]
             cot_geom = evaluate.evaluate_geometry(
-                model, tokenizer, c_rows, pa_prompts, canon_planes, sup_layer, site, batch_size=32
+                model, tokenizer, c_rows, pa_prompts, canon_cot_planes, sup_layer, site, batch_size=32
             )
 
     eval_seconds = round(time.time() - t_eval, 2)
@@ -605,10 +646,12 @@ def phase_causal_patching(
     slug = model_slug(model_name)
 
     tok = load_tokenizer(model_name)
-    spec = data.month_token_spec(tok)
+    prompt_mode = str(cfg.get("prompt_mode", data.infer_prompt_mode(model_name, tok)))
+    spec = data.month_token_spec(tok, leading_space=(prompt_mode == "raw"))
     model = load_text_backbone(model_name, device="cuda", dtype=torch.bfloat16)
 
-    eval_rows, eval_prompts = data.evaluation_grid(96)
+    eval_rows, _ = data.evaluation_grid(96)
+    eval_prompts = data.format_direct_prompts(eval_rows, tok, prompt_mode=prompt_mode)
     eval_ans = data.answers(eval_rows)
     eval_sums = data.sums(eval_rows)
     canon_planes = probes.load_plane_records(

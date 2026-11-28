@@ -47,7 +47,9 @@ def train_diff_geometry(
     if telemetry_path.exists():
         telemetry_path.unlink()
 
-    train_rows, train_prompts = data.training_grid(int(config["train_max_sum"]))
+    train_rows, _ = data.training_grid(int(config["train_max_sum"]))
+    prompt_mode = str(config.get("prompt_mode", data.infer_prompt_mode(str(config["model_name"]), tokenizer)))
+    train_prompts = data.format_direct_prompts(train_rows, tokenizer, prompt_mode=prompt_mode)
     allow_ans = bool(config.get("allow_answer_carrier", False))
     values_by_carrier = {
         c: data.carrier_values(c, train_rows, allow_answer_carrier=allow_ans)
@@ -168,7 +170,9 @@ def train_task_ce(
     if telemetry_path.exists():
         telemetry_path.unlink()
 
-    train_rows, train_prompts = data.training_grid(int(config["train_max_sum"]))
+    train_rows, _ = data.training_grid(int(config["train_max_sum"]))
+    prompt_mode = str(config.get("prompt_mode", data.infer_prompt_mode(str(config["model_name"]), tokenizer)))
+    train_prompts = data.format_direct_prompts(train_rows, tokenizer, prompt_mode=prompt_mode)
     train_answers = data.answers(train_rows)
     device = next(model.parameters()).device
 

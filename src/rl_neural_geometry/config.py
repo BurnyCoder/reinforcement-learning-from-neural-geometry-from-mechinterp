@@ -119,7 +119,11 @@ def make_run_config(config_id: str, family: str, method: str, **overrides: Any) 
         "seeds": [42, 43, 44],
     }
     row.update(overrides)
-    if "sum" in row.get("carriers", []) or row["method"] in ("task_ce", "token_rlvr"):
+    if (
+        "sum" in row.get("carriers", [])
+        or row["method"] in ("task_ce", "token_rlvr")
+        or row.get("reward_type") == "rlvr_acc"
+    ):
         row["uses_output_labels"] = True
     row["config_hash"] = config_hash(row)
     return row

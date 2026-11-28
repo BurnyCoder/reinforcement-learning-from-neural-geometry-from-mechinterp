@@ -95,7 +95,9 @@ def train_token_rlfr(
     ckpt_path = out_dir / "checkpoint_latest.pt"
 
     train_rows, _ = data.training_grid(int(config["train_max_sum"]))
-    cot_prompts = [data.render_cot_prompt(r) for r in train_rows]
+    prompt_mode = str(config.get("prompt_mode", data.infer_prompt_mode(str(config["model_name"]), tokenizer)))
+    enable_thinking = bool(config.get("enable_thinking", False))
+    cot_prompts = data.format_cot_prompts(train_rows, tokenizer, prompt_mode=prompt_mode, enable_thinking=enable_thinking)
     allow_ans = bool(config.get("allow_answer_carrier", False))
     reward_type = str(config.get("reward_type", "geometry"))
     if reward_type == "geometry" and plane_records is None:
