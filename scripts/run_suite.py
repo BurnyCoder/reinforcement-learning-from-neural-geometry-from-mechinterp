@@ -21,6 +21,7 @@ def build_suite_configs(
     model_name: str,
     edit_layer: int,
     supervise_layer: int,
+    b1_edit_layer: int | None = None,
     alt_edit_layer: int | None = None,
     alt_supervise_layer: int | None = None,
     prompt_mode: str = "chat",
@@ -31,6 +32,13 @@ def build_suite_configs(
         model_name=model_name,
         prompt_mode=prompt_mode,
         edit_layers=[edit_layer],
+        supervise_layer=supervise_layer,
+        site="resid",
+    )
+    b1_common = dict(
+        model_name=model_name,
+        prompt_mode=prompt_mode,
+        edit_layers=[b1_edit_layer if b1_edit_layer is not None else edit_layer],
         supervise_layer=supervise_layer,
         site="resid",
     )
@@ -47,19 +55,19 @@ def build_suite_configs(
             "rl_latent_grpo_g12", "main_b1", "latent_action_grpo",
             geometry_set="g12", periods=[2, 5, 10, 12, 20], planes="canonical",
             action_dim=32, bottleneck_dim=16, init_std=0.08, group_size=8,
-            steps=200, lr=5e-3, kl_beta=0.01, grpo_epochs=2, **common,
+            steps=200, lr=5e-3, kl_beta=0.01, grpo_epochs=2, **b1_common,
         ),
         make_run_config(
             "rl_latent_grpo_g2", "main_b1", "latent_action_grpo",
             geometry_set="g2", periods=[2, 5, 10, 20], planes="canonical",
             action_dim=32, bottleneck_dim=16, init_std=0.08, group_size=8,
-            steps=200, lr=5e-3, kl_beta=0.01, grpo_epochs=2, **common,
+            steps=200, lr=5e-3, kl_beta=0.01, grpo_epochs=2, **b1_common,
         ),
         make_run_config(
             "rl_latent_grpo_g1", "main_b1", "latent_action_grpo",
             geometry_set="g1", periods=[12], planes="g1_cal",
             action_dim=32, bottleneck_dim=16, init_std=0.08, group_size=8,
-            steps=200, lr=5e-3, kl_beta=0.01, grpo_epochs=2, **common,
+            steps=200, lr=5e-3, kl_beta=0.01, grpo_epochs=2, **b1_common,
         ),
     ]
 
@@ -111,25 +119,25 @@ def build_suite_configs(
             "ctl_b1_shuffled", "controls", "latent_action_grpo",
             geometry_set="g12", periods=[2, 5, 10, 12, 20], planes="canonical",
             shuffled_targets=True, action_dim=32, bottleneck_dim=16, init_std=0.08,
-            group_size=8, steps=200, lr=5e-3, kl_beta=0.01, grpo_epochs=2, **common,
+            group_size=8, steps=200, lr=5e-3, kl_beta=0.01, grpo_epochs=2, **b1_common,
         ),
         make_run_config(
             "ctl_b1_randomplanes", "controls", "latent_action_grpo",
             geometry_set="g12", periods=[2, 5, 10, 12, 20], planes="random",
             action_dim=32, bottleneck_dim=16, init_std=0.08,
-            group_size=8, steps=200, lr=5e-3, kl_beta=0.01, grpo_epochs=2, **common,
+            group_size=8, steps=200, lr=5e-3, kl_beta=0.01, grpo_epochs=2, **b1_common,
         ),
         make_run_config(
             "ctl_b1_spanplanes", "controls", "latent_action_grpo",
             geometry_set="g12", periods=[2, 5, 10, 12, 20], planes="span",
             action_dim=32, bottleneck_dim=16, init_std=0.08,
-            group_size=8, steps=200, lr=5e-3, kl_beta=0.01, grpo_epochs=2, **common,
+            group_size=8, steps=200, lr=5e-3, kl_beta=0.01, grpo_epochs=2, **b1_common,
         ),
         make_run_config(
             "ctl_b1_random_reward", "controls", "latent_action_grpo",
             geometry_set="g12", periods=[2, 5, 10, 12, 20], planes="canonical",
             random_reward_control=True, action_dim=32, bottleneck_dim=16, init_std=0.08,
-            group_size=8, steps=200, lr=5e-3, kl_beta=0.01, grpo_epochs=2, **common,
+            group_size=8, steps=200, lr=5e-3, kl_beta=0.01, grpo_epochs=2, **b1_common,
         ),
         make_run_config(
             "ctl_b2_shuffled", "controls", "es",
@@ -201,7 +209,7 @@ def build_suite_configs(
             "abl_b1_no_spread", "ablations", "latent_action_grpo",
             geometry_set="g12", periods=[2, 5, 10, 12, 20], planes="canonical",
             spread_weight=0.0, action_dim=32, bottleneck_dim=16, init_std=0.08,
-            group_size=8, steps=200, lr=5e-3, kl_beta=0.01, grpo_epochs=2, **common,
+            group_size=8, steps=200, lr=5e-3, kl_beta=0.01, grpo_epochs=2, **b1_common,
         ),
         make_run_config(
             "abl_b2_no_spread", "ablations", "es",
@@ -235,7 +243,7 @@ def build_suite_configs(
             geometry_set="ans_p12", carriers=["sum"], periods=[12], planes="canonical",
             allow_answer_carrier=True, uses_output_labels=True,
             action_dim=32, bottleneck_dim=16, init_std=0.08,
-            group_size=8, steps=200, lr=5e-3, kl_beta=0.01, grpo_epochs=2, **common,
+            group_size=8, steps=200, lr=5e-3, kl_beta=0.01, grpo_epochs=2, **b1_common,
         ),
     ]
     if alt_edit_layer is not None:
@@ -245,6 +253,15 @@ def build_suite_configs(
                 geometry_set="g12", periods=[2, 5, 10, 12, 20], planes="canonical",
                 reward_mode="neg_geom_loss", rank=1, scaling=2.0,
                 es_pairs=16, es_sigma=0.015, steps=250, lr=0.01,
+                model_name=model_name, prompt_mode=prompt_mode,
+                edit_layers=[alt_edit_layer], supervise_layer=supervise_layer, site="resid",
+            )
+        )
+        ablations.append(
+            make_run_config(
+                f"abl_oracle_editL{alt_edit_layer}", "ablations", "diff_geometry",
+                geometry_set="g12", periods=[2, 5, 10, 12, 20], planes="canonical",
+                rank=1, scaling=2.0, steps=200, lr=2e-3,
                 model_name=model_name, prompt_mode=prompt_mode,
                 edit_layers=[alt_edit_layer], supervise_layer=supervise_layer, site="resid",
             )
@@ -269,7 +286,7 @@ def build_suite_configs(
                 f"sweep_b1_kl_{str(beta).replace('.', 'p')}", "sweeps", "latent_action_grpo",
                 geometry_set="g12", periods=[2, 5, 10, 12, 20], planes="canonical",
                 action_dim=32, bottleneck_dim=16, init_std=0.08,
-                group_size=8, steps=200, lr=5e-3, kl_beta=beta, grpo_epochs=2, **common,
+                group_size=8, steps=200, lr=5e-3, kl_beta=beta, grpo_epochs=2, **b1_common,
             )
         )
     for alpha_r in (1.0, 1.25, 1.8):
@@ -310,6 +327,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Execute preregistered RL-from-Neural-Geometry suite")
     parser.add_argument("--model", required=True)
     parser.add_argument("--edit-layer", type=int, required=True)
+    parser.add_argument("--b1-edit-layer", type=int, default=None)
     parser.add_argument("--supervise-layer", type=int, required=True)
     parser.add_argument("--alt-edit-layer", type=int, default=None)
     parser.add_argument("--alt-supervise-layer", type=int, default=None)
@@ -335,6 +353,7 @@ def main() -> None:
         model_name=args.model,
         edit_layer=args.edit_layer,
         supervise_layer=args.supervise_layer,
+        b1_edit_layer=args.b1_edit_layer,
         alt_edit_layer=args.alt_edit_layer,
         alt_supervise_layer=args.alt_supervise_layer,
         prompt_mode=pmode,

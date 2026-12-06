@@ -351,19 +351,48 @@ def phase_build_planes(
         g1_r2_on_months = ring_r2(pts_g1, vals_map["input-month"], 12)
 
         g2 = probe_data["g2_fourier"]
+        # Zero-training operand-slot alignment check (strictly output-free on 2-24):
+        # In "What month is {offset} months after {input}?", models may bind the first-appearing
+        # operand (offset) to the 'a' slot and the second-appearing operand (input-month) to 'b',
+        # or vice versa (Todd et al. Llama-3.1-8B). Measure both on base 2-24 and lock the native slot.
+        diag_periods = [p for p in (2, 5, 10, 20) if f"input-month__p{p}" in g2 and f"offset__p{p}" in g2]
+        ab_scores, ba_scores = [], []
+        for p in diag_periods:
+            ea, eb = g2[f"input-month__p{p}"], g2[f"offset__p{p}"]
+            pa = acts @ ea["weight"].T + ea["bias"][None, :]
+            pb = acts @ eb["weight"].T + eb["bias"][None, :]
+            for val in (ring_r2(pa, vals_map["input-month"], p), ring_r2(pb, vals_map["offset"], p)):
+                if val is not None:
+                    ab_scores.append(val)
+            for val in (ring_r2(pb, vals_map["input-month"], p), ring_r2(pa, vals_map["offset"], p)):
+                if val is not None:
+                    ba_scores.append(val)
+        mean_ab = float(np.mean(ab_scores)) if ab_scores else 0.0
+        mean_ba = float(np.mean(ba_scores)) if ba_scores else 0.0
+        if mean_ba > mean_ab:
+            slot_source = {"input-month": "offset", "offset": "input-month", "sum": "sum"}
+            slot_mode = "prompt_ordered_ba"
+        else:
+            slot_source = {"input-month": "input-month", "offset": "offset", "sum": "sum"}
+            slot_mode = "canonical_ab"
+
         for carrier in ("input-month", "offset", "sum"):
+            src_carrier = slot_source[carrier]
             for p in target_periods:
+                src_key = f"{src_carrier}__p{p}"
                 key = f"{carrier}__p{p}"
-                if key not in g2:
+                if src_key not in g2:
                     continue
-                entry = g2[key]
+                entry = g2[src_key]
                 pts = acts @ entry["weight"].T + entry["bias"][None, :]
                 canonical[key] = probes.build_plane_record(
-                    entry["weight"], entry["bias"], pts, vals_map[carrier], period=p, probe_source="fourier_addition"
+                    entry["weight"], entry["bias"], pts, vals_map[carrier], period=p,
+                    probe_source=f"fourier_addition_{slot_mode}",
                 )
                 pts_c = cot_acts @ entry["weight"].T + entry["bias"][None, :]
                 canonical_cot[key] = probes.build_plane_record(
-                    entry["weight"], entry["bias"], pts_c, vals_map[carrier], period=p, probe_source="fourier_addition_cot"
+                    entry["weight"], entry["bias"], pts_c, vals_map[carrier], period=p,
+                    probe_source=f"fourier_addition_{slot_mode}_cot",
                 )
 
         g1_only: dict[str, dict[str, Any]] = {
@@ -376,8 +405,9 @@ def phase_build_planes(
             "offset__p12": canonical_cot["offset__p12"],
             "sum__p12": canonical_cot["sum__p12"],
         }
+        src_im_p12 = g2[f"{slot_source['input-month']}__p12"]
         fourier_p12_r2 = ring_r2(
-            acts @ g2["input-month__p12"]["weight"].T + g2["input-month__p12"]["bias"][None, :],
+            acts @ src_im_p12["weight"].T + src_im_p12["bias"][None, :],
             vals_map["input-month"],
             12,
         )
@@ -405,6 +435,9 @@ def phase_build_planes(
             probes.save_plane_records(out_dir / f"span_cot_seed{c_seed}" / f"L{l}__resid.pt", span_cot)
 
         layer_info = {
+            "operand_slot_mode": slot_mode,
+            "operand_slot_mean_r2_ab": round(mean_ab, 4),
+            "operand_slot_mean_r2_ba": round(mean_ba, 4),
             "g1_cal_input_month_p12_r2_on_train": round(float(g1_r2_on_months or 0.0), 4),
             "g2_fourier_input_month_p12_r2_on_train": round(float(fourier_p12_r2 or 0.0), 4),
             "planes": {
@@ -418,7 +451,8 @@ def phase_build_planes(
         }
         report["layers"][str(l)] = layer_info
         print(
-            f"[planes] L{l:02d}: G1_cal p12 R^2={layer_info['g1_cal_input_month_p12_r2_on_train']:.3f} vs "
+            f"[planes] L{l:02d}: slot={slot_mode} (ab={mean_ab:.3f} vs ba={mean_ba:.3f}) | "
+            f"G1_cal p12 R^2={layer_info['g1_cal_input_month_p12_r2_on_train']:.3f} vs "
             f"G2_fourier p12 R^2={layer_info['g2_fourier_input_month_p12_r2_on_train']:.3f}",
             flush=True,
         )

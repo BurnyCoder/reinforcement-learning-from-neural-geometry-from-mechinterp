@@ -4,11 +4,14 @@
     "14": {
       "g1_cal_input_month_p12_r2_on_train": 0.1436,
       "g2_fourier_input_month_p12_r2_on_train": 0.079,
+      "operand_slot_mean_r2_ab": 0.0966,
+      "operand_slot_mean_r2_ba": 0.0786,
+      "operand_slot_mode": "canonical_ab",
       "planes": {
         "input-month__p10": {
           "r0": 0.1364,
           "sigma0": 0.2522,
-          "source": "fourier_addition"
+          "source": "fourier_addition_canonical_ab"
         },
         "input-month__p12": {
           "r0": 0.0072,
@@ -18,78 +21,81 @@
         "input-month__p2": {
           "r0": 0.0921,
           "sigma0": 0.1993,
-          "source": "fourier_addition"
+          "source": "fourier_addition_canonical_ab"
         },
         "input-month__p20": {
           "r0": 0.1146,
           "sigma0": 0.3048,
-          "source": "fourier_addition"
+          "source": "fourier_addition_canonical_ab"
         },
         "input-month__p5": {
           "r0": 0.1215,
           "sigma0": 0.342,
-          "source": "fourier_addition"
+          "source": "fourier_addition_canonical_ab"
         },
         "offset__p10": {
           "r0": 0.278,
           "sigma0": 0.0627,
-          "source": "fourier_addition"
+          "source": "fourier_addition_canonical_ab"
         },
         "offset__p12": {
           "r0": 0.1599,
           "sigma0": 0.0956,
-          "source": "fourier_addition"
+          "source": "fourier_addition_canonical_ab"
         },
         "offset__p2": {
           "r0": 0.1209,
           "sigma0": 0.0419,
-          "source": "fourier_addition"
+          "source": "fourier_addition_canonical_ab"
         },
         "offset__p20": {
           "r0": 0.2042,
           "sigma0": 0.0735,
-          "source": "fourier_addition"
+          "source": "fourier_addition_canonical_ab"
         },
         "offset__p5": {
           "r0": 0.1515,
           "sigma0": 0.0844,
-          "source": "fourier_addition"
+          "source": "fourier_addition_canonical_ab"
         },
         "sum__p10": {
           "r0": 0.1185,
           "sigma0": 0.1501,
-          "source": "fourier_addition"
+          "source": "fourier_addition_canonical_ab"
         },
         "sum__p12": {
           "r0": 0.0417,
           "sigma0": 0.0623,
-          "source": "fourier_addition"
+          "source": "fourier_addition_canonical_ab"
         },
         "sum__p2": {
           "r0": 0.2295,
           "sigma0": 0.3153,
-          "source": "fourier_addition"
+          "source": "fourier_addition_canonical_ab"
         },
         "sum__p20": {
           "r0": 0.1086,
           "sigma0": 0.096,
-          "source": "fourier_addition"
+          "source": "fourier_addition_canonical_ab"
         },
         "sum__p5": {
           "r0": 0.102,
           "sigma0": 0.1044,
-          "source": "fourier_addition"
+          "source": "fourier_addition_canonical_ab"
         }
       }
     },
     "15": {
       "g1_cal_input_month_p12_r2_on_train": 0.8074,
-      "g2_fourier_input_month_p12_r2_on_train": 0.0586,
+      "g2_fourier_input_month_p12_r2_on_train": 0.4092,
+      "operand_slot_mean_r2_ab": 0.0611,
+      "operand_slot_mean_r2_ba": 0.4667,
+      "operand_slot_mode": "prompt_ordered_ba",
       "planes": {
         "input-month__p10": {
-          "r0": 0.5537,
-          "sigma0": 0.6198,
-          "source": "fourier_addition"
+          "r0": 0.8057,
+          "sigma0": 0.4355,
+          "source": "fourier_addition_prompt_ordered_ba"
         },
         "input-month__p12": {
           "r0": 0.1175,
@@ -97,80 +103,83 @@
           "source": "neutral_calendar_ridge"
         },
         "input-month__p2": {
-          "r0": 0.2715,
-          "sigma0": 0.6491,
-          "source": "fourier_addition"
+          "r0": 1.095,
+          "sigma0": 0.2627,
+          "source": "fourier_addition_prompt_ordered_ba"
         },
         "input-month__p20": {
-          "r0": 0.5363,
-          "sigma0": 0.4964,
-          "source": "fourier_addition"
+          "r0": 0.9496,
+          "sigma0": 0.3342,
+          "source": "fourier_addition_prompt_ordered_ba"
         },
         "input-month__p5": {
-          "r0": 0.416,
-          "sigma0": 0.6226,
-          "source": "fourier_addition"
+          "r0": 0.9425,
+          "sigma0": 0.3983,
+          "source": "fourier_addition_prompt_ordered_ba"
         },
         "offset__p10": {
-          "r0": 0.3269,
-          "sigma0": 0.8374,
-          "source": "fourier_addition"
+          "r0": 0.6865,
+          "sigma0": 0.4851,
+          "source": "fourier_addition_prompt_ordered_ba"
         },
         "offset__p12": {
-          "r0": 0.5309,
-          "sigma0": 1.1332,
-          "source": "fourier_addition"
+          "r0": 0.4685,
+          "sigma0": 0.5039,
+          "source": "fourier_addition_prompt_ordered_ba"
         },
         "offset__p2": {
-          "r0": 0.2779,
-          "sigma0": 1.1051,
-          "source": "fourier_addition"
+          "r0": 0.624,
+          "sigma0": 0.3353,
+          "source": "fourier_addition_prompt_ordered_ba"
         },
         "offset__p20": {
-          "r0": 0.4027,
-          "sigma0": 0.9726,
-          "source": "fourier_addition"
+          "r0": 0.552,
+          "sigma0": 0.5076,
+          "source": "fourier_addition_prompt_ordered_ba"
         },
         "offset__p5": {
-          "r0": 0.3731,
-          "sigma0": 0.9913,
-          "source": "fourier_addition"
+          "r0": 0.5837,
+          "sigma0": 0.465,
+          "source": "fourier_addition_prompt_ordered_ba"
         },
         "sum__p10": {
           "r0": 0.3176,
           "sigma0": 0.6869,
-          "source": "fourier_addition"
+          "source": "fourier_addition_prompt_ordered_ba"
         },
         "sum__p12": {
           "r0": 0.1391,
           "sigma0": 0.2979,
-          "source": "fourier_addition"
+          "source": "fourier_addition_prompt_ordered_ba"
         },
         "sum__p2": {
           "r0": 0.5263,
           "sigma0": 0.6766,
-          "source": "fourier_addition"
+          "source": "fourier_addition_prompt_ordered_ba"
         },
         "sum__p20": {
           "r0": 0.3602,
           "sigma0": 0.7848,
-          "source": "fourier_addition"
+          "source": "fourier_addition_prompt_ordered_ba"
         },
         "sum__p5": {
           "r0": 0.3985,
           "sigma0": 0.5286,
-          "source": "fourier_addition"
+          "source": "fourier_addition_prompt_ordered_ba"
         }
       }
     },
     "16": {
       "g1_cal_input_month_p12_r2_on_train": 0.7618,
-      "g2_fourier_input_month_p12_r2_on_train": 0.12,
+      "g2_fourier_input_month_p12_r2_on_train": 0.1997,
+      "operand_slot_mean_r2_ab": 0.0523,
+      "operand_slot_mean_r2_ba": 0.4329,
+      "operand_slot_mode": "prompt_ordered_ba",
       "planes": {
         "input-month__p10": {
-          "r0": 0.5388,
-          "sigma0": 0.5852,
-          "source": "fourier_addition"
+          "r0": 0.6771,
+          "sigma0": 0.374,
+          "source": "fourier_addition_prompt_ordered_ba"
         },
         "input-month__p12": {
           "r0": 0.0987,
@@ -178,80 +187,83 @@
           "source": "neutral_calendar_ridge"
         },
         "input-month__p2": {
-          "r0": 0.3443,
-          "sigma0": 0.5376,
-          "source": "fourier_addition"
+          "r0": 1.0339,
+          "sigma0": 0.2707,
+          "source": "fourier_addition_prompt_ordered_ba"
         },
         "input-month__p20": {
-          "r0": 0.3325,
-          "sigma0": 0.4477,
-          "source": "fourier_addition"
+          "r0": 0.7479,
+          "sigma0": 0.3495,
+          "source": "fourier_addition_prompt_ordered_ba"
         },
         "input-month__p5": {
-          "r0": 0.4145,
-          "sigma0": 0.4796,
-          "source": "fourier_addition"
+          "r0": 0.8462,
+          "sigma0": 0.2939,
+          "source": "fourier_addition_prompt_ordered_ba"
         },
         "offset__p10": {
-          "r0": 0.2973,
-          "sigma0": 0.7056,
-          "source": "fourier_addition"
+          "r0": 0.6575,
+          "sigma0": 0.5202,
+          "source": "fourier_addition_prompt_ordered_ba"
         },
         "offset__p12": {
-          "r0": 0.3556,
-          "sigma0": 0.7673,
-          "source": "fourier_addition"
+          "r0": 0.4363,
+          "sigma0": 0.6445,
+          "source": "fourier_addition_prompt_ordered_ba"
         },
         "offset__p2": {
-          "r0": 0.2672,
-          "sigma0": 1.0517,
-          "source": "fourier_addition"
+          "r0": 0.4825,
+          "sigma0": 0.4096,
+          "source": "fourier_addition_prompt_ordered_ba"
         },
         "offset__p20": {
-          "r0": 0.4216,
-          "sigma0": 0.7804,
-          "source": "fourier_addition"
+          "r0": 0.4334,
+          "sigma0": 0.377,
+          "source": "fourier_addition_prompt_ordered_ba"
         },
         "offset__p5": {
-          "r0": 0.2917,
-          "sigma0": 0.8867,
-          "source": "fourier_addition"
+          "r0": 0.4359,
+          "sigma0": 0.466,
+          "source": "fourier_addition_prompt_ordered_ba"
         },
         "sum__p10": {
           "r0": 0.1818,
           "sigma0": 0.4648,
-          "source": "fourier_addition"
+          "source": "fourier_addition_prompt_ordered_ba"
         },
         "sum__p12": {
           "r0": 0.2141,
           "sigma0": 0.2211,
-          "source": "fourier_addition"
+          "source": "fourier_addition_prompt_ordered_ba"
         },
         "sum__p2": {
           "r0": 0.5116,
           "sigma0": 0.6528,
-          "source": "fourier_addition"
+          "source": "fourier_addition_prompt_ordered_ba"
         },
         "sum__p20": {
           "r0": 0.4204,
           "sigma0": 0.4415,
-          "source": "fourier_addition"
+          "source": "fourier_addition_prompt_ordered_ba"
         },
         "sum__p5": {
           "r0": 0.5699,
           "sigma0": 0.7005,
-          "source": "fourier_addition"
+          "source": "fourier_addition_prompt_ordered_ba"
         }
       }
     },
     "17": {
       "g1_cal_input_month_p12_r2_on_train": 0.713,
-      "g2_fourier_input_month_p12_r2_on_train": 0.157,
+      "g2_fourier_input_month_p12_r2_on_train": 0.0824,
+      "operand_slot_mean_r2_ab": 0.0587,
+      "operand_slot_mean_r2_ba": 0.3596,
+      "operand_slot_mode": "prompt_ordered_ba",
       "planes": {
         "input-month__p10": {
-          "r0": 0.5475,
-          "sigma0": 0.5875,
-          "source": "fourier_addition"
+          "r0": 0.6396,
+          "sigma0": 0.3591,
+          "source": "fourier_addition_prompt_ordered_ba"
         },
         "input-month__p12": {
           "r0": 0.0786,
@@ -259,80 +271,83 @@
           "source": "neutral_calendar_ridge"
         },
         "input-month__p2": {
-          "r0": 0.3937,
-          "sigma0": 0.4304,
-          "source": "fourier_addition"
+          "r0": 0.8188,
+          "sigma0": 0.2836,
+          "source": "fourier_addition_prompt_ordered_ba"
         },
         "input-month__p20": {
-          "r0": 0.3761,
-          "sigma0": 0.4586,
-          "source": "fourier_addition"
+          "r0": 0.7254,
+          "sigma0": 0.2886,
+          "source": "fourier_addition_prompt_ordered_ba"
         },
         "input-month__p5": {
-          "r0": 0.4885,
-          "sigma0": 0.509,
-          "source": "fourier_addition"
+          "r0": 0.74,
+          "sigma0": 0.3488,
+          "source": "fourier_addition_prompt_ordered_ba"
         },
         "offset__p10": {
-          "r0": 0.3279,
-          "sigma0": 0.6459,
-          "source": "fourier_addition"
+          "r0": 0.6516,
+          "sigma0": 0.5181,
+          "source": "fourier_addition_prompt_ordered_ba"
         },
         "offset__p12": {
-          "r0": 0.3199,
-          "sigma0": 0.5988,
-          "source": "fourier_addition"
+          "r0": 0.366,
+          "sigma0": 0.7086,
+          "source": "fourier_addition_prompt_ordered_ba"
         },
         "offset__p2": {
-          "r0": 0.2528,
-          "sigma0": 0.8356,
-          "source": "fourier_addition"
+          "r0": 0.3735,
+          "sigma0": 0.4339,
+          "source": "fourier_addition_prompt_ordered_ba"
         },
         "offset__p20": {
-          "r0": 0.4123,
-          "sigma0": 0.7492,
-          "source": "fourier_addition"
+          "r0": 0.4401,
+          "sigma0": 0.4149,
+          "source": "fourier_addition_prompt_ordered_ba"
         },
         "offset__p5": {
-          "r0": 0.2706,
-          "sigma0": 0.7771,
-          "source": "fourier_addition"
+          "r0": 0.4711,
+          "sigma0": 0.5014,
+          "source": "fourier_addition_prompt_ordered_ba"
         },
         "sum__p10": {
           "r0": 0.2403,
           "sigma0": 0.2803,
-          "source": "fourier_addition"
+          "source": "fourier_addition_prompt_ordered_ba"
         },
         "sum__p12": {
           "r0": 0.3286,
           "sigma0": 0.3275,
-          "source": "fourier_addition"
+          "source": "fourier_addition_prompt_ordered_ba"
         },
         "sum__p2": {
           "r0": 0.365,
           "sigma0": 0.4544,
-          "source": "fourier_addition"
+          "source": "fourier_addition_prompt_ordered_ba"
         },
         "sum__p20": {
           "r0": 0.3234,
           "sigma0": 0.5547,
-          "source": "fourier_addition"
+          "source": "fourier_addition_prompt_ordered_ba"
         },
         "sum__p5": {
           "r0": 0.4117,
           "sigma0": 0.4517,
-          "source": "fourier_addition"
+          "source": "fourier_addition_prompt_ordered_ba"
         }
       }
     },
     "18": {
       "g1_cal_input_month_p12_r2_on_train": 0.568,
-      "g2_fourier_input_month_p12_r2_on_train": 0.0952,
+      "g2_fourier_input_month_p12_r2_on_train": 0.1893,
+      "operand_slot_mean_r2_ab": 0.0665,
+      "operand_slot_mean_r2_ba": 0.2667,
+      "operand_slot_mode": "prompt_ordered_ba",
       "planes": {
         "input-month__p10": {
-          "r0": 0.6197,
-          "sigma0": 0.4757,
-          "source": "fourier_addition"
+          "r0": 0.4345,
+          "sigma0": 0.3075,
+          "source": "fourier_addition_prompt_ordered_ba"
         },
         "input-month__p12": {
           "r0": 0.0694,
@@ -340,80 +355,83 @@
           "source": "neutral_calendar_ridge"
         },
         "input-month__p2": {
-          "r0": 0.4814,
-          "sigma0": 0.4291,
-          "source": "fourier_addition"
+          "r0": 0.7533,
+          "sigma0": 0.2849,
+          "source": "fourier_addition_prompt_ordered_ba"
         },
         "input-month__p20": {
-          "r0": 0.2878,
-          "sigma0": 0.4784,
-          "source": "fourier_addition"
+          "r0": 0.5514,
+          "sigma0": 0.352,
+          "source": "fourier_addition_prompt_ordered_ba"
         },
         "input-month__p5": {
-          "r0": 0.4304,
-          "sigma0": 0.4927,
-          "source": "fourier_addition"
+          "r0": 0.533,
+          "sigma0": 0.3621,
+          "source": "fourier_addition_prompt_ordered_ba"
         },
         "offset__p10": {
-          "r0": 0.2731,
-          "sigma0": 0.456,
-          "source": "fourier_addition"
+          "r0": 0.6031,
+          "sigma0": 0.5764,
+          "source": "fourier_addition_prompt_ordered_ba"
         },
         "offset__p12": {
-          "r0": 0.3589,
-          "sigma0": 0.7056,
-          "source": "fourier_addition"
+          "r0": 0.3592,
+          "sigma0": 0.6741,
+          "source": "fourier_addition_prompt_ordered_ba"
         },
         "offset__p2": {
-          "r0": 0.2297,
-          "sigma0": 0.7555,
-          "source": "fourier_addition"
+          "r0": 0.3802,
+          "sigma0": 0.506,
+          "source": "fourier_addition_prompt_ordered_ba"
         },
         "offset__p20": {
-          "r0": 0.3706,
-          "sigma0": 0.6053,
-          "source": "fourier_addition"
+          "r0": 0.4192,
+          "sigma0": 0.397,
+          "source": "fourier_addition_prompt_ordered_ba"
         },
         "offset__p5": {
-          "r0": 0.286,
-          "sigma0": 0.5742,
-          "source": "fourier_addition"
+          "r0": 0.481,
+          "sigma0": 0.4473,
+          "source": "fourier_addition_prompt_ordered_ba"
         },
         "sum__p10": {
           "r0": 0.2211,
           "sigma0": 0.2497,
-          "source": "fourier_addition"
+          "source": "fourier_addition_prompt_ordered_ba"
         },
         "sum__p12": {
           "r0": 0.3246,
           "sigma0": 0.4224,
-          "source": "fourier_addition"
+          "source": "fourier_addition_prompt_ordered_ba"
         },
         "sum__p2": {
           "r0": 0.2862,
           "sigma0": 0.5454,
-          "source": "fourier_addition"
+          "source": "fourier_addition_prompt_ordered_ba"
         },
         "sum__p20": {
           "r0": 0.3269,
           "sigma0": 0.486,
-          "source": "fourier_addition"
+          "source": "fourier_addition_prompt_ordered_ba"
         },
         "sum__p5": {
           "r0": 0.2561,
           "sigma0": 0.4679,
-          "source": "fourier_addition"
+          "source": "fourier_addition_prompt_ordered_ba"
         }
       }
     },
     "19": {
       "g1_cal_input_month_p12_r2_on_train": 0.545,
-      "g2_fourier_input_month_p12_r2_on_train": 0.0779,
+      "g2_fourier_input_month_p12_r2_on_train": 0.2102,
+      "operand_slot_mean_r2_ab": 0.068,
+      "operand_slot_mean_r2_ba": 0.1712,
+      "operand_slot_mode": "prompt_ordered_ba",
       "planes": {
         "input-month__p10": {
-          "r0": 0.6116,
-          "sigma0": 0.5299,
-          "source": "fourier_addition"
+          "r0": 0.3828,
+          "sigma0": 0.3297,
+          "source": "fourier_addition_prompt_ordered_ba"
         },
         "input-month__p12": {
           "r0": 0.0993,
@@ -421,69 +439,69 @@
           "source": "neutral_calendar_ridge"
         },
         "input-month__p2": {
-          "r0": 0.3826,
-          "sigma0": 0.551,
-          "source": "fourier_addition"
+          "r0": 0.6463,
+          "sigma0": 0.4459,
+          "source": "fourier_addition_prompt_ordered_ba"
         },
         "input-month__p20": {
-          "r0": 0.3747,
-          "sigma0": 0.4662,
-          "source": "fourier_addition"
+          "r0": 0.4589,
+          "sigma0": 0.4189,
+          "source": "fourier_addition_prompt_ordered_ba"
         },
         "input-month__p5": {
-          "r0": 0.4256,
-          "sigma0": 0.4143,
-          "source": "fourier_addition"
+          "r0": 0.4561,
+          "sigma0": 0.419,
+          "source": "fourier_addition_prompt_ordered_ba"
         },
         "offset__p10": {
-          "r0": 0.3143,
-          "sigma0": 0.431,
-          "source": "fourier_addition"
+          "r0": 0.6201,
+          "sigma0": 0.6325,
+          "source": "fourier_addition_prompt_ordered_ba"
         },
         "offset__p12": {
-          "r0": 0.3871,
-          "sigma0": 0.8672,
-          "source": "fourier_addition"
+          "r0": 0.5666,
+          "sigma0": 0.8146,
+          "source": "fourier_addition_prompt_ordered_ba"
         },
         "offset__p2": {
-          "r0": 0.3244,
-          "sigma0": 0.7141,
-          "source": "fourier_addition"
+          "r0": 0.4125,
+          "sigma0": 0.5001,
+          "source": "fourier_addition_prompt_ordered_ba"
         },
         "offset__p20": {
-          "r0": 0.3252,
-          "sigma0": 0.5417,
-          "source": "fourier_addition"
+          "r0": 0.4015,
+          "sigma0": 0.4624,
+          "source": "fourier_addition_prompt_ordered_ba"
         },
         "offset__p5": {
-          "r0": 0.3062,
-          "sigma0": 0.5254,
-          "source": "fourier_addition"
+          "r0": 0.3856,
+          "sigma0": 0.4592,
+          "source": "fourier_addition_prompt_ordered_ba"
         },
         "sum__p10": {
           "r0": 0.1634,
           "sigma0": 0.2677,
-          "source": "fourier_addition"
+          "source": "fourier_addition_prompt_ordered_ba"
         },
         "sum__p12": {
           "r0": 0.3221,
           "sigma0": 0.5288,
-          "source": "fourier_addition"
+          "source": "fourier_addition_prompt_ordered_ba"
         },
         "sum__p2": {
           "r0": 0.2898,
           "sigma0": 0.5482,
-          "source": "fourier_addition"
+          "source": "fourier_addition_prompt_ordered_ba"
         },
         "sum__p20": {
           "r0": 0.4394,
           "sigma0": 0.3895,
-          "source": "fourier_addition"
+          "source": "fourier_addition_prompt_ordered_ba"
         },
         "sum__p5": {
           "r0": 0.1821,
           "sigma0": 0.3445,
-          "source": "fourier_addition"
+          "source": "fourier_addition_prompt_ordered_ba"
         }
       }
     }
