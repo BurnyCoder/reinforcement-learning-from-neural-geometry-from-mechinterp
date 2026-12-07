@@ -346,7 +346,7 @@ def build_github_pages_site(results_root: Path = RESULTS_DIR, docs_root: Path = 
     <div style="overflow-x:auto; margin-top:10px;">
       <table id="summaryTable">
         <thead><tr>
-          <th>Config ID</th><th>Seed</th><th>Method</th><th>Labels</th>
+          <th>Model</th><th>Config ID</th><th>Seed</th><th>Method</th><th>Labels</th>
           <th>2–24</th><th>25–48</th><th>49–96</th><th>25–96 (OOD)</th><th>2–96</th><th>WikiText PPL</th>
         </tr></thead>
         <tbody></tbody>
@@ -442,14 +442,15 @@ async function init() {
   const res = await fetch('data/explorer_data.json');
   DATA = await res.json();
   const sel = document.getElementById('runSelect');
-  sel.innerHTML = DATA.runs.map((r, i) => `<option value="${i}">${r.config_id} (seed ${r.seed}) — OOD ${(100*(r.bands?.['25-96']?.accuracy||0)).toFixed(1)}%</option>`).join('');
+  const shortModel = m => (m || '').split('/').pop();
+  sel.innerHTML = DATA.runs.map((r, i) => `<option value="${i}">[${shortModel(r.model_name)}] ${r.config_id} (seed ${r.seed}) — OOD ${(100*(r.bands?.['25-96']?.accuracy||0)).toFixed(1)}%</option>`).join('');
   sel.onchange = renderSelected;
   document.getElementById('planeSelect').onchange = renderSelected;
 
   const tbody = document.querySelector('#summaryTable tbody');
   const fmt = v => v != null ? (100 * v).toFixed(1) + '%' : '-';
   tbody.innerHTML = DATA.runs.map(r => `<tr>
-    <td><strong>${r.config_id}</strong></td><td>${r.seed}</td><td>${r.method}</td>
+    <td>${shortModel(r.model_name)}</td><td><strong>${r.config_id}</strong></td><td>${r.seed}</td><td>${r.method}</td>
     <td><span class="pill ${r.uses_output_labels ? 'pill-sup' : 'pill-of'}">${r.uses_output_labels ? 'output-sup' : 'output-free'}</span></td>
     <td>${fmt(r.bands?.['2-24']?.accuracy)}</td><td>${fmt(r.bands?.['25-48']?.accuracy)}</td>
     <td>${fmt(r.bands?.['49-96']?.accuracy)}</td><td><strong>${fmt(r.bands?.['25-96']?.accuracy)}</strong></td>
@@ -457,7 +458,7 @@ async function init() {
   </tr>`).join('');
 
   // Overview bar chart
-  const labels = DATA.runs.map(r => `${r.config_id} (s${r.seed})`);
+  const labels = DATA.runs.map(r => `${shortModel(r.model_name)} · ${r.config_id} (s${r.seed})`);
   const ood = DATA.runs.map(r => 100 * (r.bands?.['25-96']?.accuracy || 0));
   const colors = DATA.runs.map(r => r.uses_output_labels ? '#d29922' : '#58a6ff');
   Plotly.react('barPlot', [{ x: ood, y: labels, type: 'bar', orientation: 'h', marker: { color: colors } }],

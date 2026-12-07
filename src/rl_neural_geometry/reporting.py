@@ -36,20 +36,21 @@ def build_scoreboard(results_root: Path = RESULTS_DIR, model_filter: str | None 
     if model_filter:
         all_runs = [r for r in all_runs if r["config"]["model_name"] == model_filter]
 
-    grouped: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    grouped: dict[tuple[str, str], list[dict[str, Any]]] = defaultdict(list)
     for r in all_runs:
-        grouped[r["config_id"]].append(r)
+        grouped[(r["config"]["model_name"], r["config_id"])].append(r)
 
-    # Locate base direct & base CoT hits for paired McNemar
-    base_direct_hits = None
-    base_cot_hits = None
-    if "base_direct" in grouped:
-        base_direct_hits = _load_ood_hits(Path(grouped["base_direct"][0]["_run_dir"]), is_cot=False)
-    if "base_cot" in grouped:
-        base_cot_hits = _load_ood_hits(Path(grouped["base_cot"][0]["_run_dir"]), is_cot=True)
+    # Locate base direct & base CoT hits per model for matched paired McNemar
+    base_direct_hits: dict[str, np.ndarray | None] = {}
+    base_cot_hits: dict[str, np.ndarray | None] = {}
+    for (mname, cid), runs in grouped.items():
+        if cid == "base_direct":
+            base_direct_hits[mname] = _load_ood_hits(Path(runs[0]["_run_dir"]), is_cot=False)
+        elif cid == "base_cot":
+            base_cot_hits[mname] = _load_ood_hits(Path(runs[0]["_run_dir"]), is_cot=True)
 
     summary_rows: list[dict[str, Any]] = []
-    for cid, runs in sorted(grouped.items()):
+    for (mname, cid), runs in sorted(grouped.items()):
         cfg = runs[0]["config"]
         method = cfg["method"]
         is_cot = method in ("base_cot", "token_rlfr")
@@ -69,9 +70,9 @@ def build_scoreboard(results_root: Path = RESULTS_DIR, model_filter: str | None 
             else runs[0].get("primary_ood_ci")
         )
 
-        # Paired McNemar on seed 42 (or first common seed) against matched base
+        # Paired McNemar on seed 42 (or first common seed) against matched base of the SAME model
         mcnemar = None
-        ref_hits = base_cot_hits if is_cot else base_direct_hits
+        ref_hits = base_cot_hits.get(mname) if is_cot else base_direct_hits.get(mname)
         if ref_hits is not None and ood_hits_list and len(ood_hits_list[0]) == len(ref_hits) and cid not in ("base_direct", "base_cot"):
             mcnemar = evaluate.paired_mcnemar_test(ood_hits_list[0], ref_hits)
 
@@ -139,9 +140,17 @@ def regenerate_figures_and_site(
 ) -> dict[str, Any]:
     """Rebuild scoreboard JSON, publication Matplotlib figures, and GitHub Pages site."""
     fig_dir = results_root / "figures"
+    if model_filter:
+        slug = model_filter.replace("/", "__")
+        fig_dir = fig_dir / slug
     fig_dir.mkdir(parents=True, exist_ok=True)
     sb = build_scoreboard(results_root, model_filter=model_filter)
-    (results_root / "scoreboard.json").write_text(json.dumps(sb, indent=2), encoding="utf-8")
+    sb_name = f"scoreboard_{model_filter.replace('/', '__')}.json" if model_filter else "scoreboard.json"
+    (results_root / sb_name).write_text(json.dumps(sb, indent=2), encoding="utf-8")
+    # Also refresh combined scoreboard across all models so no results are ever hidden
+    if model_filter:
+        sb_all = build_scoreboard(results_root, model_filter=None)
+        (results_root / "scoreboard.json").write_text(json.dumps(sb_all, indent=2), encoding="utf-8")
 
     # 1. Method bar chart with 95% CIs
     bar_rows = []
