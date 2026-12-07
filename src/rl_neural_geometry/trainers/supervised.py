@@ -17,7 +17,46 @@ import torch
 from .. import data
 from ..config import set_seed
 from ..geometry import geometry_loss, per_prompt_geometry_loss, project_activations, ring_r2
-from ..model import attach_lora, capture_with_grad, init_lora, save_adapter, trainable_tensors
+from ..model import (
+    ActivationCapture,
+    attach_lora,
+    build_prefix_cache,
+    capture_with_grad,
+    decoder_layers,
+    init_lora,
+    run_cached_suffix,
+    save_adapter,
+    trainable_tensors,
+)
+
+
+def _run_cached_suffix_with_grad(
+    model: Any,
+    chunk: dict[str, Any],
+    start_layer: int,
+    end_layer: int,
+    site: str,
+) -> torch.Tensor:
+    """Differentiable suffix replay from cached frozen prefix with per-layer activation checkpointing."""
+    layers = decoder_layers(model)
+    h = chunk["h_in"].detach().requires_grad_(True)
+
+    def _call_layer(layer_idx: int, hidden: torch.Tensor) -> torch.Tensor:
+        rest_args, kw = chunk["layer_calls"][layer_idx]
+        out = layers[layer_idx](hidden, *rest_args, **kw)
+        return out[0] if isinstance(out, tuple) else out
+
+    with ActivationCapture(model, [(end_layer, site)], keep_graph=True) as cap:
+        for l in range(start_layer, end_layer + 1):
+            if l < end_layer:
+                h = torch.utils.checkpoint.checkpoint(
+                    lambda x, l=l: _call_layer(l, x),
+                    h,
+                    use_reentrant=False,
+                )
+            else:
+                h = _call_layer(l, h)
+    return cap.store[(end_layer, site)]
 
 
 def _append_telemetry(path: Path, entry: dict[str, Any]) -> None:
@@ -64,10 +103,18 @@ def train_diff_geometry(
     grad_clip = float(config.get("grad_clip", 1.0))
     scaling = float(config["scaling"])
     steps = int(config.get("steps", 200))
-    microbatch = int(config.get("microbatch", 70))
+    microbatch = int(config.get("microbatch", 21))
     loss_mode = str(config.get("loss_mode", "per_value"))
     sup_layer = int(config["supervise_layer"])
     site = str(config["site"])
+    start_layer = min(layers)
+
+    enc_all = tokenizer(train_prompts, return_tensors="pt", padding=True)
+    prefix_cache = (
+        build_prefix_cache(model, enc_all["input_ids"], enc_all["attention_mask"], start_layer, sup_layer, microbatch=microbatch)
+        if start_layer <= sup_layer
+        else None
+    )
 
     opt = torch.optim.AdamW(tensors, lr=lr, weight_decay=wd)
     history: list[dict[str, Any]] = []
@@ -77,19 +124,19 @@ def train_diff_geometry(
         opt.zero_grad(set_to_none=True)
         remove = attach_lora(model, params, scaling)
         try:
-            # Capture all 210 prompts in chunks with grad (or full batch if microbatch >= 210)
-            if microbatch >= len(train_prompts):
-                acts = capture_with_grad(model, tokenizer, train_prompts, sup_layer, site)
+            # Exact two-pass chain-rule backprop:
+            # Pass 1 (no grad): harvest all 210 activations -> compute global batch loss & dL/d(acts)
+            if prefix_cache is not None:
+                acts_det = run_cached_suffix(model, prefix_cache, start_layer, sup_layer, site).detach()
             else:
-                # Re-attach graph per chunk via checkpoint-style concatenation:
-                # For 210 short prompts (~15 tokens) on Qwen3.5-2B up to layer ~14,
-                # chunking with backward-per-plane isn't needed for per_value if we collect activations
-                # with grad in small microbatches (only ~0.6 GB total activation memory!).
-                parts = []
-                for s in range(0, len(train_prompts), microbatch):
-                    parts.append(capture_with_grad(model, tokenizer, train_prompts[s : s + microbatch], sup_layer, site))
-                acts = torch.cat(parts, dim=0)
+                with torch.no_grad():
+                    parts = [
+                        capture_with_grad(model, tokenizer, train_prompts[s : s + microbatch], sup_layer, site).detach()
+                        for s in range(0, len(train_prompts), microbatch)
+                    ]
+                    acts_det = torch.cat(parts, dim=0)
 
+            acts_leaf = acts_det.float().requires_grad_(True)
             total_loss = None
             n_planes = 0
             r2_vals = []
@@ -101,7 +148,7 @@ def train_diff_geometry(
                     if key not in plane_records:
                         continue
                     rec = plane_records[key]
-                    pts = acts.float() @ rec["weight"].to(acts.device, torch.float32).t() + rec["bias"].to(acts.device, torch.float32)[None, :]
+                    pts = acts_leaf @ rec["weight"].to(acts_leaf.device, torch.float32).t() + rec["bias"].to(acts_leaf.device, torch.float32)[None, :]
                     if loss_mode == "per_prompt":
                         loss_p, info = per_prompt_geometry_loss(
                             pts, vals, int(period), rec,
@@ -128,7 +175,18 @@ def train_diff_geometry(
                             r2_vals.append(r2)
             loss = total_loss / float(n_planes)
             loss.backward()
+            d_acts = acts_leaf.grad.detach()  # exact [N, d] upstream gradient
             loss_val = float(loss.detach())
+
+            # Pass 2 (microbatched with checkpointing): propagate d_acts into LoRA weights (VRAM < 5 GB)
+            if prefix_cache is not None:
+                for chunk in prefix_cache:
+                    acts_mb = _run_cached_suffix_with_grad(model, chunk, start_layer, sup_layer, site).float()
+                    (acts_mb * d_acts[chunk["start"] : chunk["end"]]).sum().backward()
+            else:
+                for s in range(0, len(train_prompts), microbatch):
+                    acts_mb = capture_with_grad(model, tokenizer, train_prompts[s : s + microbatch], sup_layer, site).float()
+                    (acts_mb * d_acts[s : s + microbatch]).sum().backward()
         finally:
             remove()
 
@@ -189,47 +247,58 @@ def train_task_ce(
     grad_clip = float(config.get("grad_clip", 1.0))
     scaling = float(config["scaling"])
     steps = int(config.get("steps", 200))
-    microbatch = int(config.get("microbatch", 24))
+    microbatch = int(config.get("microbatch", 6))
     n_prompts = len(train_prompts)
 
     input_ids_all, mask_all = _encode_prompts(tokenizer, train_prompts, device)
     answers_t = torch.as_tensor(train_answers, device=device, dtype=torch.long)
 
+    # Enable gradient checkpointing on the frozen backbone during CE microbatches to stay < 5.5 GB VRAM
+    had_gc = bool(getattr(model, "is_gradient_checkpointing", False))
+    if hasattr(model, "gradient_checkpointing_enable") and not had_gc:
+        model.gradient_checkpointing_enable(gradient_checkpointing_kwargs={"use_reentrant": False})
+        if hasattr(model, "enable_input_require_grads"):
+            model.enable_input_require_grads()
+
     history: list[dict[str, Any]] = []
     started = time.time()
 
-    for step in range(1, steps + 1):
-        opt.zero_grad(set_to_none=True)
-        remove = attach_lora(model, params, scaling)
-        total_loss = 0.0
-        try:
-            for start in range(0, n_prompts, microbatch):
-                ids_mb = input_ids_all[start : start + microbatch]
-                mask_mb = mask_all[start : start + microbatch]
-                ans_mb = answers_t[start : start + microbatch]
-                logits = model(input_ids=ids_mb, attention_mask=mask_mb, use_cache=False).logits[:, -1, :].float()
-                targets = month_ids_t[ans_mb]
-                loss = torch.nn.functional.cross_entropy(logits, targets, reduction="sum") / float(n_prompts)
-                loss.backward()
-                total_loss += float(loss.detach())
-        finally:
-            remove()
+    try:
+        for step in range(1, steps + 1):
+            opt.zero_grad(set_to_none=True)
+            remove = attach_lora(model, params, scaling)
+            total_loss = 0.0
+            try:
+                for start in range(0, n_prompts, microbatch):
+                    ids_mb = input_ids_all[start : start + microbatch]
+                    mask_mb = mask_all[start : start + microbatch]
+                    ans_mb = answers_t[start : start + microbatch]
+                    logits = model(input_ids=ids_mb, attention_mask=mask_mb, use_cache=False).logits[:, -1, :].float()
+                    targets = month_ids_t[ans_mb]
+                    loss = torch.nn.functional.cross_entropy(logits, targets, reduction="sum") / float(n_prompts)
+                    loss.backward()
+                    total_loss += float(loss.detach())
+            finally:
+                remove()
 
-        if not math.isfinite(total_loss):
-            raise FloatingPointError(f"Non-finite CE loss at step {step}: {total_loss}")
-        grad_norm = float(torch.nn.utils.clip_grad_norm_(tensors, grad_clip))
-        opt.step()
+            if not math.isfinite(total_loss):
+                raise FloatingPointError(f"Non-finite CE loss at step {step}: {total_loss}")
+            grad_norm = float(torch.nn.utils.clip_grad_norm_(tensors, grad_clip))
+            opt.step()
 
-        if step == 1 or step % 10 == 0 or step == steps:
-            entry = {
-                "step": step,
-                "loss": total_loss,
-                "reward": -total_loss,
-                "grad_norm": grad_norm,
-                "elapsed_s": round(time.time() - started, 2),
-            }
-            history.append(entry)
-            _append_telemetry(telemetry_path, entry)
+            if step == 1 or step % 10 == 0 or step == steps:
+                entry = {
+                    "step": step,
+                    "loss": total_loss,
+                    "reward": -total_loss,
+                    "grad_norm": grad_norm,
+                    "elapsed_s": round(time.time() - started, 2),
+                }
+                history.append(entry)
+                _append_telemetry(telemetry_path, entry)
+    finally:
+        if hasattr(model, "gradient_checkpointing_disable") and not had_gc:
+            model.gradient_checkpointing_disable()
 
     save_adapter(out_dir / "adapter.safetensors", params, scaling, {"method": "task_ce", "seed": str(seed)})
     return {"params": params, "scaling": scaling, "history": history, "train_seconds": round(time.time() - started, 2)}
