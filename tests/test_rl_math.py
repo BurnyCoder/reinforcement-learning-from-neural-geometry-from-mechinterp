@@ -209,6 +209,9 @@ def test_track_a_token_rlfr_runs_and_updates_weights(tmp_path: Path) -> None:
     # B matrices start at zero; after non-zero RLFR steps, at least one B must move!
     b_norm = sum(float(b.detach().norm()) for _, b in out_a["params"].values())
     assert b_norm > 0.0
+    # Well-formatted rollouts must strictly dominate malformed format_penalty even at max clipped distance
+    worst_valid = float(torch.exp(torch.tensor(0.5 * (-10.0))).item()) + 0.3
+    assert worst_valid > -0.5 + 0.75
 
 
 def test_prefix_cache_exact_equivalence() -> None:

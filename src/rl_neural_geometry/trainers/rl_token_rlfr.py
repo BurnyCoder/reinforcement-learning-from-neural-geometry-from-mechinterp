@@ -243,6 +243,8 @@ def train_token_rlfr(
                 acts = capture_encoded_batch(model, pa_ids, pa_mask, sup_layer, site, microbatch=32)
 
             batch_vals = {c: values_by_carrier[c][expanded_indices] for c in config["carriers"]}
+            # Per-rollout negative squared distance to frozen idealized circles (include_batch_spread=False
+            # because batch-constant terms cancel in group-relative advantages; KL to frozen base prevents collapse).
             r_geom, geom_info = per_rollout_geometry_reward(
                 acts,
                 batch_vals,
@@ -253,16 +255,19 @@ def train_token_rlfr(
                 spread_ratio=float(config["spread_ratio"]),
                 spread_weight=float(config["spread_weight"]),
                 shuffled_targets=bool(config["shuffled_targets"]),
-                include_batch_spread=include_batch_spread,
+                include_batch_spread=False,
             )
-            # Composite gating (RLFR Sec. 3.4 & App. C.1.6): penalize malformed rollouts
+            # Map r_geom = -sq_dist <= 0 smoothly into (0, 1] (matching RLFR [0, 1] probe scale) so
+            # well-formatted rollouts (format_bonus + geom_score in (0.3, 1.3]) strictly dominate
+            # malformed rollouts (format_penalty = -0.5), preventing format-breaking reward hacks.
+            geom_score = torch.exp(0.5 * r_geom.clamp(max=0.0))
+            geom_info["mean_geom_score"] = float(geom_score.mean())
             fmt_mask = torch.tensor(
                 [1.0 if p["has_answer_tag"] else 0.0 for p in parsed_list],
                 device=device,
                 dtype=torch.float32,
             )
-            # Shift r_geom into positive bonus when well-formatted, or assign format_penalty if broken
-            rewards = torch.where(fmt_mask > 0.5, r_geom + format_bonus, torch.full_like(r_geom, format_penalty))
+            rewards = torch.where(fmt_mask > 0.5, geom_score + format_bonus, torch.full_like(geom_score, format_penalty))
         else:
             raise ValueError(f"Unknown reward_type {reward_type!r}")
 
@@ -309,11 +314,16 @@ def train_token_rlfr(
         for full_seq, plen in rollout_seqs:
             ref_logps.append(_sequence_token_logprobs(model, full_seq, plen, grad=False))
 
-        # 5. CISPO / GRPO gradient update with k1 KL estimator (accumulated per sequence)
+        # 5. CISPO / GRPO gradient update with k3 KL estimator (accumulated per sequence with grad checkpointing)
         opt.zero_grad(set_to_none=True)
         n_active = int(valid_rollout.sum().item())
         total_loss_val = 0.0
         total_kl_val = 0.0
+        had_gc = bool(getattr(model, "is_gradient_checkpointing", False))
+        if hasattr(model, "gradient_checkpointing_enable") and not had_gc:
+            model.gradient_checkpointing_enable(gradient_checkpointing_kwargs={"use_reentrant": False})
+            if hasattr(model, "enable_input_require_grads"):
+                model.enable_input_require_grads()
         rem_tr = attach_lora(model, params, scaling)
         try:
             for r_idx in range(n_rollouts):
@@ -327,9 +337,7 @@ def train_token_rlfr(
 
                 log_ratio = (logp_new - logp_old).clamp(-10.0, 10.0)
                 ratio = torch.exp(log_ratio)
-                # k1 KL estimator (arXiv:2512.21852 / RLFR App. C.1.7)
-                # Forward-safe nonnegative k3/k1 hybrid or exact k1 with stop-grad ref:
-                # Using Schulman k3 unbiased nonnegative KL estimator for stability in mini-batches:
+                # Schulman k3 unbiased nonnegative KL estimator for mini-batch stability
                 log_ref_diff = (logp_ref - logp_new).clamp(-10.0, 10.0)
                 kl_per_tok = torch.exp(log_ref_diff) - log_ref_diff - 1.0
 
@@ -349,6 +357,8 @@ def train_token_rlfr(
                 total_kl_val += float(kl_per_tok.mean().detach()) / float(n_active)
         finally:
             rem_tr()
+            if hasattr(model, "gradient_checkpointing_disable") and not had_gc:
+                model.gradient_checkpointing_disable()
 
         grad_norm = float(torch.nn.utils.clip_grad_norm_(tensors, 1.0))
         opt.step()
@@ -366,6 +376,7 @@ def train_token_rlfr(
                 "comp_len_tokens": float(np.mean([s.shape[1] - pl for s, pl in rollout_seqs])),
                 "mean_ring_r2": geom_info["mean_ring_r2"],
                 "mean_sq_dist": geom_info["mean_sq_dist"],
+                "mean_geom_score": geom_info.get("mean_geom_score", float("nan")),
                 "mean_spread_ratio": geom_info["mean_spread_ratio"],
                 "elapsed_s": round(time.time() - started, 2),
             }
