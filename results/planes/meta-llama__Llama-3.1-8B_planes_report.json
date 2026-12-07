@@ -1,0 +1,175 @@
+{
+  "base_cot_train_format_rate": 0.19047619047619047,
+  "layers": {
+    "15": {
+      "g1_cal_input_month_p12_r2_on_train": 0.5072,
+      "g2_fourier_input_month_p12_r2_on_train": 0.087,
+      "operand_slot_mean_r2_ab": 0.6171,
+      "operand_slot_mean_r2_ba": 0.0504,
+      "operand_slot_mode": "canonical_ab",
+      "planes": {
+        "input-month__p10": {
+          "r0": 0.4013,
+          "sigma0": 0.3425,
+          "source": "fourier_addition_canonical_ab"
+        },
+        "input-month__p12": {
+          "r0": 0.0246,
+          "sigma0": 0.0203,
+          "source": "neutral_calendar_ridge"
+        },
+        "input-month__p2": {
+          "r0": 0.3403,
+          "sigma0": 0.2402,
+          "source": "fourier_addition_canonical_ab"
+        },
+        "input-month__p20": {
+          "r0": 0.2774,
+          "sigma0": 0.2387,
+          "source": "fourier_addition_canonical_ab"
+        },
+        "input-month__p5": {
+          "r0": 0.3001,
+          "sigma0": 0.3062,
+          "source": "fourier_addition_canonical_ab"
+        },
+        "offset__p10": {
+          "r0": 0.7253,
+          "sigma0": 0.0893,
+          "source": "fourier_addition_canonical_ab"
+        },
+        "offset__p12": {
+          "r0": 0.6166,
+          "sigma0": 0.1376,
+          "source": "fourier_addition_canonical_ab"
+        },
+        "offset__p2": {
+          "r0": 0.7699,
+          "sigma0": 0.0776,
+          "source": "fourier_addition_canonical_ab"
+        },
+        "offset__p20": {
+          "r0": 0.4712,
+          "sigma0": 0.0863,
+          "source": "fourier_addition_canonical_ab"
+        },
+        "offset__p5": {
+          "r0": 0.6367,
+          "sigma0": 0.1071,
+          "source": "fourier_addition_canonical_ab"
+        },
+        "sum__p10": {
+          "r0": 0.1796,
+          "sigma0": 0.285,
+          "source": "fourier_addition_canonical_ab"
+        },
+        "sum__p12": {
+          "r0": 0.0649,
+          "sigma0": 0.1178,
+          "source": "fourier_addition_canonical_ab"
+        },
+        "sum__p2": {
+          "r0": 0.1825,
+          "sigma0": 0.3,
+          "source": "fourier_addition_canonical_ab"
+        },
+        "sum__p20": {
+          "r0": 0.1411,
+          "sigma0": 0.1543,
+          "source": "fourier_addition_canonical_ab"
+        },
+        "sum__p5": {
+          "r0": 0.1416,
+          "sigma0": 0.2383,
+          "source": "fourier_addition_canonical_ab"
+        }
+      }
+    },
+    "18": {
+      "g1_cal_input_month_p12_r2_on_train": 0.1026,
+      "g2_fourier_input_month_p12_r2_on_train": 0.2298,
+      "operand_slot_mean_r2_ab": 0.7384,
+      "operand_slot_mean_r2_ba": 0.0495,
+      "operand_slot_mode": "canonical_ab",
+      "planes": {
+        "input-month__p10": {
+          "r0": 0.5015,
+          "sigma0": 0.1573,
+          "source": "fourier_addition_canonical_ab"
+        },
+        "input-month__p12": {
+          "r0": 0.4775,
+          "sigma0": 0.3705,
+          "source": "fourier_addition_canonical_ab"
+        },
+        "input-month__p2": {
+          "r0": 0.4088,
+          "sigma0": 0.1445,
+          "source": "fourier_addition_canonical_ab"
+        },
+        "input-month__p20": {
+          "r0": 0.4028,
+          "sigma0": 0.2219,
+          "source": "fourier_addition_canonical_ab"
+        },
+        "input-month__p5": {
+          "r0": 0.4348,
+          "sigma0": 0.1721,
+          "source": "fourier_addition_canonical_ab"
+        },
+        "offset__p10": {
+          "r0": 0.8852,
+          "sigma0": 0.1995,
+          "source": "fourier_addition_canonical_ab"
+        },
+        "offset__p12": {
+          "r0": 0.7782,
+          "sigma0": 0.2889,
+          "source": "fourier_addition_canonical_ab"
+        },
+        "offset__p2": {
+          "r0": 0.7015,
+          "sigma0": 0.2263,
+          "source": "fourier_addition_canonical_ab"
+        },
+        "offset__p20": {
+          "r0": 0.7977,
+          "sigma0": 0.1955,
+          "source": "fourier_addition_canonical_ab"
+        },
+        "offset__p5": {
+          "r0": 0.6707,
+          "sigma0": 0.2371,
+          "source": "fourier_addition_canonical_ab"
+        },
+        "sum__p10": {
+          "r0": 1.1428,
+          "sigma0": 0.6826,
+          "source": "fourier_addition_canonical_ab"
+        },
+        "sum__p12": {
+          "r0": 0.1149,
+          "sigma0": 0.2158,
+          "source": "fourier_addition_canonical_ab"
+        },
+        "sum__p2": {
+          "r0": 0.6818,
+          "sigma0": 0.3945,
+          "source": "fourier_addition_canonical_ab"
+        },
+        "sum__p20": {
+          "r0": 0.4026,
+          "sigma0": 0.4565,
+          "source": "fourier_addition_canonical_ab"
+        },
+        "sum__p5": {
+          "r0": 0.887,
+          "sigma0": 0.7865,
+          "source": "fourier_addition_canonical_ab"
+        }
+      }
+    }
+  },
+  "model_name": "meta-llama/Llama-3.1-8B",
+  "prompt_mode": "raw"
+}
