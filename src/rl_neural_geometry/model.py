@@ -35,21 +35,49 @@ def load_tokenizer(model_name: str, padding_side: str = "left") -> Any:
     return tok
 
 
+def _needs_4bit_quantization(cfg: Any, device: str) -> bool:
+    """Auto-enable 4-bit NF4 (bf16 compute) when a >3.5B text backbone won't fit comfortably in bf16 VRAM."""
+    if not device.startswith("cuda") or not torch.cuda.is_available():
+        return False
+    tc = getattr(cfg, "text_config", cfg)
+    n_l = int(getattr(tc, "num_hidden_layers", 0))
+    d = int(getattr(tc, "hidden_size", 0))
+    inter = int(getattr(tc, "intermediate_size", 0))
+    v = int(getattr(tc, "vocab_size", 0))
+    est_params = v * d * 2 + n_l * (3 * d * inter + 4 * d * d)
+    vram_gb = torch.cuda.get_device_properties(0).total_memory / (1024 ** 3)
+    # Keep >= 2.0 GB headroom for activations/KV cache/LoRA grads
+    return (est_params * 2 / (1024 ** 3)) > (vram_gb - 2.0)
+
+
 def load_text_backbone(
     model_name: str,
     device: str = "cuda",
     dtype: torch.dtype = torch.bfloat16,
+    load_in_4bit: bool | None = None,
 ) -> Any:
-    """Load a frozen text causal LM in bfloat16, stripping unused vision encoders on Qwen3.5.
+    """Load a frozen text causal LM (bfloat16 when it fits, or 4-bit NF4 with bf16 compute for 4B-9B).
 
     On `Qwen/Qwen3.5-*` (config.model_type == 'qwen3_5'), uses `Qwen3_5ForCausalLM`
-    directly with `config.text_config` or `AutoModelForCausalLM` so the ~0.7 GB vision
-    tower is never allocated on the 8 GB RTX 5070 GPU.
+    directly with `config.text_config` so the unused vision tower is never allocated.
     """
     configure_hf_cache()
     from transformers import AutoConfig, AutoModelForCausalLM
 
     cfg = AutoConfig.from_pretrained(model_name)
+    use_4bit = _needs_4bit_quantization(cfg, device) if load_in_4bit is None else bool(load_in_4bit)
+    q_kwargs: dict[str, Any] = {}
+    if use_4bit:
+        from transformers import BitsAndBytesConfig
+
+        q_kwargs["quantization_config"] = BitsAndBytesConfig(
+            load_in_4bit=True,
+            bnb_4bit_quant_type="nf4",
+            bnb_4bit_compute_dtype=dtype,
+            bnb_4bit_use_double_quant=True,
+        )
+        q_kwargs["device_map"] = {"": 0}
+
     if getattr(cfg, "model_type", None) == "qwen3_5":
         from transformers import Qwen3_5ForCausalLM
 
@@ -61,15 +89,18 @@ def load_text_backbone(
             config=text_cfg,
             dtype=dtype,
             low_cpu_mem_usage=True,
+            **q_kwargs,
         )
     else:
         model = AutoModelForCausalLM.from_pretrained(
             model_name,
             dtype=dtype,
             low_cpu_mem_usage=True,
+            **q_kwargs,
         )
 
-    model = model.to(device)
+    if not use_4bit:
+        model = model.to(device)
     model.eval()
     for p in model.parameters():
         p.requires_grad_(False)
@@ -127,6 +158,7 @@ def runtime_fingerprint(model_name: str, model: Any | None = None) -> dict[str, 
         fp["num_layers"] = len(decoder_layers(model))
         fp["hidden_size"] = hidden_size(model)
         fp["layer_types"] = layer_block_types(model)
+        fp["quantized_4bit"] = bool(getattr(model, "is_loaded_in_4bit", False))
     return fp
 
 
