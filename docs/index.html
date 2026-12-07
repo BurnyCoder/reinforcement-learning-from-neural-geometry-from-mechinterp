@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>RL from Neural Geometry — Interactive Explorer</title>
+<script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+<style>
+  :root { --bg:#0d1117; --card:#161b22; --border:#30363d; --fg:#e6edf3; --muted:#8b949e; --accent:#58a6ff; }
+  body { font-family: Inter, system-ui, sans-serif; background: var(--bg); color: var(--fg); margin: 0; padding: 24px; line-height: 1.5; }
+  .wrap { max-width: 1320px; margin: 0 auto; }
+  h1 { margin: 0 0 6px; color: var(--accent); font-size: 1.7rem; }
+  .lead { color: var(--muted); margin-bottom: 20px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(520px, 1fr)); gap: 18px; margin-bottom: 18px; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
+  select { background: #0d1117; color: var(--fg); border: 1px solid var(--border); border-radius: 6px; padding: 6px 10px; margin-right: 10px; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+  th, td { padding: 7px 10px; border-bottom: 1px solid #21262d; text-align: left; }
+  th { color: var(--muted); }
+  .pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.74rem; font-weight: 600; }
+  .pill-of { background: #1f6feb33; color: #58a6ff; border: 1px solid #1f6feb; }
+  .pill-sup { background: #d2992233; color: #e3b341; border: 1px solid #d29922; }
+  .sample { background: #0d1117; border: 1px solid #21262d; border-radius: 8px; padding: 10px; margin: 8px 0; font-family: ui-monospace, monospace; font-size: 0.82rem; white-space: pre-wrap; }
+  .ok { border-left: 4px solid #2ea043; }
+  .bad { border-left: 4px solid #f85149; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Reinforcement Learning from Neural Geometry — Interactive Explorer</h1>
+  <div class="lead">Author: Libor "Burny" Burian · Months-in-a-Year Circular Loop · Explore positive &amp; negative results, measured vs. idealized 2D month circles, OOD generalization curves, and CoT rollouts.</div>
+
+  <div class="card" style="margin-bottom:18px;">
+    <strong>Interactive 2D Circular Manifold Inspector</strong>
+    <div style="margin: 10px 0;">
+      Run: <select id="runSelect"></select>
+      Plane: <select id="planeSelect"></select>
+    </div>
+    <div class="grid">
+      <div id="circlePlot" style="height:400px;"></div>
+      <div id="sumPlot" style="height:400px;"></div>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div class="card"><div id="barPlot" style="height:420px;"></div></div>
+    <div class="card"><div id="curvePlot" style="height:420px;"></div></div>
+  </div>
+
+  <div class="card" style="margin-bottom:18px;">
+    <strong>All Experimental Runs (Positive, Negative, Controls, Baselines &amp; Ablations)</strong>
+    <div style="overflow-x:auto; margin-top:10px;">
+      <table id="summaryTable">
+        <thead><tr>
+          <th>Config ID</th><th>Seed</th><th>Method</th><th>Labels</th>
+          <th>2–24</th><th>25–48</th><th>49–96</th><th>25–96 (OOD)</th><th>2–96</th><th>WikiText PPL</th>
+        </tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <strong>Track A CoT Rollout Examples (Positive &amp; Negative / Reward-Hacking Inspection)</strong>
+    <div id="cotSamples" style="margin-top:10px;"></div>
+  </div>
+</div>
+<script>
+const MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+let DATA = null;
+
+function baseLayout(title, x, y) {
+  return {
+    title: { text: title, font: { color: '#e6edf3', size: 14 } },
+    paper_bgcolor: '#161b22', plot_bgcolor: '#0d1117',
+    font: { color: '#c9d1d9' }, margin: { t: 42, r: 16, b: 44, l: 54 },
+    xaxis: { title: x, gridcolor: '#21262d' },
+    yaxis: { title: y, gridcolor: '#21262d' },
+  };
+}
+
+function renderSelected() {
+  const idx = parseInt(document.getElementById('runSelect').value || '0', 10);
+  const run = DATA.runs[idx];
+  if (!run) return;
+  const planeSel = document.getElementById('planeSelect');
+  const planes = run.centroids_2d ? Object.keys(run.centroids_2d) : [];
+  if (planeSel.options.length !== planes.length) {
+    planeSel.innerHTML = planes.map(p => `<option value="${p}">${p}</option>`).join('');
+    if (planes.includes('input-month__p12')) planeSel.value = 'input-month__p12';
+  }
+  const pKey = planeSel.value || planes[0];
+  if (run.centroids_2d && pKey && run.centroids_2d[pKey]) {
+    const c = run.centroids_2d[pKey];
+    const pts = c.centroids;
+    const vals = c.values;
+    const period = parseInt(pKey.split('__p')[1], 10);
+    const ctr = c.base_center, Q = c.base_orientation, r = c.base_radius * 1.45;
+    const idealX = [], idealY = [];
+    for (let i = 0; i <= 120; i++) {
+      const a = 2 * Math.PI * i / 120;
+      const u0 = Math.cos(a), u1 = Math.sin(a);
+      idealX.push(ctr[0] + r * (u0 * Q[0][0] + u1 * Q[1][0]));
+      idealY.push(ctr[1] + r * (u0 * Q[0][1] + u1 * Q[1][1]));
+    }
+    const measX = pts.map(p => p[0]).concat([pts[0][0]]);
+    const measY = pts.map(p => p[1]).concat([pts[0][1]]);
+    const textLbls = vals.map(v => period === 12 ? MONTHS[v % 12] : String(v));
+    const r2 = run.geometry_summary?.[pKey]?.['25-96'];
+    Plotly.react('circlePlot', [
+      { x: idealX, y: idealY, mode: 'lines', line: { dash: 'dash', color: '#8b949e' }, name: 'Ideal Target Loop' },
+      { x: measX, y: measY, mode: 'lines', line: { color: '#58a6ff', width: 2.5 }, name: 'Measured Loop' },
+      { x: pts.map(p => p[0]), y: pts.map(p => p[1]), text: textLbls, mode: 'markers+text', textposition: 'top center',
+        marker: { size: 11, color: vals, colorscale: 'HSV' }, name: 'Measured Centroids' }
+    ], { ...baseLayout(`${run.config_id} (seed ${run.seed}) · ${pKey} · OOD R²=${r2 != null ? r2.toFixed(3) : 'n/a'}`, 'cos', 'sin'), yaxis: { scaleanchor: 'x', gridcolor: '#21262d' } });
+  }
+
+  // Per-sum accuracy
+  const ps = run.per_sum || {};
+  const xs = Object.keys(ps).map(Number).sort((a,b) => a - b);
+  const ys = xs.map(x => 100 * ps[String(x)].correct / Math.max(ps[String(x)].n, 1));
+  Plotly.react('sumPlot', [
+    { x: xs, y: ys, mode: 'lines+markers', marker: { size: 4 }, line: { color: '#3fb950' }, name: run.config_id }
+  ], { ...baseLayout(`Per-Sum Accuracy (2–96): ${run.config_id}`, 'Sum = Input + Offset', 'Accuracy (%)'), yaxis: { range: [0, 105], gridcolor: '#21262d' } });
+
+  // Training curve
+  const h = run.history || [];
+  Plotly.react('curvePlot', [
+    { x: h.map(d => d.step), y: h.map(d => d.reward), name: 'Reward', mode: 'lines+markers', line: { color: '#58a6ff' } },
+    { x: h.map(d => d.step), y: h.map(d => d.mean_ring_r2), name: 'Ring R²', yaxis: 'y2', mode: 'lines+markers', line: { color: '#f0883e' } }
+  ], {
+    ...baseLayout(`Training Dynamics: ${run.config_id}`, 'Step', 'Reward'),
+    yaxis2: { title: 'Ring R²', overlaying: 'y', side: 'right', range: [0, 1.05] }
+  });
+
+  // CoT samples
+  const box = document.getElementById('cotSamples');
+  if (run.cot_samples && run.cot_samples.length) {
+    box.innerHTML = run.cot_samples.map(s =>
+      `<div class="sample ${s.correct ? 'ok' : 'bad'}"><strong>Sum ${s.sum} (${s.offset} after ${s.input_month})</strong> · GT: ${s.ground_truth} | Pred: ${s.predicted} (${s.correct ? 'CORRECT' : 'WRONG'})
+${s.completion}</div>`
+    ).join('');
+  } else {
+    box.innerHTML = '<div style="color:#8b949e;">Select a Track A CoT RLFR / RLVR / Base CoT run to inspect reasoning completions.</div>';
+  }
+}
+
+async function init() {
+  const res = await fetch('data/explorer_data.json');
+  DATA = await res.json();
+  const sel = document.getElementById('runSelect');
+  sel.innerHTML = DATA.runs.map((r, i) => `<option value="${i}">${r.config_id} (seed ${r.seed}) — OOD ${(100*(r.bands?.['25-96']?.accuracy||0)).toFixed(1)}%</option>`).join('');
+  sel.onchange = renderSelected;
+  document.getElementById('planeSelect').onchange = renderSelected;
+
+  const tbody = document.querySelector('#summaryTable tbody');
+  const fmt = v => v != null ? (100 * v).toFixed(1) + '%' : '-';
+  tbody.innerHTML = DATA.runs.map(r => `<tr>
+    <td><strong>${r.config_id}</strong></td><td>${r.seed}</td><td>${r.method}</td>
+    <td><span class="pill ${r.uses_output_labels ? 'pill-sup' : 'pill-of'}">${r.uses_output_labels ? 'output-sup' : 'output-free'}</span></td>
+    <td>${fmt(r.bands?.['2-24']?.accuracy)}</td><td>${fmt(r.bands?.['25-48']?.accuracy)}</td>
+    <td>${fmt(r.bands?.['49-96']?.accuracy)}</td><td><strong>${fmt(r.bands?.['25-96']?.accuracy)}</strong></td>
+    <td>${fmt(r.bands?.['2-96']?.accuracy)}</td><td>${r.perplexity ? r.perplexity.perplexity.toFixed(2) : '-'}</td>
+  </tr>`).join('');
+
+  // Overview bar chart
+  const labels = DATA.runs.map(r => `${r.config_id} (s${r.seed})`);
+  const ood = DATA.runs.map(r => 100 * (r.bands?.['25-96']?.accuracy || 0));
+  const colors = DATA.runs.map(r => r.uses_output_labels ? '#d29922' : '#58a6ff');
+  Plotly.react('barPlot', [{ x: ood, y: labels, type: 'bar', orientation: 'h', marker: { color: colors } }],
+    { ...baseLayout('Held-Out OOD Accuracy (Sums 25–96)', 'Accuracy (%)', ''), margin: { t: 42, r: 20, b: 44, l: 190 }, yaxis: { autorange: 'reversed' } });
+
+  renderSelected();
+}
+init();
+</script>
+</body>
+</html>

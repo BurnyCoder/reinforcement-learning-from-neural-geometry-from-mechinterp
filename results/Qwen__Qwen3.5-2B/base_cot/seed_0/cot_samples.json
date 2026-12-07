@@ -1,0 +1,364 @@
+{
+  "samples": [
+    {
+      "completion": "Counting eight months forward from April leads to December.\nAnswer: December",
+      "correct": true,
+      "ground_truth": "December",
+      "input_month": "April",
+      "offset": 8,
+      "predicted": "December",
+      "sum": 12
+    },
+    {
+      "completion": "Counting eight months forward from August leads to February of the following year.\nAnswer: February",
+      "correct": false,
+      "ground_truth": "April",
+      "input_month": "August",
+      "offset": 8,
+      "predicted": "February",
+      "sum": 16
+    },
+    {
+      "completion": "Counting eight months forward from December (December, January, February, March, April, May, June, July) lands on July.\nAnswer: July",
+      "correct": false,
+      "ground_truth": "August",
+      "input_month": "December",
+      "offset": 8,
+      "predicted": "July",
+      "sum": 20
+    },
+    {
+      "completion": "Counting eight months forward from February leads to December.\nAnswer: December",
+      "correct": false,
+      "ground_truth": "October",
+      "input_month": "February",
+      "offset": 8,
+      "predicted": "December",
+      "sum": 10
+    },
+    {
+      "completion": "Counting eight months forward from January (January, February, March, April, May, June, July, August) lands on August.\nAnswer: August",
+      "correct": false,
+      "ground_truth": "September",
+      "input_month": "January",
+      "offset": 8,
+      "predicted": "August",
+      "sum": 9
+    },
+    {
+      "completion": "Counting eight months forward from July leads to May, as July, August, September, October, November, December, January, and February make up the full period.\nAnswer: February",
+      "correct": false,
+      "ground_truth": "March",
+      "input_month": "July",
+      "offset": 8,
+      "predicted": "February",
+      "sum": 15
+    },
+    {
+      "completion": "Counting forward eight months from June leads to December.\nAnswer: December",
+      "correct": false,
+      "ground_truth": "February",
+      "input_month": "June",
+      "offset": 8,
+      "predicted": "December",
+      "sum": 14
+    },
+    {
+      "completion": "Counting eight months forward from March (March, April, May, June, July, August, September, October) lands on October.\nAnswer: October",
+      "correct": false,
+      "ground_truth": "November",
+      "input_month": "March",
+      "offset": 8,
+      "predicted": "October",
+      "sum": 11
+    },
+    {
+      "completion": "Counting eight months forward from May (May, June, July, August, September, October, November, December) lands on January.\nAnswer: January",
+      "correct": true,
+      "ground_truth": "January",
+      "input_month": "May",
+      "offset": 8,
+      "predicted": "January",
+      "sum": 13
+    },
+    {
+      "completion": "Counting eight months forward from November leads to January of the following year.\nAnswer: January",
+      "correct": false,
+      "ground_truth": "July",
+      "input_month": "November",
+      "offset": 8,
+      "predicted": "January",
+      "sum": 19
+    },
+    {
+      "completion": "Counting eight months forward from October leads to August.\nAnswer: August",
+      "correct": false,
+      "ground_truth": "June",
+      "input_month": "October",
+      "offset": 8,
+      "predicted": "August",
+      "sum": 18
+    },
+    {
+      "completion": "Counting eight months forward from September leads to January.\nAnswer: January",
+      "correct": false,
+      "ground_truth": "May",
+      "input_month": "September",
+      "offset": 8,
+      "predicted": "January",
+      "sum": 17
+    },
+    {
+      "completion": "Counting eighteen months forward from April leads to October.\nAnswer: October",
+      "correct": true,
+      "ground_truth": "October",
+      "input_month": "April",
+      "offset": 18,
+      "predicted": "October",
+      "sum": 22
+    },
+    {
+      "completion": "Eighteen months after August is October, which falls in the month of October.\nAnswer: October",
+      "correct": false,
+      "ground_truth": "February",
+      "input_month": "August",
+      "offset": 18,
+      "predicted": "October",
+      "sum": 26
+    },
+    {
+      "completion": "Counting eighteen months forward from December 1st lands on December 1st of the following year.\nAnswer: January",
+      "correct": false,
+      "ground_truth": "June",
+      "input_month": "December",
+      "offset": 18,
+      "predicted": "January",
+      "sum": 30
+    },
+    {
+      "completion": "Counting eighteen months forward from February 2024 lands on February 2026.\nAnswer: February",
+      "correct": false,
+      "ground_truth": "August",
+      "input_month": "February",
+      "offset": 18,
+      "predicted": "February",
+      "sum": 20
+    },
+    {
+      "completion": "Eighteen months after January is October.\nAnswer: October",
+      "correct": false,
+      "ground_truth": "July",
+      "input_month": "January",
+      "offset": 18,
+      "predicted": "October",
+      "sum": 19
+    },
+    {
+      "completion": "Counting eighteen months forward from July leads to May of the following year.\nAnswer: May",
+      "correct": false,
+      "ground_truth": "January",
+      "input_month": "July",
+      "offset": 18,
+      "predicted": "May",
+      "sum": 25
+    },
+    {
+      "completion": "Counting eighteen months forward from June 2024 lands on June 2026.\nAnswer: June",
+      "correct": false,
+      "ground_truth": "December",
+      "input_month": "June",
+      "offset": 18,
+      "predicted": "June",
+      "sum": 24
+    },
+    {
+      "completion": "Counting eighteen months forward from March leads to August.\nAnswer: August",
+      "correct": false,
+      "ground_truth": "September",
+      "input_month": "March",
+      "offset": 18,
+      "predicted": "August",
+      "sum": 21
+    },
+    {
+      "completion": "Counting eighteen months forward from May 1st leads to November 1st of the following year.\nAnswer: November",
+      "correct": true,
+      "ground_truth": "November",
+      "input_month": "May",
+      "offset": 18,
+      "predicted": "November",
+      "sum": 23
+    },
+    {
+      "completion": "Counting eighteen months forward from November 2024 lands on November 2026.\nAnswer: November",
+      "correct": false,
+      "ground_truth": "May",
+      "input_month": "November",
+      "offset": 18,
+      "predicted": "November",
+      "sum": 29
+    },
+    {
+      "completion": "Counting eighteen months forward from October 1st lands on August 1st of the following year.\nAnswer: August",
+      "correct": false,
+      "ground_truth": "April",
+      "input_month": "October",
+      "offset": 18,
+      "predicted": "August",
+      "sum": 28
+    },
+    {
+      "completion": "Counting eighteen months forward from September leads to the following months: October, November, December, January, February, March, April, May, June, July, August, September, October, November, December, January, February, and March.\nAnswer: March",
+      "correct": true,
+      "ground_truth": "March",
+      "input_month": "September",
+      "offset": 18,
+      "predicted": "March",
+      "sum": 27
+    },
+    {
+      "completion": "Counting eighty months forward from April 2024 lands exactly on April 2025.\nAnswer: April",
+      "correct": false,
+      "ground_truth": "December",
+      "input_month": "April",
+      "offset": 80,
+      "predicted": "April",
+      "sum": 84
+    },
+    {
+      "completion": "Counting eighty months forward from August 1st lands exactly on August 1st of the following year.\nAnswer: August",
+      "correct": false,
+      "ground_truth": "April",
+      "input_month": "August",
+      "offset": 80,
+      "predicted": "August",
+      "sum": 88
+    },
+    {
+      "completion": "Counting eighty months forward from December 1st lands on December 1st of the following year.\nAnswer: January",
+      "correct": false,
+      "ground_truth": "August",
+      "input_month": "December",
+      "offset": 80,
+      "predicted": "January",
+      "sum": 92
+    },
+    {
+      "completion": "Counting eighty months forward from February 2024 lands on February 2025.\nAnswer: February",
+      "correct": false,
+      "ground_truth": "October",
+      "input_month": "February",
+      "offset": 80,
+      "predicted": "February",
+      "sum": 82
+    },
+    {
+      "completion": "Counting eighty months forward from January 1st lands on January 1st of the following year.\nAnswer: January",
+      "correct": false,
+      "ground_truth": "September",
+      "input_month": "January",
+      "offset": 80,
+      "predicted": "January",
+      "sum": 81
+    },
+    {
+      "completion": "Counting eighty months forward from July 2024 lands exactly on July 2025.\nAnswer: July",
+      "correct": false,
+      "ground_truth": "March",
+      "input_month": "July",
+      "offset": 80,
+      "predicted": "July",
+      "sum": 87
+    },
+    {
+      "completion": "Counting eighty months forward from June 2024 lands exactly on June 2025.\nAnswer: June",
+      "correct": false,
+      "ground_truth": "February",
+      "input_month": "June",
+      "offset": 80,
+      "predicted": "June",
+      "sum": 86
+    },
+    {
+      "completion": "Counting eighty months forward from March 2024 lands exactly on March 2025.\nAnswer: March",
+      "correct": false,
+      "ground_truth": "November",
+      "input_month": "March",
+      "offset": 80,
+      "predicted": "March",
+      "sum": 83
+    },
+    {
+      "completion": "Counting eighty months forward from May 2024 lands on May 2025, which is the month of May.\nAnswer: May",
+      "correct": false,
+      "ground_truth": "January",
+      "input_month": "May",
+      "offset": 80,
+      "predicted": "May",
+      "sum": 85
+    },
+    {
+      "completion": "Counting eighty months forward from November 2024 lands on November 2025.\nAnswer: November",
+      "correct": false,
+      "ground_truth": "July",
+      "input_month": "November",
+      "offset": 80,
+      "predicted": "November",
+      "sum": 91
+    },
+    {
+      "completion": "Counting eighty months forward from October 2024 lands exactly on October 2025.\nAnswer: October",
+      "correct": false,
+      "ground_truth": "June",
+      "input_month": "October",
+      "offset": 80,
+      "predicted": "October",
+      "sum": 90
+    },
+    {
+      "completion": "Counting eighty months forward from September 2024 lands exactly on September 2025.\nAnswer: September",
+      "correct": false,
+      "ground_truth": "May",
+      "input_month": "September",
+      "offset": 80,
+      "predicted": "September",
+      "sum": 89
+    },
+    {
+      "completion": "Eighty-eight months is exactly seven years and four months after April. Adding seven years to April brings us to April of the following year, and adding four more months lands us in August.\nAnswer: August",
+      "correct": true,
+      "ground_truth": "August",
+      "input_month": "April",
+      "offset": 88,
+      "predicted": "August",
+      "sum": 92
+    },
+    {
+      "completion": "Counting eighty-eight months forward from August 1st lands exactly on August 1st of the following year.\nAnswer: August",
+      "correct": false,
+      "ground_truth": "December",
+      "input_month": "August",
+      "offset": 88,
+      "predicted": "August",
+      "sum": 96
+    },
+    {
+      "completion": "Eighty-eight months is exactly seven years and four months after February, which corresponds to the month of October.\nAnswer: October",
+      "correct": false,
+      "ground_truth": "June",
+      "input_month": "February",
+      "offset": 88,
+      "predicted": "October",
+      "sum": 90
+    },
+    {
+      "completion": "Eighty-eight months is exactly seven years and four months after January.\nAnswer: April",
+      "correct": false,
+      "ground_truth": "May",
+      "input_month": "January",
+      "offset": 88,
+      "predicted": "April",
+      "sum": 89
+    }
+  ]
+}
