@@ -92,6 +92,60 @@
       "cot_format_rate": null
     },
     {
+      "config_id": "rl_es_geom_g12",
+      "family": "main_b2",
+      "method": "es",
+      "model_name": "Qwen/Qwen3.5-2B",
+      "uses_output_labels": false,
+      "n_seeds": 1,
+      "seeds": [
+        42
+      ],
+      "acc_2_24": {
+        "mean": 0.3761904761904762,
+        "std": 0.0
+      },
+      "acc_25_48": {
+        "mean": 0.09722222222222222,
+        "std": 0.0
+      },
+      "acc_49_96": {
+        "mean": 0.10590277777777778,
+        "std": 0.0
+      },
+      "acc_25_96": {
+        "mean": 0.10300925925925926,
+        "std": 0.0
+      },
+      "acc_37_96": {
+        "mean": 0.10972222222222222,
+        "std": 0.0
+      },
+      "acc_2_96": {
+        "mean": 0.1564245810055866,
+        "std": 0.0
+      },
+      "pooled_ood_ci": {
+        "mean": 0.10300925925925926,
+        "ci_low": 0.08333333333333333,
+        "ci_high": 0.12384259259259259,
+        "n": 864
+      },
+      "mcnemar_vs_base": {
+        "acc_a": 0.10300925925925926,
+        "acc_b": 0.10069444444444445,
+        "delta": 0.0023148148148148112,
+        "a_only_correct": 29,
+        "b_only_correct": 27,
+        "p_value": 0.8938530948350216,
+        "cohen_h": 0.007653575480668362,
+        "p_holm": 1.0
+      },
+      "r2_month_p12_ood": 0.44716760965201785,
+      "ppl_mean": 23.838190579881903,
+      "cot_format_rate": null
+    },
+    {
       "config_id": "rl_latent_grpo_g1",
       "family": "main_b1",
       "method": "latent_action_grpo",
@@ -193,7 +247,7 @@
         "b_only_correct": 42,
         "p_value": 0.024811974571552153,
         "cohen_h": -0.07709529499742196,
-        "p_holm": 0.07443592371465646
+        "p_holm": 0.09924789828620861
       },
       "r2_month_p12_ood": 0.6216680933059864,
       "ppl_mean": 23.675775098062534,
