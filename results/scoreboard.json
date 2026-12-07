@@ -92,6 +92,60 @@
       "cot_format_rate": null
     },
     {
+      "config_id": "rlfr_token_cispo_g1",
+      "family": "main_a",
+      "method": "token_rlfr",
+      "model_name": "Qwen/Qwen3-4B",
+      "uses_output_labels": false,
+      "n_seeds": 1,
+      "seeds": [
+        42
+      ],
+      "acc_2_24": {
+        "mean": 0.8952380952380953,
+        "std": 0.0
+      },
+      "acc_25_48": {
+        "mean": 0.5729166666666666,
+        "std": 0.0
+      },
+      "acc_49_96": {
+        "mean": 0.5416666666666666,
+        "std": 0.0
+      },
+      "acc_25_96": {
+        "mean": 0.5520833333333334,
+        "std": 0.0
+      },
+      "acc_37_96": {
+        "mean": 0.5180555555555556,
+        "std": 0.0
+      },
+      "acc_2_96": {
+        "mean": 0.6191806331471136,
+        "std": 0.0
+      },
+      "pooled_ood_ci": {
+        "mean": 0.5520833333333334,
+        "ci_low": 0.5196759259259259,
+        "ci_high": 0.5856481481481481,
+        "n": 864
+      },
+      "mcnemar_vs_base": {
+        "acc_a": 0.5520833333333334,
+        "acc_b": 0.4201388888888889,
+        "delta": 0.13194444444444448,
+        "a_only_correct": 224,
+        "b_only_correct": 110,
+        "p_value": 4.2914386087077836e-10,
+        "cohen_h": 0.26476522886430565,
+        "p_holm": 4.2914386087077834e-09
+      },
+      "r2_month_p12_ood": 0.0010141875932111466,
+      "ppl_mean": 36.91742506871546,
+      "cot_format_rate": 0.9413407821229051
+    },
+    {
       "config_id": "rlfr_token_cispo_g12",
       "family": "main_a",
       "method": "token_rlfr",
