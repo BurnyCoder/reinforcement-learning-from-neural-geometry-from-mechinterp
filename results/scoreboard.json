@@ -92,6 +92,222 @@
       "cot_format_rate": null
     },
     {
+      "config_id": "baseline_task_ce_r1",
+      "family": "baselines",
+      "method": "task_ce",
+      "model_name": "Qwen/Qwen3.5-2B",
+      "uses_output_labels": true,
+      "n_seeds": 1,
+      "seeds": [
+        42
+      ],
+      "acc_2_24": {
+        "mean": 1.0,
+        "std": 0.0
+      },
+      "acc_25_48": {
+        "mean": 0.2326388888888889,
+        "std": 0.0
+      },
+      "acc_49_96": {
+        "mean": 0.10590277777777778,
+        "std": 0.0
+      },
+      "acc_25_96": {
+        "mean": 0.14814814814814814,
+        "std": 0.0
+      },
+      "acc_37_96": {
+        "mean": 0.10694444444444444,
+        "std": 0.0
+      },
+      "acc_2_96": {
+        "mean": 0.31471135940409684,
+        "std": 0.0
+      },
+      "pooled_ood_ci": {
+        "mean": 0.14814814814814814,
+        "ci_low": 0.125,
+        "ci_high": 0.1724537037037037,
+        "n": 864
+      },
+      "mcnemar_vs_base": {
+        "acc_a": 0.14814814814814814,
+        "acc_b": 0.10069444444444445,
+        "delta": 0.04745370370370369,
+        "a_only_correct": 107,
+        "b_only_correct": 66,
+        "p_value": 0.0022621705763248906,
+        "cohen_h": 0.14438697017366187,
+        "p_holm": 0.018097364610599125
+      },
+      "r2_month_p12_ood": 0.3614521223849535,
+      "ppl_mean": 23.775283759488655,
+      "cot_format_rate": null
+    },
+    {
+      "config_id": "oracle_diff_geom_g1",
+      "family": "baselines",
+      "method": "diff_geometry",
+      "model_name": "Qwen/Qwen3.5-2B",
+      "uses_output_labels": false,
+      "n_seeds": 1,
+      "seeds": [
+        42
+      ],
+      "acc_2_24": {
+        "mean": 0.38571428571428573,
+        "std": 0.0
+      },
+      "acc_25_48": {
+        "mean": 0.0798611111111111,
+        "std": 0.0
+      },
+      "acc_49_96": {
+        "mean": 0.08506944444444445,
+        "std": 0.0
+      },
+      "acc_25_96": {
+        "mean": 0.08333333333333333,
+        "std": 0.0
+      },
+      "acc_37_96": {
+        "mean": 0.08611111111111111,
+        "std": 0.0
+      },
+      "acc_2_96": {
+        "mean": 0.1424581005586592,
+        "std": 0.0
+      },
+      "pooled_ood_ci": {
+        "mean": 0.08333333333333333,
+        "ci_low": 0.06597222222222222,
+        "ci_high": 0.10300925925925926,
+        "n": 864
+      },
+      "mcnemar_vs_base": {
+        "acc_a": 0.08333333333333333,
+        "acc_b": 0.10069444444444445,
+        "delta": -0.01736111111111112,
+        "a_only_correct": 30,
+        "b_only_correct": 45,
+        "p_value": 0.10534226887460482,
+        "cohen_h": -0.06012682094196631,
+        "p_holm": 0.6320536132476289
+      },
+      "r2_month_p12_ood": 0.948089192118152,
+      "ppl_mean": 23.70623564483973,
+      "cot_format_rate": null
+    },
+    {
+      "config_id": "oracle_diff_geom_g12",
+      "family": "baselines",
+      "method": "diff_geometry",
+      "model_name": "Qwen/Qwen3.5-2B",
+      "uses_output_labels": false,
+      "n_seeds": 1,
+      "seeds": [
+        42
+      ],
+      "acc_2_24": {
+        "mean": 0.3142857142857143,
+        "std": 0.0
+      },
+      "acc_25_48": {
+        "mean": 0.08680555555555555,
+        "std": 0.0
+      },
+      "acc_49_96": {
+        "mean": 0.13020833333333334,
+        "std": 0.0
+      },
+      "acc_25_96": {
+        "mean": 0.11574074074074074,
+        "std": 0.0
+      },
+      "acc_37_96": {
+        "mean": 0.125,
+        "std": 0.0
+      },
+      "acc_2_96": {
+        "mean": 0.15456238361266295,
+        "std": 0.0
+      },
+      "pooled_ood_ci": {
+        "mean": 0.11574074074074074,
+        "ci_low": 0.09490740740740741,
+        "ci_high": 0.13773148148148148,
+        "n": 864
+      },
+      "mcnemar_vs_base": {
+        "acc_a": 0.11574074074074074,
+        "acc_b": 0.10069444444444445,
+        "delta": 0.015046296296296294,
+        "a_only_correct": 64,
+        "b_only_correct": 51,
+        "p_value": 0.26305395754293537,
+        "cohen_h": 0.048461480325432515,
+        "p_holm": 1.0
+      },
+      "r2_month_p12_ood": 0.8169582533871323,
+      "ppl_mean": 23.693988914996854,
+      "cot_format_rate": null
+    },
+    {
+      "config_id": "oracle_diff_geom_g2",
+      "family": "baselines",
+      "method": "diff_geometry",
+      "model_name": "Qwen/Qwen3.5-2B",
+      "uses_output_labels": false,
+      "n_seeds": 1,
+      "seeds": [
+        42
+      ],
+      "acc_2_24": {
+        "mean": 0.2857142857142857,
+        "std": 0.0
+      },
+      "acc_25_48": {
+        "mean": 0.0763888888888889,
+        "std": 0.0
+      },
+      "acc_49_96": {
+        "mean": 0.11458333333333333,
+        "std": 0.0
+      },
+      "acc_25_96": {
+        "mean": 0.10185185185185185,
+        "std": 0.0
+      },
+      "acc_37_96": {
+        "mean": 0.10972222222222222,
+        "std": 0.0
+      },
+      "acc_2_96": {
+        "mean": 0.1378026070763501,
+        "std": 0.0
+      },
+      "pooled_ood_ci": {
+        "mean": 0.10185185185185185,
+        "ci_low": 0.08217592592592593,
+        "ci_high": 0.12152777777777778,
+        "n": 864
+      },
+      "mcnemar_vs_base": {
+        "acc_a": 0.10185185185185185,
+        "acc_b": 0.10069444444444445,
+        "delta": 0.0011574074074073987,
+        "a_only_correct": 50,
+        "b_only_correct": 49,
+        "p_value": 1.0,
+        "cohen_h": 0.003836426705337348,
+        "p_holm": 1.0
+      },
+      "r2_month_p12_ood": 0.13109693418018342,
+      "ppl_mean": 23.689402590501206,
+      "cot_format_rate": null
+    },
+    {
       "config_id": "rl_es_geom_g12",
       "family": "main_b2",
       "method": "es",
@@ -247,7 +463,7 @@
         "b_only_correct": 42,
         "p_value": 0.024811974571552153,
         "cohen_h": -0.07709529499742196,
-        "p_holm": 0.09924789828620861
+        "p_holm": 0.17368382200086507
       },
       "r2_month_p12_ood": 0.6216680933059864,
       "ppl_mean": 23.675775098062534,
