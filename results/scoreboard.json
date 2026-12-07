@@ -1,6 +1,96 @@
 {
-  "model_filter": "Qwen/Qwen3.5-2B",
+  "model_filter": null,
   "rows": [
+    {
+      "config_id": "base_cot",
+      "family": "base",
+      "method": "base_cot",
+      "model_name": "Qwen/Qwen3-4B",
+      "uses_output_labels": false,
+      "n_seeds": 1,
+      "seeds": [
+        0
+      ],
+      "acc_2_24": {
+        "mean": 0.8047619047619048,
+        "std": 0.0
+      },
+      "acc_25_48": {
+        "mean": 0.375,
+        "std": 0.0
+      },
+      "acc_49_96": {
+        "mean": 0.4427083333333333,
+        "std": 0.0
+      },
+      "acc_25_96": {
+        "mean": 0.4201388888888889,
+        "std": 0.0
+      },
+      "acc_37_96": {
+        "mean": 0.4152777777777778,
+        "std": 0.0
+      },
+      "acc_2_96": {
+        "mean": 0.49534450651769085,
+        "std": 0.0
+      },
+      "pooled_ood_ci": {
+        "mean": 0.4201388888888889,
+        "ci_low": 0.38773148148148145,
+        "ci_high": 0.4537037037037037,
+        "n": 864
+      },
+      "mcnemar_vs_base": null,
+      "r2_month_p12_ood": 0.00081116471310827,
+      "ppl_mean": 36.93134729119341,
+      "cot_format_rate": 0.8463687150837989
+    },
+    {
+      "config_id": "base_direct",
+      "family": "base",
+      "method": "base_direct",
+      "model_name": "Qwen/Qwen3-4B",
+      "uses_output_labels": false,
+      "n_seeds": 1,
+      "seeds": [
+        0
+      ],
+      "acc_2_24": {
+        "mean": 0.35714285714285715,
+        "std": 0.0
+      },
+      "acc_25_48": {
+        "mean": 0.11458333333333333,
+        "std": 0.0
+      },
+      "acc_49_96": {
+        "mean": 0.12152777777777778,
+        "std": 0.0
+      },
+      "acc_25_96": {
+        "mean": 0.11921296296296297,
+        "std": 0.0
+      },
+      "acc_37_96": {
+        "mean": 0.11666666666666667,
+        "std": 0.0
+      },
+      "acc_2_96": {
+        "mean": 0.16573556797020483,
+        "std": 0.0
+      },
+      "pooled_ood_ci": {
+        "mean": 0.11921296296296297,
+        "ci_low": 0.09837962962962964,
+        "ci_high": 0.1412037037037037,
+        "n": 864
+      },
+      "mcnemar_vs_base": null,
+      "r2_month_p12_ood": 0.12430285673013752,
+      "ppl_mean": 36.93134729119341,
+      "cot_format_rate": null
+    },
     {
       "config_id": "base_cot",
       "family": "base",
