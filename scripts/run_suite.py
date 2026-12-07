@@ -85,19 +85,19 @@ def build_suite_configs(
             "rl_es_geom_g12", "main_b2", "es",
             geometry_set="g12", periods=[2, 5, 10, 12, 20], planes="canonical",
             reward_mode="neg_geom_loss", rank=1, scaling=2.0,
-            es_pairs=12, es_sigma=0.004, steps=120, lr=0.0015, weight_decay=0.05, microbatch=210, **common,
+            es_pairs=12, es_sigma=0.004, steps=150, lr=0.002, weight_decay=0.04, microbatch=105, **common,
         ),
         make_run_config(
             "rl_es_geom_g2", "main_b2", "es",
             geometry_set="g2", periods=[2, 5, 10, 20], planes="canonical",
             reward_mode="neg_geom_loss", rank=1, scaling=2.0,
-            es_pairs=12, es_sigma=0.004, steps=120, lr=0.0015, weight_decay=0.05, microbatch=210, **common,
+            es_pairs=12, es_sigma=0.004, steps=150, lr=0.002, weight_decay=0.04, microbatch=105, **common,
         ),
         make_run_config(
             "rl_es_procrustes_r2", "main_b2", "es",
             geometry_set="g12", periods=[2, 5, 10, 12, 20], planes="canonical",
             reward_mode="procrustes_r2", rank=1, scaling=2.0,
-            es_pairs=12, es_sigma=0.004, steps=120, lr=0.0015, weight_decay=0.05, microbatch=210, **common,
+            es_pairs=12, es_sigma=0.004, steps=150, lr=0.002, weight_decay=0.04, microbatch=105, **common,
         ),
     ]
 
@@ -151,13 +151,13 @@ def build_suite_configs(
             "ctl_b2_shuffled", "controls", "es",
             geometry_set="g12", periods=[2, 5, 10, 12, 20], planes="canonical",
             shuffled_targets=True, reward_mode="neg_geom_loss", rank=1, scaling=2.0,
-            es_pairs=12, es_sigma=0.004, steps=120, lr=0.0015, weight_decay=0.05, microbatch=210, **common,
+            es_pairs=12, es_sigma=0.004, steps=150, lr=0.002, weight_decay=0.04, microbatch=105, **common,
         ),
         make_run_config(
             "ctl_b2_randomplanes", "controls", "es",
             geometry_set="g12", periods=[2, 5, 10, 12, 20], planes="random",
             reward_mode="neg_geom_loss", rank=1, scaling=2.0,
-            es_pairs=12, es_sigma=0.004, steps=120, lr=0.0015, weight_decay=0.05, microbatch=210, **common,
+            es_pairs=12, es_sigma=0.004, steps=150, lr=0.002, weight_decay=0.04, microbatch=105, **common,
         ),
         make_run_config(
             "ctl_a_shuffled", "controls", "token_rlfr",
@@ -223,13 +223,13 @@ def build_suite_configs(
             "abl_b2_no_spread", "ablations", "es",
             geometry_set="g12", periods=[2, 5, 10, 12, 20], planes="canonical",
             spread_weight=0.0, reward_mode="neg_geom_loss", rank=1, scaling=2.0,
-            es_pairs=12, es_sigma=0.004, steps=120, lr=0.0015, weight_decay=0.05, microbatch=210, **common,
+            es_pairs=12, es_sigma=0.004, steps=150, lr=0.002, weight_decay=0.04, microbatch=105, **common,
         ),
         make_run_config(
             "abl_b2_dynamic_frame", "ablations", "es",
             geometry_set="g12", periods=[2, 5, 10, 12, 20], planes="canonical",
             target_frame="dynamic", reward_mode="neg_geom_loss", rank=1, scaling=2.0,
-            es_pairs=12, es_sigma=0.004, steps=120, lr=0.0015, weight_decay=0.05, microbatch=210, **common,
+            es_pairs=12, es_sigma=0.004, steps=150, lr=0.002, weight_decay=0.04, microbatch=105, **common,
         ),
         make_run_config(
             "abl_a_live_student_probe", "ablations", "token_rlfr",
@@ -253,7 +253,7 @@ def build_suite_configs(
             geometry_set="ans_p12", carriers=["sum"], periods=[12], planes="canonical",
             allow_answer_carrier=True, uses_output_labels=True,
             reward_mode="neg_geom_loss", rank=1, scaling=2.0,
-            es_pairs=12, es_sigma=0.004, steps=120, lr=0.0015, weight_decay=0.05, microbatch=210, **common,
+            es_pairs=12, es_sigma=0.004, steps=150, lr=0.002, weight_decay=0.04, microbatch=105, **common,
         ),
         make_run_config(
             "abl_answer_circle_b1", "ablations", "latent_action_grpo",
@@ -269,7 +269,7 @@ def build_suite_configs(
                 f"abl_b2_editL{alt_edit_layer}", "ablations", "es",
                 geometry_set="g12", periods=[2, 5, 10, 12, 20], planes="canonical",
                 reward_mode="neg_geom_loss", rank=1, scaling=2.0,
-                es_pairs=12, es_sigma=0.004, steps=120, lr=0.0015, weight_decay=0.05, microbatch=210,
+                es_pairs=12, es_sigma=0.004, steps=150, lr=0.002, weight_decay=0.04, microbatch=105,
                 model_name=model_name, prompt_mode=prompt_mode,
                 edit_layers=[alt_edit_layer], supervise_layer=supervise_layer, site="resid",
             )
@@ -289,7 +289,7 @@ def build_suite_configs(
                 f"abl_b2_supL{alt_supervise_layer}", "ablations", "es",
                 geometry_set="g12", periods=[2, 5, 10, 12, 20], planes="canonical",
                 reward_mode="neg_geom_loss", rank=1, scaling=2.0,
-                es_pairs=12, es_sigma=0.004, steps=120, lr=0.0015, weight_decay=0.05, microbatch=210,
+                es_pairs=12, es_sigma=0.004, steps=150, lr=0.002, weight_decay=0.04, microbatch=105,
                 model_name=model_name, prompt_mode=prompt_mode,
                 edit_layers=[edit_layer], supervise_layer=alt_supervise_layer, site="resid",
             )
@@ -312,7 +312,7 @@ def build_suite_configs(
                 f"sweep_b2_alpha_{str(alpha_r).replace('.', 'p')}", "sweeps", "es",
                 geometry_set="g12", periods=[2, 5, 10, 12, 20], planes="canonical",
                 radius_scale=alpha_r, reward_mode="neg_geom_loss", rank=1, scaling=2.0,
-                es_pairs=12, es_sigma=0.004, steps=120, lr=0.0015, weight_decay=0.05, microbatch=210, **common,
+                es_pairs=12, es_sigma=0.004, steps=150, lr=0.002, weight_decay=0.04, microbatch=105, **common,
             )
         )
     for rank in (2, 4):
@@ -321,7 +321,7 @@ def build_suite_configs(
                 f"sweep_b2_rank_{rank}", "sweeps", "es",
                 geometry_set="g12", periods=[2, 5, 10, 12, 20], planes="canonical",
                 reward_mode="neg_geom_loss", rank=rank, scaling=2.0,
-                es_pairs=12, es_sigma=0.004, steps=120, lr=0.0015, weight_decay=0.05, microbatch=210, **common,
+                es_pairs=12, es_sigma=0.004, steps=150, lr=0.002, weight_decay=0.04, microbatch=105, **common,
             )
         )
 
