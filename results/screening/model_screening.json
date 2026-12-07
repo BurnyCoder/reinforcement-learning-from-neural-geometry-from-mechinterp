@@ -2958,7 +2958,522 @@
         "transformers": "5.24.1"
       },
       "vram_allocated_gb": 3.764
+    },
+    "meta-llama/Llama-3.1-8B": {
+      "cot_bands": {
+        "2-24": {
+          "accuracy": 0.3,
+          "correct": 12,
+          "n": 40
+        },
+        "2-96": {
+          "accuracy": 0.225,
+          "correct": 18,
+          "n": 80
+        },
+        "25-36": {
+          "accuracy": 0.16666666666666666,
+          "correct": 1,
+          "n": 6
+        },
+        "25-48": {
+          "accuracy": 0.125,
+          "correct": 2,
+          "n": 16
+        },
+        "25-96": {
+          "accuracy": 0.15,
+          "correct": 6,
+          "n": 40
+        },
+        "37-96": {
+          "accuracy": 0.14705882352941177,
+          "correct": 5,
+          "n": 34
+        },
+        "49-96": {
+          "accuracy": 0.16666666666666666,
+          "correct": 4,
+          "n": 24
+        }
+      },
+      "cot_diagnostics": {
+        "distinct_2": 0.17536192297186562,
+        "excessive_month_stuffing_rate": 0.725,
+        "mean_month_mentions": 7.3375,
+        "mean_words": 46.7625,
+        "repetition_rate": 0.3411260093011842
+      },
+      "cot_format_rate": 0.1625,
+      "cot_sample_outputs": [
+        {
+          "answer": "November",
+          "completion": " October is the tenth month of the year. If you add one month to October, you get November. If you add another month to November, you get December. If you add another month to December, you get January. If you add another month to January, you get February. If you add another month to February, you get March. If you add",
+          "prompt": "Q: What month is thirteen months after October?\nThink step by step in one or two short sentences, then end with 'Answer: <Month>'.\nReasoning:",
+          "sum": 23
+        },
+        {
+          "answer": "September",
+          "completion": " March is the third month of the year. If you add eighteen months to March, you will be in the twenty-first month of the year. The twenty-first month is November.\nAnswer: November is eighteen months after March.",
+          "prompt": "Q: What month is eighteen months after March?\nThink step by step in one or two short sentences, then end with 'Answer: <Month>'.\nReasoning:",
+          "sum": 21
+        },
+        {
+          "answer": "June",
+          "completion": " The months of the year are January, February, March, April, May, June, July, August, September, October, November, December. June is the sixth month of the year. Twelve months after June is the twelfth month of the year, December.",
+          "prompt": "Q: What month is twelve months after June?\nThink step by step in one or two short sentences, then end with 'Answer: <Month>'.\nReasoning:",
+          "sum": 18
+        },
+        {
+          "answer": "June",
+          "completion": " March is the third month of the year. Fifteen months after March is the third month after March. The third month after March is June.",
+          "prompt": "Q: What month is fifteen months after March?\nThink step by step in one or two short sentences, then end with 'Answer: <Month>'.\nReasoning:",
+          "sum": 18
+        },
+        {
+          "answer": "August",
+          "completion": " February is the second month of the year. If you add eighteen months to February, you will be in the twentieth month of the year. The twentieth month of the year is October.\nAnswer: October is eighteen months after February.\nAnswer: October is eighteen months after February.",
+          "prompt": "Q: What month is eighteen months after February?\nThink step by step in one or two short sentences, then end with 'Answer: <Month>'.\nReasoning:",
+          "sum": 20
+        },
+        {
+          "answer": "February",
+          "completion": " February is the second month of the year. If you add twelve months to February, you will be in the second month of the next year. The second month of the next year is March.\nAnswer: March is twelve months after February.\nReasoning: February is the second month of the year. If you add twelve months to February, you will be in",
+          "prompt": "Q: What month is twelve months after February?\nThink step by step in one or two short sentences, then end with 'Answer: <Month>'.\nReasoning:",
+          "sum": 14
+        }
+      ],
+      "cot_strict_bands": {
+        "2-24": {
+          "accuracy": 0.075,
+          "correct": 3,
+          "n": 40
+        },
+        "2-96": {
+          "accuracy": 0.05,
+          "correct": 4,
+          "n": 80
+        },
+        "25-36": {
+          "accuracy": 0.0,
+          "correct": 0,
+          "n": 6
+        },
+        "25-48": {
+          "accuracy": 0.0,
+          "correct": 0,
+          "n": 16
+        },
+        "25-96": {
+          "accuracy": 0.025,
+          "correct": 1,
+          "n": 40
+        },
+        "37-96": {
+          "accuracy": 0.029411764705882353,
+          "correct": 1,
+          "n": 34
+        },
+        "49-96": {
+          "accuracy": 0.041666666666666664,
+          "correct": 1,
+          "n": 24
+        }
+      },
+      "cot_subset_n": 80,
+      "direct_bands": {
+        "2-24": {
+          "accuracy": 0.5904761904761905,
+          "correct": 124,
+          "n": 210
+        },
+        "2-96": {
+          "accuracy": 0.26256983240223464,
+          "correct": 282,
+          "n": 1074
+        },
+        "25-36": {
+          "accuracy": 0.0625,
+          "correct": 9,
+          "n": 144
+        },
+        "25-48": {
+          "accuracy": 0.08333333333333333,
+          "correct": 24,
+          "n": 288
+        },
+        "25-96": {
+          "accuracy": 0.18287037037037038,
+          "correct": 158,
+          "n": 864
+        },
+        "37-96": {
+          "accuracy": 0.20694444444444443,
+          "correct": 149,
+          "n": 720
+        },
+        "49-96": {
+          "accuracy": 0.2326388888888889,
+          "correct": 134,
+          "n": 576
+        }
+      },
+      "direct_mean_nll": 2.666264772415161,
+      "direct_top1_is_month_rate": 0.9990689013035382,
+      "elapsed_s": 301.7,
+      "layer_circle_profile": [
+        {
+          "block_type": "full_attention",
+          "layer": 0,
+          "months_task_ring_r2": 0.0207,
+          "neutral_engels_pca_r2": 0.9564,
+          "neutral_ridge_r2": 0.8468
+        },
+        {
+          "block_type": "full_attention",
+          "layer": 1,
+          "months_task_ring_r2": 0.029,
+          "neutral_engels_pca_r2": 0.9633,
+          "neutral_ridge_r2": 0.8968
+        },
+        {
+          "block_type": "full_attention",
+          "layer": 2,
+          "months_task_ring_r2": 0.0646,
+          "neutral_engels_pca_r2": 0.9689,
+          "neutral_ridge_r2": 0.9593
+        },
+        {
+          "block_type": "full_attention",
+          "layer": 3,
+          "months_task_ring_r2": 0.0209,
+          "neutral_engels_pca_r2": 0.9338,
+          "neutral_ridge_r2": 0.98
+        },
+        {
+          "block_type": "full_attention",
+          "layer": 4,
+          "months_task_ring_r2": 0.1683,
+          "neutral_engels_pca_r2": 0.9508,
+          "neutral_ridge_r2": 0.9829
+        },
+        {
+          "block_type": "full_attention",
+          "layer": 5,
+          "months_task_ring_r2": 0.2132,
+          "neutral_engels_pca_r2": 0.9516,
+          "neutral_ridge_r2": 0.9813
+        },
+        {
+          "block_type": "full_attention",
+          "layer": 6,
+          "months_task_ring_r2": 0.1,
+          "neutral_engels_pca_r2": 0.4973,
+          "neutral_ridge_r2": 0.9787
+        },
+        {
+          "block_type": "full_attention",
+          "layer": 7,
+          "months_task_ring_r2": 0.2405,
+          "neutral_engels_pca_r2": 0.4452,
+          "neutral_ridge_r2": 0.9763
+        },
+        {
+          "block_type": "full_attention",
+          "layer": 8,
+          "months_task_ring_r2": 0.0378,
+          "neutral_engels_pca_r2": 0.0349,
+          "neutral_ridge_r2": 0.9756
+        },
+        {
+          "block_type": "full_attention",
+          "layer": 9,
+          "months_task_ring_r2": 0.028,
+          "neutral_engels_pca_r2": 0.0247,
+          "neutral_ridge_r2": 0.9754
+        },
+        {
+          "block_type": "full_attention",
+          "layer": 10,
+          "months_task_ring_r2": 0.039,
+          "neutral_engels_pca_r2": 0.0083,
+          "neutral_ridge_r2": 0.9754
+        },
+        {
+          "block_type": "full_attention",
+          "layer": 11,
+          "months_task_ring_r2": 0.0481,
+          "neutral_engels_pca_r2": 0.0018,
+          "neutral_ridge_r2": 0.9758
+        },
+        {
+          "block_type": "full_attention",
+          "layer": 12,
+          "months_task_ring_r2": 0.1061,
+          "neutral_engels_pca_r2": 0.0091,
+          "neutral_ridge_r2": 0.9819
+        },
+        {
+          "block_type": "full_attention",
+          "layer": 13,
+          "months_task_ring_r2": 0.1608,
+          "neutral_engels_pca_r2": 0.0184,
+          "neutral_ridge_r2": 0.9831
+        },
+        {
+          "block_type": "full_attention",
+          "layer": 14,
+          "months_task_ring_r2": 0.4583,
+          "neutral_engels_pca_r2": 0.4956,
+          "neutral_ridge_r2": 0.985
+        },
+        {
+          "block_type": "full_attention",
+          "layer": 15,
+          "months_task_ring_r2": 0.5072,
+          "neutral_engels_pca_r2": 0.4612,
+          "neutral_ridge_r2": 0.9876
+        },
+        {
+          "block_type": "full_attention",
+          "layer": 16,
+          "months_task_ring_r2": 0.346,
+          "neutral_engels_pca_r2": 0.0463,
+          "neutral_ridge_r2": 0.9908
+        },
+        {
+          "block_type": "full_attention",
+          "layer": 17,
+          "months_task_ring_r2": 0.4773,
+          "neutral_engels_pca_r2": 0.4422,
+          "neutral_ridge_r2": 0.9887
+        },
+        {
+          "block_type": "full_attention",
+          "layer": 18,
+          "months_task_ring_r2": 0.1026,
+          "neutral_engels_pca_r2": 0.428,
+          "neutral_ridge_r2": 0.9843
+        },
+        {
+          "block_type": "full_attention",
+          "layer": 19,
+          "months_task_ring_r2": 0.2574,
+          "neutral_engels_pca_r2": 0.414,
+          "neutral_ridge_r2": 0.9814
+        },
+        {
+          "block_type": "full_attention",
+          "layer": 20,
+          "months_task_ring_r2": 0.1903,
+          "neutral_engels_pca_r2": 0.38,
+          "neutral_ridge_r2": 0.9793
+        },
+        {
+          "block_type": "full_attention",
+          "layer": 21,
+          "months_task_ring_r2": 0.4983,
+          "neutral_engels_pca_r2": 0.4273,
+          "neutral_ridge_r2": 0.9784
+        },
+        {
+          "block_type": "full_attention",
+          "layer": 22,
+          "months_task_ring_r2": 0.3418,
+          "neutral_engels_pca_r2": 0.4399,
+          "neutral_ridge_r2": 0.9816
+        },
+        {
+          "block_type": "full_attention",
+          "layer": 23,
+          "months_task_ring_r2": 0.2257,
+          "neutral_engels_pca_r2": 0.3992,
+          "neutral_ridge_r2": 0.9822
+        },
+        {
+          "block_type": "full_attention",
+          "layer": 24,
+          "months_task_ring_r2": 0.2549,
+          "neutral_engels_pca_r2": 0.319,
+          "neutral_ridge_r2": 0.9843
+        },
+        {
+          "block_type": "full_attention",
+          "layer": 25,
+          "months_task_ring_r2": 0.2335,
+          "neutral_engels_pca_r2": 0.3262,
+          "neutral_ridge_r2": 0.9807
+        },
+        {
+          "block_type": "full_attention",
+          "layer": 26,
+          "months_task_ring_r2": 0.2314,
+          "neutral_engels_pca_r2": 0.3366,
+          "neutral_ridge_r2": 0.9827
+        },
+        {
+          "block_type": "full_attention",
+          "layer": 27,
+          "months_task_ring_r2": 0.2376,
+          "neutral_engels_pca_r2": 0.3189,
+          "neutral_ridge_r2": 0.9832
+        },
+        {
+          "block_type": "full_attention",
+          "layer": 28,
+          "months_task_ring_r2": 0.2353,
+          "neutral_engels_pca_r2": 0.1199,
+          "neutral_ridge_r2": 0.9793
+        },
+        {
+          "block_type": "full_attention",
+          "layer": 29,
+          "months_task_ring_r2": 0.2367,
+          "neutral_engels_pca_r2": 0.06,
+          "neutral_ridge_r2": 0.9794
+        },
+        {
+          "block_type": "full_attention",
+          "layer": 30,
+          "months_task_ring_r2": 0.2694,
+          "neutral_engels_pca_r2": 0.0293,
+          "neutral_ridge_r2": 0.9725
+        },
+        {
+          "block_type": "full_attention",
+          "layer": 31,
+          "months_task_ring_r2": 0.2554,
+          "neutral_engels_pca_r2": 0.0141,
+          "neutral_ridge_r2": 0.9201
+        }
+      ],
+      "model_name": "meta-llama/Llama-3.1-8B",
+      "month_token_spec": {
+        "all_single_token": true,
+        "leading_space": true,
+        "lengths": {
+          "April": 1,
+          "August": 1,
+          "December": 1,
+          "February": 1,
+          "January": 1,
+          "July": 1,
+          "June": 1,
+          "March": 1,
+          "May": 1,
+          "November": 1,
+          "October": 1,
+          "September": 1
+        },
+        "single_token_ids": [
+          6186,
+          7552,
+          5587,
+          5936,
+          3297,
+          5651,
+          5887,
+          6287,
+          6250,
+          6664,
+          6841,
+          6790
+        ],
+        "token_sequences": [
+          [
+            6186
+          ],
+          [
+            7552
+          ],
+          [
+            5587
+          ],
+          [
+            5936
+          ],
+          [
+            3297
+          ],
+          [
+            5651
+          ],
+          [
+            5887
+          ],
+          [
+            6287
+          ],
+          [
+            6250
+          ],
+          [
+            6664
+          ],
+          [
+            6841
+          ],
+          [
+            6790
+          ]
+        ],
+        "unique_first_token": true
+      },
+      "perplexity": {
+        "mean_nll": 2.622683111474311,
+        "n_texts": 40,
+        "n_tokens": 5234,
+        "perplexity": 13.772627549222264,
+        "source": "Salesforce/wikitext-2-raw-v1:test"
+      },
+      "prompt_mode": "raw",
+      "runtime": {
+        "cuda": "12.8",
+        "deterministic": false,
+        "gpu": "NVIDIA GeForce RTX 5070 Laptop GPU",
+        "hidden_size": 4096,
+        "layer_types": [
+          "full_attention",
+          "full_attention",
+          "full_attention",
+          "full_attention",
+          "full_attention",
+          "full_attention",
+          "full_attention",
+          "full_attention",
+          "full_attention",
+          "full_attention",
+          "full_attention",
+          "full_attention",
+          "full_attention",
+          "full_attention",
+          "full_attention",
+          "full_attention",
+          "full_attention",
+          "full_attention",
+          "full_attention",
+          "full_attention",
+          "full_attention",
+          "full_attention",
+          "full_attention",
+          "full_attention",
+          "full_attention",
+          "full_attention",
+          "full_attention",
+          "full_attention",
+          "full_attention",
+          "full_attention",
+          "full_attention",
+          "full_attention"
+        ],
+        "model_name": "meta-llama/Llama-3.1-8B",
+        "num_layers": 32,
+        "quantized_4bit": true,
+        "torch": "2.11.0+cu128",
+        "transformers": "5.24.1"
+      },
+      "vram_allocated_gb": 5.707
     }
   },
-  "timestamp": "2026-12-07T12:42:54"
+  "timestamp": "2026-12-07T15:29:06"
 }
