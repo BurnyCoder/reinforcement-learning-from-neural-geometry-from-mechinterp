@@ -22,6 +22,7 @@ def build_suite_configs(
     edit_layer: int,
     supervise_layer: int,
     b1_edit_layer: int | None = None,
+    track_a_layers: list[int] | None = None,
     alt_edit_layer: int | None = None,
     alt_supervise_layer: int | None = None,
     prompt_mode: str = "chat",
@@ -39,6 +40,13 @@ def build_suite_configs(
         model_name=model_name,
         prompt_mode=prompt_mode,
         edit_layers=[b1_edit_layer if b1_edit_layer is not None else edit_layer],
+        supervise_layer=supervise_layer,
+        site="resid",
+    )
+    a_common = dict(
+        model_name=model_name,
+        prompt_mode=prompt_mode,
+        edit_layers=list(track_a_layers) if track_a_layers else [edit_layer],
         supervise_layer=supervise_layer,
         site="resid",
     )
@@ -100,16 +108,16 @@ def build_suite_configs(
             geometry_set="g12", periods=[2, 5, 10, 12, 20], planes="canonical_cot",
             reward_type="geometry", probe_activation_source="base", rl_algo="cispo",
             rank=4, scaling=2.0, lr=2e-4, kl_beta=0.02, cispo_clip=4.0,
-            steps=60, prompts_per_step=8, group_size=4, max_new_tokens=64,
-            eval_cot_limit=cot_eval_limit, **common,
+            steps=60, prompts_per_step=8, group_size=4, max_new_tokens=72,
+            eval_cot_limit=cot_eval_limit, **a_common,
         ),
         make_run_config(
             "rlfr_token_cispo_g1", "main_a", "token_rlfr",
             geometry_set="g1", periods=[12], planes="g1_cal_cot",
             reward_type="geometry", probe_activation_source="base", rl_algo="cispo",
             rank=4, scaling=2.0, lr=2e-4, kl_beta=0.02, cispo_clip=4.0,
-            steps=60, prompts_per_step=8, group_size=4, max_new_tokens=64,
-            eval_cot_limit=cot_eval_limit, **common,
+            steps=60, prompts_per_step=8, group_size=4, max_new_tokens=72,
+            eval_cot_limit=cot_eval_limit, **a_common,
         ),
     ]
 
@@ -156,16 +164,16 @@ def build_suite_configs(
             geometry_set="g12", periods=[2, 5, 10, 12, 20], planes="canonical_cot",
             shuffled_targets=True, reward_type="geometry", probe_activation_source="base",
             rl_algo="cispo", rank=4, scaling=2.0, lr=2e-4, kl_beta=0.02, cispo_clip=4.0,
-            steps=60, prompts_per_step=8, group_size=4, max_new_tokens=64,
-            eval_cot_limit=cot_eval_limit, **common,
+            steps=60, prompts_per_step=8, group_size=4, max_new_tokens=72,
+            eval_cot_limit=cot_eval_limit, **a_common,
         ),
         make_run_config(
             "ctl_a_format_only", "controls", "token_rlfr",
             geometry_set="g12", periods=[2, 5, 10, 12, 20], planes="canonical_cot",
             reward_type="format_only", probe_activation_source="base",
             rl_algo="cispo", rank=4, scaling=2.0, lr=2e-4, kl_beta=0.02, cispo_clip=4.0,
-            steps=60, prompts_per_step=8, group_size=4, max_new_tokens=64,
-            eval_cot_limit=cot_eval_limit, **common,
+            steps=60, prompts_per_step=8, group_size=4, max_new_tokens=72,
+            eval_cot_limit=cot_eval_limit, **a_common,
         ),
     ]
 
@@ -198,8 +206,8 @@ def build_suite_configs(
             "baseline_rlvr_cot", "baselines", "token_rlfr",
             planes="canonical_cot", reward_type="rlvr_acc", probe_activation_source="base",
             rl_algo="cispo", rank=4, scaling=2.0, lr=2e-4, kl_beta=0.02, cispo_clip=4.0,
-            steps=60, prompts_per_step=8, group_size=4, max_new_tokens=64,
-            uses_output_labels=True, eval_cot_limit=cot_eval_limit, **common,
+            steps=60, prompts_per_step=8, group_size=4, max_new_tokens=72,
+            uses_output_labels=True, eval_cot_limit=cot_eval_limit, **a_common,
         ),
     ]
 
@@ -228,8 +236,17 @@ def build_suite_configs(
             geometry_set="g12", periods=[2, 5, 10, 12, 20], planes="canonical_cot",
             reward_type="geometry", probe_activation_source="student", rl_algo="cispo",
             rank=4, scaling=2.0, lr=2e-4, kl_beta=0.02, cispo_clip=4.0,
-            steps=60, prompts_per_step=8, group_size=4, max_new_tokens=64,
-            eval_cot_limit=cot_eval_limit, **common,
+            steps=60, prompts_per_step=8, group_size=4, max_new_tokens=72,
+            eval_cot_limit=cot_eval_limit, **a_common,
+        ),
+        make_run_config(
+            "abl_a_answer_circle_g1", "ablations", "token_rlfr",
+            geometry_set="ans_p12", carriers=["sum"], periods=[12], planes="canonical_cot",
+            allow_answer_carrier=True, uses_output_labels=True,
+            reward_type="geometry", probe_activation_source="base", rl_algo="cispo",
+            rank=4, scaling=2.0, lr=2e-4, kl_beta=0.02, cispo_clip=4.0,
+            steps=60, prompts_per_step=8, group_size=4, max_new_tokens=72,
+            eval_cot_limit=cot_eval_limit, **a_common,
         ),
         make_run_config(
             "abl_answer_circle_b2", "ablations", "es",
@@ -328,6 +345,7 @@ def main() -> None:
     parser.add_argument("--model", required=True)
     parser.add_argument("--edit-layer", type=int, required=True)
     parser.add_argument("--b1-edit-layer", type=int, default=None)
+    parser.add_argument("--track-a-layers", type=int, nargs="+", default=None)
     parser.add_argument("--supervise-layer", type=int, required=True)
     parser.add_argument("--alt-edit-layer", type=int, default=None)
     parser.add_argument("--alt-supervise-layer", type=int, default=None)
@@ -354,6 +372,7 @@ def main() -> None:
         edit_layer=args.edit_layer,
         supervise_layer=args.supervise_layer,
         b1_edit_layer=args.b1_edit_layer,
+        track_a_layers=args.track_a_layers,
         alt_edit_layer=args.alt_edit_layer,
         alt_supervise_layer=args.alt_supervise_layer,
         prompt_mode=pmode,
