@@ -1,0 +1,364 @@
+{
+  "samples": [
+    {
+      "completion": "Starting from April, adding eight months brings us to December of the next year. Answer: December.",
+      "correct": true,
+      "ground_truth": "December",
+      "input_month": "April",
+      "offset": 8,
+      "predicted": "December",
+      "sum": 12
+    },
+    {
+      "completion": "Starting from August, adding eight months brings us to April of the next year. Answer: April.",
+      "correct": true,
+      "ground_truth": "April",
+      "input_month": "August",
+      "offset": 8,
+      "predicted": "April",
+      "sum": 16
+    },
+    {
+      "completion": "Starting from December, adding eight months brings us to August of the next year. Answer: August.",
+      "correct": true,
+      "ground_truth": "August",
+      "input_month": "December",
+      "offset": 8,
+      "predicted": "August",
+      "sum": 20
+    },
+    {
+      "completion": "Starting from February, adding eight months brings us to October of the next year. Answer: October.",
+      "correct": true,
+      "ground_truth": "October",
+      "input_month": "February",
+      "offset": 8,
+      "predicted": "October",
+      "sum": 10
+    },
+    {
+      "completion": "Starting from January, adding eight months brings us to September. Answer: September.",
+      "correct": true,
+      "ground_truth": "September",
+      "input_month": "January",
+      "offset": 8,
+      "predicted": "September",
+      "sum": 9
+    },
+    {
+      "completion": "Starting from July, adding eight months brings us to March of the next year. Answer: March.",
+      "correct": true,
+      "ground_truth": "March",
+      "input_month": "July",
+      "offset": 8,
+      "predicted": "March",
+      "sum": 15
+    },
+    {
+      "completion": "Starting from June, adding eight months brings us to February of the next year. Answer: February.",
+      "correct": true,
+      "ground_truth": "February",
+      "input_month": "June",
+      "offset": 8,
+      "predicted": "February",
+      "sum": 14
+    },
+    {
+      "completion": "Starting from March, adding eight months brings us to November of the next year. Answer: November.",
+      "correct": true,
+      "ground_truth": "November",
+      "input_month": "March",
+      "offset": 8,
+      "predicted": "November",
+      "sum": 11
+    },
+    {
+      "completion": "Starting from May, adding eight months brings us to January of the next year. Answer: January.",
+      "correct": true,
+      "ground_truth": "January",
+      "input_month": "May",
+      "offset": 8,
+      "predicted": "January",
+      "sum": 13
+    },
+    {
+      "completion": "Starting from November, adding eight months brings us to July of the next year. Answer: July.",
+      "correct": true,
+      "ground_truth": "July",
+      "input_month": "November",
+      "offset": 8,
+      "predicted": "July",
+      "sum": 19
+    },
+    {
+      "completion": "Starting from October, adding eight months brings us to June of the next year. Answer: June.",
+      "correct": true,
+      "ground_truth": "June",
+      "input_month": "October",
+      "offset": 8,
+      "predicted": "June",
+      "sum": 18
+    },
+    {
+      "completion": "Starting from September, adding eight months brings us to May of the next year. Answer: May.",
+      "correct": true,
+      "ground_truth": "May",
+      "input_month": "September",
+      "offset": 8,
+      "predicted": "May",
+      "sum": 17
+    },
+    {
+      "completion": "Starting from April, adding eighteen months brings us to December of the next year. Answer: December.",
+      "correct": false,
+      "ground_truth": "October",
+      "input_month": "April",
+      "offset": 18,
+      "predicted": "December",
+      "sum": 22
+    },
+    {
+      "completion": "Starting from August, adding eighteen months brings us to April of the next year. Answer: April.",
+      "correct": false,
+      "ground_truth": "February",
+      "input_month": "August",
+      "offset": 18,
+      "predicted": "April",
+      "sum": 26
+    },
+    {
+      "completion": "Starting from December, adding eighteen months brings us to June of the next year. Answer: June.",
+      "correct": true,
+      "ground_truth": "June",
+      "input_month": "December",
+      "offset": 18,
+      "predicted": "June",
+      "sum": 30
+    },
+    {
+      "completion": "Starting from February, adding eighteen months brings us to June of the next year. Answer: June.",
+      "correct": false,
+      "ground_truth": "August",
+      "input_month": "February",
+      "offset": 18,
+      "predicted": "June",
+      "sum": 20
+    },
+    {
+      "completion": "Starting from January, adding eighteen months brings us to July of the next year. Answer: July.",
+      "correct": true,
+      "ground_truth": "July",
+      "input_month": "January",
+      "offset": 18,
+      "predicted": "July",
+      "sum": 19
+    },
+    {
+      "completion": "Starting from July, adding eighteen months brings us to March of the next year. Answer: March.",
+      "correct": false,
+      "ground_truth": "January",
+      "input_month": "July",
+      "offset": 18,
+      "predicted": "March",
+      "sum": 25
+    },
+    {
+      "completion": "Starting from June, adding eighteen months brings us to June of the next three years, which is June of the following year. Answer: June.",
+      "correct": false,
+      "ground_truth": "December",
+      "input_month": "June",
+      "offset": 18,
+      "predicted": "June",
+      "sum": 24
+    },
+    {
+      "completion": "Starting from March, adding eighteen months brings us to September of the next year. Answer: September.",
+      "correct": true,
+      "ground_truth": "September",
+      "input_month": "March",
+      "offset": 18,
+      "predicted": "September",
+      "sum": 21
+    },
+    {
+      "completion": "Starting from May, adding eighteen months brings us to September of the next year. Answer: September.",
+      "correct": false,
+      "ground_truth": "November",
+      "input_month": "May",
+      "offset": 18,
+      "predicted": "September",
+      "sum": 23
+    },
+    {
+      "completion": "Starting from November, adding eighteen months brings us to March of the next year. Answer: March.",
+      "correct": false,
+      "ground_truth": "May",
+      "input_month": "November",
+      "offset": 18,
+      "predicted": "March",
+      "sum": 29
+    },
+    {
+      "completion": "Starting from October, adding eighteen months brings us to June of the next year. Answer: June.",
+      "correct": false,
+      "ground_truth": "April",
+      "input_month": "October",
+      "offset": 18,
+      "predicted": "June",
+      "sum": 28
+    },
+    {
+      "completion": "Starting from September, adding eighteen months brings us to March of the next year. Answer: March.",
+      "correct": true,
+      "ground_truth": "March",
+      "input_month": "September",
+      "offset": 18,
+      "predicted": "March",
+      "sum": 27
+    },
+    {
+      "completion": "Starting from April, adding 80 months involves adding 6 years and 10 months. April plus 6 years is April 2024, then adding 10 months brings us to February. Answer: February.",
+      "correct": false,
+      "ground_truth": "December",
+      "input_month": "April",
+      "offset": 80,
+      "predicted": "February",
+      "sum": 84
+    },
+    {
+      "completion": "Starting from August, adding 80 months involves adding 6 years and 10 months. August plus 6 years is August of the next year, and adding 10 months brings us to June of the following year. Answer: June.",
+      "correct": false,
+      "ground_truth": "April",
+      "input_month": "August",
+      "offset": 80,
+      "predicted": "June",
+      "sum": 88
+    },
+    {
+      "completion": "Starting from December, adding 80 months involves adding 6 years (72 months) and 8 months, which brings us to August of the next year. Answer: August.",
+      "correct": true,
+      "ground_truth": "August",
+      "input_month": "December",
+      "offset": 80,
+      "predicted": "August",
+      "sum": 92
+    },
+    {
+      "completion": "Starting from February, adding 80 months involves adding 6 years and 10 months, which brings us to February of the next year. Answer: February.",
+      "correct": false,
+      "ground_truth": "October",
+      "input_month": "February",
+      "offset": 80,
+      "predicted": "February",
+      "sum": 82
+    },
+    {
+      "completion": "Starting from January, adding 80 months involves calculating 6 years and 10 months, which brings us to January of the next year plus 10 months, resulting in November of the following year. Answer: November.",
+      "correct": false,
+      "ground_truth": "September",
+      "input_month": "January",
+      "offset": 80,
+      "predicted": "November",
+      "sum": 81
+    },
+    {
+      "completion": "Starting from July, adding 80 months involves adding 6 years and 10 months, which brings us to July of the next year plus 10 months, resulting in May of the following year. Answer: May.",
+      "correct": false,
+      "ground_truth": "March",
+      "input_month": "July",
+      "offset": 80,
+      "predicted": "May",
+      "sum": 87
+    },
+    {
+      "completion": "Starting from June, adding 80 months involves adding 6 years and 10 months. June plus 6 years is June of the next year, and adding 10 months brings us to April of the following year. Answer: April.",
+      "correct": false,
+      "ground_truth": "February",
+      "input_month": "June",
+      "offset": 80,
+      "predicted": "April",
+      "sum": 86
+    },
+    {
+      "completion": "Starting from March, adding 80 months involves 6 years and 10 months. Adding 6 years to March brings us to March of the next year, and adding 10 months brings us to January of the following year. Answer: January.",
+      "correct": false,
+      "ground_truth": "November",
+      "input_month": "March",
+      "offset": 80,
+      "predicted": "January",
+      "sum": 83
+    },
+    {
+      "completion": "Starting from May, adding 80 months involves adding 6 years and 10 months. Adding 6 years to May brings us to May 2024, then adding 10 months brings us to March 2025. Answer: March.",
+      "correct": false,
+      "ground_truth": "January",
+      "input_month": "May",
+      "offset": 80,
+      "predicted": "March",
+      "sum": 85
+    },
+    {
+      "completion": "Starting from November, adding 80 months involves adding 6 years and 10 months. Adding 6 years to November brings us to November of the next year, and adding 10 more months brings us to September of the following year. Answer: September.",
+      "correct": false,
+      "ground_truth": "July",
+      "input_month": "November",
+      "offset": 80,
+      "predicted": "September",
+      "sum": 91
+    },
+    {
+      "completion": "Starting from October, adding 80 months involves adding 6 years and 10 months, which brings us to October of the next year. Answer: October.",
+      "correct": false,
+      "ground_truth": "June",
+      "input_month": "October",
+      "offset": 80,
+      "predicted": "October",
+      "sum": 90
+    },
+    {
+      "completion": "Starting from September, adding 80 months involves adding 6 years and 10 months, which brings us to July of the next year. Answer: July.",
+      "correct": false,
+      "ground_truth": "May",
+      "input_month": "September",
+      "offset": 80,
+      "predicted": "July",
+      "sum": 89
+    },
+    {
+      "completion": "Starting from April, adding 88 months involves adding 7 years (84 months) and 4 months, which brings us to April of the next year plus 4 months, resulting in August of the following year. Answer: August.",
+      "correct": true,
+      "ground_truth": "August",
+      "input_month": "April",
+      "offset": 88,
+      "predicted": "August",
+      "sum": 92
+    },
+    {
+      "completion": "Starting from August, adding 88 months involves 7 years and 4 months. Adding 7 years to August brings us to August of the next year, and then adding 4 more months brings us to December. Answer: December.",
+      "correct": true,
+      "ground_truth": "December",
+      "input_month": "August",
+      "offset": 88,
+      "predicted": "December",
+      "sum": 96
+    },
+    {
+      "completion": "Starting from February, adding 88 months involves adding 7 years (84 months) and 4 months, which brings us to February of the next year plus 4 months, resulting in June of the following year. Answer: June.",
+      "correct": true,
+      "ground_truth": "June",
+      "input_month": "February",
+      "offset": 88,
+      "predicted": "June",
+      "sum": 90
+    },
+    {
+      "completion": "Starting from January, adding 88 months involves 7 years and 4 months. Adding 7 years to January brings us to January of the next year, and then adding 4 more months brings us to May. Answer: May.",
+      "correct": true,
+      "ground_truth": "May",
+      "input_month": "January",
+      "offset": 88,
+      "predicted": "May",
+      "sum": 89
+    }
+  ]
+}
