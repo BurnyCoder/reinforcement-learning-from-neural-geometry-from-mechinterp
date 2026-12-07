@@ -27,10 +27,12 @@ from ..config import set_seed
 from ..geometry import batch_geometry_reward
 from ..model import (
     attach_lora,
+    build_prefix_cache,
     capture_encoded_batch,
     flatten_lora,
     init_lora,
     load_flat_lora_,
+    run_cached_suffix,
     save_adapter,
 )
 
@@ -110,12 +112,21 @@ def train_es_geometry(
 
     rng = torch.Generator(device=device).manual_seed(seed + 10000)
     started = time.time()
+    start_layer = min(layers)
+    prefix_cache = (
+        build_prefix_cache(model, input_ids_all, mask_all, start_layer, sup_layer, microbatch=microbatch)
+        if start_layer <= sup_layer
+        else None
+    )
 
     def eval_theta(vec: torch.Tensor) -> tuple[float, dict[str, float]]:
         load_flat_lora_(params, vec)
         remove = attach_lora(model, params, scaling)
         try:
-            acts = capture_encoded_batch(model, input_ids_all, mask_all, sup_layer, site, microbatch=microbatch)
+            if prefix_cache is not None:
+                acts = run_cached_suffix(model, prefix_cache, start_layer, sup_layer, site)
+            else:
+                acts = capture_encoded_batch(model, input_ids_all, mask_all, sup_layer, site, microbatch=microbatch)
         finally:
             remove()
         if random_reward_control:

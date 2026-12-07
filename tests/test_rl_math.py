@@ -209,3 +209,19 @@ def test_track_a_token_rlfr_runs_and_updates_weights(tmp_path: Path) -> None:
     # B matrices start at zero; after non-zero RLFR steps, at least one B must move!
     b_norm = sum(float(b.detach().norm()) for _, b in out_a["params"].values())
     assert b_norm > 0.0
+
+
+def test_prefix_cache_exact_equivalence() -> None:
+    """Verify frozen-prefix caching matches full forward pass bit-for-bit on perturbed suffixes."""
+    from rl_neural_geometry.trainers.rl_latent_grpo import _rollout_forward_to_supervise
+
+    lm, tok, _ = _make_synthetic_setup()
+    _, prompts = data.training_grid(10)
+    enc = tok(prompts, return_tensors="pt", padding=True)
+    ids, mask = enc["input_ids"], enc["attention_mask"]
+    deltas = torch.randn(len(prompts), 24)
+
+    full = _rollout_forward_to_supervise(lm, ids, mask, edit_layer=1, supervise_layer=3, site="resid", deltas=deltas, apply_all_positions=False, microbatch=16)
+    pcache = model_mod.build_prefix_cache(lm, ids, mask, start_layer=2, end_layer=3, microbatch=16)
+    cached = model_mod.run_cached_suffix(lm, pcache, start_layer=2, end_layer=3, site="resid", deltas=deltas, apply_all_positions=False)
+    assert float((full - cached).abs().max()) < 1e-6

@@ -385,3 +385,107 @@ def capture_encoded_batch(
             _run_truncated(model, ids_mb, mask_mb, layer)
         outs.append(cap.store[(layer, site)].float())
     return torch.cat(outs, dim=0)
+
+
+def _detach_tree(obj: Any) -> Any:
+    if isinstance(obj, torch.Tensor):
+        return obj.detach()
+    if isinstance(obj, tuple):
+        return tuple(_detach_tree(x) for x in obj)
+    if isinstance(obj, list):
+        return [_detach_tree(x) for x in obj]
+    if isinstance(obj, dict):
+        return {k: _detach_tree(v) for k, v in obj.items()}
+    return obj
+
+
+@torch.no_grad()
+def build_prefix_cache(
+    model: Any,
+    input_ids: torch.Tensor,
+    attention_mask: torch.Tensor,
+    start_layer: int,
+    end_layer: int,
+    microbatch: int = 70,
+) -> list[dict[str, Any]]:
+    """Cache frozen inputs entering `start_layer` and per-layer routing kwargs for `start_layer..end_layer`.
+
+    Allows Track B1 (Latent-Action GRPO) and Track B2 (ES) to skip frozen prefix blocks
+    0..start_layer-1 on every rollout while producing bit-identical activations at `end_layer`.
+    """
+    device = next(model.parameters()).device
+    layers = decoder_layers(model)
+    n = input_ids.shape[0]
+    chunks: list[dict[str, Any]] = []
+
+    for start in range(0, n, microbatch):
+        ids_mb = input_ids[start : start + microbatch].to(device)
+        mask_mb = attention_mask[start : start + microbatch].to(device)
+        h_entry: dict[str, torch.Tensor] = {}
+        layer_calls: dict[int, tuple[tuple[Any, ...], dict[str, Any]]] = {}
+        handles = []
+
+        for l in range(start_layer, end_layer + 1):
+            def pre_hook(module, args, kwargs, l=l):
+                if len(args) > 0:
+                    h_in = args[0]
+                    rest = args[1:]
+                    kw = dict(kwargs)
+                else:
+                    kw = dict(kwargs)
+                    h_in = kw.pop("hidden_states")
+                    rest = ()
+                if l == start_layer:
+                    h_entry["h"] = h_in.detach().clone()
+                # Strip any live KV cache object so repeated suffix replays stay stateless
+                kw.pop("cache", None)
+                kw.pop("past_key_values", None)
+                layer_calls[l] = (_detach_tree(rest), _detach_tree(kw))
+
+            handles.append(layers[l].register_forward_pre_hook(pre_hook, with_kwargs=True))
+
+        try:
+            _run_truncated(model, ids_mb, mask_mb, end_layer)
+        finally:
+            for h in handles:
+                h.remove()
+
+        chunks.append({
+            "start": start,
+            "end": min(n, start + microbatch),
+            "h_in": h_entry["h"],
+            "layer_calls": layer_calls,
+        })
+    return chunks
+
+
+@torch.no_grad()
+def run_cached_suffix(
+    model: Any,
+    prefix_cache: list[dict[str, Any]],
+    start_layer: int,
+    end_layer: int,
+    site: str = "resid",
+    deltas: torch.Tensor | None = None,
+    apply_all_positions: bool = False,
+) -> torch.Tensor:
+    """Replay ONLY layers `start_layer..end_layer` from cached prefix activations (exact no-grad)."""
+    layers = decoder_layers(model)
+    outs = []
+    for chunk in prefix_cache:
+        h = chunk["h_in"]
+        if deltas is not None:
+            d_mb = deltas[chunk["start"] : chunk["end"]].to(device=h.device, dtype=h.dtype)
+            if apply_all_positions:
+                h = h + d_mb[:, None, :]
+            else:
+                h = h.clone()
+                h[:, -1, :] = h[:, -1, :] + d_mb
+
+        with ActivationCapture(model, [(end_layer, site)], keep_graph=False) as cap:
+            for l in range(start_layer, end_layer + 1):
+                rest_args, kw = chunk["layer_calls"][l]
+                out = layers[l](h, *rest_args, **kw)
+                h = out[0] if isinstance(out, tuple) else out
+            outs.append(cap.store[(end_layer, site)].float())
+    return torch.cat(outs, dim=0)

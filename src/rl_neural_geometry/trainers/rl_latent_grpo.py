@@ -37,7 +37,14 @@ from torch import nn
 from .. import data
 from ..config import set_seed
 from ..geometry import per_rollout_geometry_reward, project_activations, ring_r2
-from ..model import ActivationCapture, StopForward, decoder_layers, hidden_size
+from ..model import (
+    ActivationCapture,
+    StopForward,
+    build_prefix_cache,
+    decoder_layers,
+    hidden_size,
+    run_cached_suffix,
+)
 
 
 class LatentActionPolicy(nn.Module):
@@ -297,6 +304,13 @@ def train_latent_action_grpo(
     apply_all_pos = bool(config.get("apply_all_positions", False))
 
     h_edit_base, basis_q = _build_edit_basis(model, input_ids_all, mask_all, edit_layer, action_dim)
+    # Cache frozen prefix activations entering edit_layer+1 so rollouts only run edit_layer+1..sup_layer!
+    use_prefix_cache = sup_layer > edit_layer
+    prefix_cache = (
+        build_prefix_cache(model, input_ids_all, mask_all, edit_layer + 1, sup_layer, microbatch=int(config.get("microbatch", 70)))
+        if use_prefix_cache
+        else None
+    )
     policy = LatentActionPolicy(
         d_model=hidden_size(model),
         basis_q=basis_q,
@@ -352,10 +366,16 @@ def train_latent_action_grpo(
             diag_r2, diag_dist, diag_spread = [], [], []
             for g in range(group_size):
                 deltas_g = policy.delta_from_action(actions[g])  # [N, d]
-                acts_sup = _rollout_forward_to_supervise(
-                    model, input_ids_all, mask_all, edit_layer, sup_layer, site,
-                    deltas_g, apply_all_positions=apply_all_pos, microbatch=microbatch,
-                )
+                if prefix_cache is not None:
+                    acts_sup = run_cached_suffix(
+                        model, prefix_cache, edit_layer + 1, sup_layer, site,
+                        deltas=deltas_g, apply_all_positions=apply_all_pos,
+                    )
+                else:
+                    acts_sup = _rollout_forward_to_supervise(
+                        model, input_ids_all, mask_all, edit_layer, sup_layer, site,
+                        deltas_g, apply_all_positions=apply_all_pos, microbatch=microbatch,
+                    )
                 if random_reward_control:
                     r_g = torch.randn(n_prompts, device=device)
                     info_g = {"mean_ring_r2": float("nan"), "mean_sq_dist": float("nan"), "mean_spread_ratio": float("nan")}
@@ -404,10 +424,16 @@ def train_latent_action_grpo(
         if step == 1 or step % 10 == 0 or step == steps:
             with torch.no_grad():
                 det_deltas = policy.deterministic_delta(h_edit_base)
-                det_acts = _rollout_forward_to_supervise(
-                    model, input_ids_all, mask_all, edit_layer, sup_layer, site,
-                    det_deltas, apply_all_positions=apply_all_pos, microbatch=microbatch,
-                )
+                if prefix_cache is not None:
+                    det_acts = run_cached_suffix(
+                        model, prefix_cache, edit_layer + 1, sup_layer, site,
+                        deltas=det_deltas, apply_all_positions=apply_all_pos,
+                    )
+                else:
+                    det_acts = _rollout_forward_to_supervise(
+                        model, input_ids_all, mask_all, edit_layer, sup_layer, site,
+                        det_deltas, apply_all_positions=apply_all_pos, microbatch=microbatch,
+                    )
                 det_r, det_info = per_rollout_geometry_reward(
                     det_acts, values_by_carrier, plane_records,
                     list(config["carriers"]), [int(p) for p in config["periods"]],
