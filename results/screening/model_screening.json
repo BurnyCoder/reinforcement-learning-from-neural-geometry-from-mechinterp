@@ -1,5 +1,488 @@
 {
   "models": {
+    "Qwen/Qwen2.5-7B-Instruct": {
+      "cot_bands": {
+        "2-24": {
+          "accuracy": 0.6,
+          "correct": 24,
+          "n": 40
+        },
+        "2-96": {
+          "accuracy": 0.55,
+          "correct": 44,
+          "n": 80
+        },
+        "25-36": {
+          "accuracy": 0.16666666666666666,
+          "correct": 1,
+          "n": 6
+        },
+        "25-48": {
+          "accuracy": 0.375,
+          "correct": 6,
+          "n": 16
+        },
+        "25-96": {
+          "accuracy": 0.5,
+          "correct": 20,
+          "n": 40
+        },
+        "37-96": {
+          "accuracy": 0.5588235294117647,
+          "correct": 19,
+          "n": 34
+        },
+        "49-96": {
+          "accuracy": 0.5833333333333334,
+          "correct": 14,
+          "n": 24
+        }
+      },
+      "cot_diagnostics": {
+        "distinct_2": 0.40842191332788225,
+        "excessive_month_stuffing_rate": 0.3875,
+        "mean_month_mentions": 6.2,
+        "mean_words": 31.575,
+        "repetition_rate": 0.021025730334225855
+      },
+      "cot_format_rate": 0.7625,
+      "cot_sample_outputs": [
+        {
+          "answer": "November",
+          "completion": "Starting from October, we count 13 months ahead, which would be 12 months to get back to October and an additional month, landing us in November of the following year. Answer: November.",
+          "prompt": "<|im_start|>system\nYou are Qwen, created by Alibaba Cloud. You are a helpful assistant.<|im_end|>\n<|im_start|>user\nWhat month is thirteen months after October? Reason step by step in one or two short sentences, then end with 'Answer: <Month>'.<|im_end|>\n<|im_start|>assistant\n",
+          "sum": 23
+        },
+        {
+          "answer": "September",
+          "completion": "Starting from March, we count 18 months: March, April, May, June, July, August, September, October, November, December, January, February, March, April, May, June, July, August. The 18th month is August. Answer: August.",
+          "prompt": "<|im_start|>system\nYou are Qwen, created by Alibaba Cloud. You are a helpful assistant.<|im_end|>\n<|im_start|>user\nWhat month is eighteen months after March? Reason step by step in one or two short sentences, then end with 'Answer: <Month>'.<|im_end|>\n<|im_start|>assistant\n",
+          "sum": 21
+        },
+        {
+          "answer": "June",
+          "completion": "Starting from June, we count 12 months forward: July, August, September, October, November, December, January, February, March, April, May, and June again. Answer: June.",
+          "prompt": "<|im_start|>system\nYou are Qwen, created by Alibaba Cloud. You are a helpful assistant.<|im_end|>\n<|im_start|>user\nWhat month is twelve months after June? Reason step by step in one or two short sentences, then end with 'Answer: <Month>'.<|im_end|>\n<|im_start|>assistant\n",
+          "sum": 18
+        },
+        {
+          "answer": "June",
+          "completion": "Starting from March, if you count 15 months forward, you will reach June of the following year. Answer: June",
+          "prompt": "<|im_start|>system\nYou are Qwen, created by Alibaba Cloud. You are a helpful assistant.<|im_end|>\n<|im_start|>user\nWhat month is fifteen months after March? Reason step by step in one or two short sentences, then end with 'Answer: <Month>'.<|im_end|>\n<|im_start|>assistant\n",
+          "sum": 18
+        },
+        {
+          "answer": "August",
+          "completion": "Starting from February, we count 18 months ahead, which lands us on August. Answer: August.",
+          "prompt": "<|im_start|>system\nYou are Qwen, created by Alibaba Cloud. You are a helpful assistant.<|im_end|>\n<|im_start|>user\nWhat month is eighteen months after February? Reason step by step in one or two short sentences, then end with 'Answer: <Month>'.<|im_end|>\n<|im_start|>assistant\n",
+          "sum": 20
+        },
+        {
+          "answer": "February",
+          "completion": "Starting from February, we count 12 months forward, which takes us to December. Answer: December.",
+          "prompt": "<|im_start|>system\nYou are Qwen, created by Alibaba Cloud. You are a helpful assistant.<|im_end|>\n<|im_start|>user\nWhat month is twelve months after February? Reason step by step in one or two short sentences, then end with 'Answer: <Month>'.<|im_end|>\n<|im_start|>assistant\n",
+          "sum": 14
+        }
+      ],
+      "cot_strict_bands": {
+        "2-24": {
+          "accuracy": 0.6,
+          "correct": 24,
+          "n": 40
+        },
+        "2-96": {
+          "accuracy": 0.5,
+          "correct": 40,
+          "n": 80
+        },
+        "25-36": {
+          "accuracy": 0.16666666666666666,
+          "correct": 1,
+          "n": 6
+        },
+        "25-48": {
+          "accuracy": 0.3125,
+          "correct": 5,
+          "n": 16
+        },
+        "25-96": {
+          "accuracy": 0.4,
+          "correct": 16,
+          "n": 40
+        },
+        "37-96": {
+          "accuracy": 0.4411764705882353,
+          "correct": 15,
+          "n": 34
+        },
+        "49-96": {
+          "accuracy": 0.4583333333333333,
+          "correct": 11,
+          "n": 24
+        }
+      },
+      "cot_subset_n": 80,
+      "direct_bands": {
+        "2-24": {
+          "accuracy": 0.7476190476190476,
+          "correct": 157,
+          "n": 210
+        },
+        "2-96": {
+          "accuracy": 0.29981378026070765,
+          "correct": 322,
+          "n": 1074
+        },
+        "25-36": {
+          "accuracy": 0.2152777777777778,
+          "correct": 31,
+          "n": 144
+        },
+        "25-48": {
+          "accuracy": 0.2152777777777778,
+          "correct": 62,
+          "n": 288
+        },
+        "25-96": {
+          "accuracy": 0.1909722222222222,
+          "correct": 165,
+          "n": 864
+        },
+        "37-96": {
+          "accuracy": 0.18611111111111112,
+          "correct": 134,
+          "n": 720
+        },
+        "49-96": {
+          "accuracy": 0.17881944444444445,
+          "correct": 103,
+          "n": 576
+        }
+      },
+      "direct_mean_nll": 2.946592092514038,
+      "direct_top1_is_month_rate": 1.0,
+      "elapsed_s": 1752.1,
+      "layer_circle_profile": [
+        {
+          "block_type": "full_attention",
+          "layer": 0,
+          "months_task_ring_r2": 0.6394,
+          "neutral_engels_pca_r2": 0.8333,
+          "neutral_ridge_r2": 0.9976
+        },
+        {
+          "block_type": "full_attention",
+          "layer": 1,
+          "months_task_ring_r2": 0.1133,
+          "neutral_engels_pca_r2": 0.7509,
+          "neutral_ridge_r2": 0.9964
+        },
+        {
+          "block_type": "full_attention",
+          "layer": 2,
+          "months_task_ring_r2": 0.0512,
+          "neutral_engels_pca_r2": 0.88,
+          "neutral_ridge_r2": 0.9966
+        },
+        {
+          "block_type": "full_attention",
+          "layer": 3,
+          "months_task_ring_r2": 0.0788,
+          "neutral_engels_pca_r2": 0.8866,
+          "neutral_ridge_r2": 0.996
+        },
+        {
+          "block_type": "full_attention",
+          "layer": 4,
+          "months_task_ring_r2": 0.0688,
+          "neutral_engels_pca_r2": 0.5016,
+          "neutral_ridge_r2": 0.9965
+        },
+        {
+          "block_type": "full_attention",
+          "layer": 5,
+          "months_task_ring_r2": 0.1664,
+          "neutral_engels_pca_r2": 0.489,
+          "neutral_ridge_r2": 0.9962
+        },
+        {
+          "block_type": "full_attention",
+          "layer": 6,
+          "months_task_ring_r2": 0.1285,
+          "neutral_engels_pca_r2": 0.9396,
+          "neutral_ridge_r2": 0.9943
+        },
+        {
+          "block_type": "full_attention",
+          "layer": 7,
+          "months_task_ring_r2": 0.0548,
+          "neutral_engels_pca_r2": 0.8737,
+          "neutral_ridge_r2": 0.9858
+        },
+        {
+          "block_type": "full_attention",
+          "layer": 8,
+          "months_task_ring_r2": 0.0488,
+          "neutral_engels_pca_r2": 0.9469,
+          "neutral_ridge_r2": 0.9903
+        },
+        {
+          "block_type": "full_attention",
+          "layer": 9,
+          "months_task_ring_r2": 0.0306,
+          "neutral_engels_pca_r2": 0.9418,
+          "neutral_ridge_r2": 0.9912
+        },
+        {
+          "block_type": "full_attention",
+          "layer": 10,
+          "months_task_ring_r2": 0.0683,
+          "neutral_engels_pca_r2": 0.927,
+          "neutral_ridge_r2": 0.989
+        },
+        {
+          "block_type": "full_attention",
+          "layer": 11,
+          "months_task_ring_r2": 0.0052,
+          "neutral_engels_pca_r2": 0.9034,
+          "neutral_ridge_r2": 0.9848
+        },
+        {
+          "block_type": "full_attention",
+          "layer": 12,
+          "months_task_ring_r2": 0.0644,
+          "neutral_engels_pca_r2": 0.9214,
+          "neutral_ridge_r2": 0.9854
+        },
+        {
+          "block_type": "full_attention",
+          "layer": 13,
+          "months_task_ring_r2": 0.1277,
+          "neutral_engels_pca_r2": 0.9451,
+          "neutral_ridge_r2": 0.9852
+        },
+        {
+          "block_type": "full_attention",
+          "layer": 14,
+          "months_task_ring_r2": 0.0696,
+          "neutral_engels_pca_r2": 0.9335,
+          "neutral_ridge_r2": 0.9861
+        },
+        {
+          "block_type": "full_attention",
+          "layer": 15,
+          "months_task_ring_r2": 0.0521,
+          "neutral_engels_pca_r2": 0.8726,
+          "neutral_ridge_r2": 0.987
+        },
+        {
+          "block_type": "full_attention",
+          "layer": 16,
+          "months_task_ring_r2": 0.0256,
+          "neutral_engels_pca_r2": 0.5983,
+          "neutral_ridge_r2": 0.9861
+        },
+        {
+          "block_type": "full_attention",
+          "layer": 17,
+          "months_task_ring_r2": 0.0334,
+          "neutral_engels_pca_r2": 0.4773,
+          "neutral_ridge_r2": 0.986
+        },
+        {
+          "block_type": "full_attention",
+          "layer": 18,
+          "months_task_ring_r2": 0.0485,
+          "neutral_engels_pca_r2": 0.4362,
+          "neutral_ridge_r2": 0.9882
+        },
+        {
+          "block_type": "full_attention",
+          "layer": 19,
+          "months_task_ring_r2": 0.0901,
+          "neutral_engels_pca_r2": 0.3315,
+          "neutral_ridge_r2": 0.9892
+        },
+        {
+          "block_type": "full_attention",
+          "layer": 20,
+          "months_task_ring_r2": 0.0551,
+          "neutral_engels_pca_r2": 0.4167,
+          "neutral_ridge_r2": 0.9868
+        },
+        {
+          "block_type": "full_attention",
+          "layer": 21,
+          "months_task_ring_r2": 0.0224,
+          "neutral_engels_pca_r2": 0.201,
+          "neutral_ridge_r2": 0.9869
+        },
+        {
+          "block_type": "full_attention",
+          "layer": 22,
+          "months_task_ring_r2": 0.1484,
+          "neutral_engels_pca_r2": 0.2708,
+          "neutral_ridge_r2": 0.9814
+        },
+        {
+          "block_type": "full_attention",
+          "layer": 23,
+          "months_task_ring_r2": 0.2122,
+          "neutral_engels_pca_r2": 0.3222,
+          "neutral_ridge_r2": 0.975
+        },
+        {
+          "block_type": "full_attention",
+          "layer": 24,
+          "months_task_ring_r2": 0.0973,
+          "neutral_engels_pca_r2": 0.3039,
+          "neutral_ridge_r2": 0.9776
+        },
+        {
+          "block_type": "full_attention",
+          "layer": 25,
+          "months_task_ring_r2": 0.0619,
+          "neutral_engels_pca_r2": 0.2615,
+          "neutral_ridge_r2": 0.9796
+        },
+        {
+          "block_type": "full_attention",
+          "layer": 26,
+          "months_task_ring_r2": 0.0281,
+          "neutral_engels_pca_r2": 0.2279,
+          "neutral_ridge_r2": 0.9704
+        },
+        {
+          "block_type": "full_attention",
+          "layer": 27,
+          "months_task_ring_r2": 0.0027,
+          "neutral_engels_pca_r2": 0.0663,
+          "neutral_ridge_r2": 0.9459
+        }
+      ],
+      "model_name": "Qwen/Qwen2.5-7B-Instruct",
+      "month_token_spec": {
+        "all_single_token": true,
+        "leading_space": false,
+        "lengths": {
+          "April": 1,
+          "August": 1,
+          "December": 1,
+          "February": 1,
+          "January": 1,
+          "July": 1,
+          "June": 1,
+          "March": 1,
+          "May": 1,
+          "November": 1,
+          "October": 1,
+          "September": 1
+        },
+        "single_token_ids": [
+          32227,
+          32777,
+          27523,
+          28046,
+          11109,
+          27160,
+          28427,
+          31459,
+          29549,
+          30194,
+          33727,
+          32146
+        ],
+        "token_sequences": [
+          [
+            32227
+          ],
+          [
+            32777
+          ],
+          [
+            27523
+          ],
+          [
+            28046
+          ],
+          [
+            11109
+          ],
+          [
+            27160
+          ],
+          [
+            28427
+          ],
+          [
+            31459
+          ],
+          [
+            29549
+          ],
+          [
+            30194
+          ],
+          [
+            33727
+          ],
+          [
+            32146
+          ]
+        ],
+        "unique_first_token": true
+      },
+      "perplexity": {
+        "mean_nll": 2.552847232729057,
+        "n_texts": 40,
+        "n_tokens": 5325,
+        "perplexity": 12.843620548914165,
+        "source": "Salesforce/wikitext-2-raw-v1:test"
+      },
+      "prompt_mode": "chat",
+      "runtime": {
+        "cuda": "12.8",
+        "deterministic": false,
+        "gpu": "NVIDIA GeForce RTX 5070 Laptop GPU",
+        "hidden_size": 3584,
+        "layer_types": [
+          "full_attention",
+          "full_attention",
+          "full_attention",
+          "full_attention",
+          "full_attention",
+          "full_attention",
+          "full_attention",
+          "full_attention",
+          "full_attention",
+          "full_attention",
+          "full_attention",
+          "full_attention",
+          "full_attention",
+          "full_attention",
+          "full_attention",
+          "full_attention",
+          "full_attention",
+          "full_attention",
+          "full_attention",
+          "full_attention",
+          "full_attention",
+          "full_attention",
+          "full_attention",
+          "full_attention",
+          "full_attention",
+          "full_attention",
+          "full_attention",
+          "full_attention"
+        ],
+        "model_name": "Qwen/Qwen2.5-7B-Instruct",
+        "num_layers": 28,
+        "quantized_4bit": true,
+        "torch": "2.11.0+cu128",
+        "transformers": "5.24.1"
+      },
+      "vram_allocated_gb": 5.567
+    },
     "Qwen/Qwen3-1.7B": {
       "cot_bands": {
         "2-24": {
