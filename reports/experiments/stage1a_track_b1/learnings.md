@@ -1,0 +1,5 @@
+# Stage 1A Learnings (Track B1 Latent-Action GRPO)
+
+- **Why `L15 -> L16` sharpened geometry so fast without transferring to answers:** Moving activations at the final token of `L15` within the top-32 PCA subspace directly optimizes `L16`'s operand planes (`input-month` and `offset`), achieving `R² = 0.80+` even on held-out `25–96` prompts. However, perturbing `h_{15,-1}` *after* `L15` attention has already begun forming `sum` features (`sum__p2` dropped `0.231 -> 0.058`) does not repair upstream arithmetic routing—and may interfere with `L16`'s nascent sum computation.
+- **Optimization takeaway:** Analytic Gaussian KL (`beta = 0.01`, `init_std = 0.08`) kept `policy_std_mean` well-behaved (`0.080 -> 0.056`) and prevented policy collapse, while spread regularization (`lambda = 0.3, tau = 1.25`) held `spread_ratio` near `0.67–0.72` (never collapsing to 0).
+- **Speedup takeaway:** Prefix-caching `L0..L15` reduced Track B1 wall-clock time from `~26 min` to `~2 min` per 200-step run with bit-exact equivalence (`< 1e-6`).

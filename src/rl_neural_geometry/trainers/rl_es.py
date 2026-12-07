@@ -88,18 +88,20 @@ def train_es_geometry(
     v_adam = torch.zeros_like(theta)
     beta1, beta2, adam_eps = 0.9, 0.999, 1e-8
 
-    steps = int(config.get("steps", 250))
-    n_pairs = int(config.get("es_pairs", 16))  # 2*n_pairs forward evals per step
-    sigma = float(config.get("es_sigma", 0.015))
-    lr = float(config.get("lr", 0.01))
-    weight_decay = float(config.get("weight_decay", 0.01))
+    steps = int(config.get("steps", 150))
+    n_pairs = int(config.get("es_pairs", 12))  # 2*n_pairs forward evals per step
+    sigma = float(config.get("es_sigma", 0.004))
+    lr = float(config.get("lr", 0.0015))
+    weight_decay = float(config.get("weight_decay", 0.05))
     reward_mode = str(config.get("reward_mode", "neg_geom_loss"))
     use_rank_norm = bool(config.get("rank_normalize", True))
-    microbatch = int(config.get("microbatch", 70))
+    microbatch = int(config.get("microbatch", 210))
     random_reward_control = bool(config.get("random_reward_control", False))
 
     start_step = 1
     history: list[dict[str, Any]] = []
+    best_reward = -float("inf")
+    best_theta = theta.clone()
     if ckpt_path.is_file():
         ckpt = torch.load(ckpt_path, map_location=device, weights_only=False)
         theta.copy_(ckpt["theta"])
@@ -107,6 +109,9 @@ def train_es_geometry(
         v_adam.copy_(ckpt["v_adam"])
         start_step = int(ckpt["step"]) + 1
         history = list(ckpt.get("history", []))
+        if "best_theta" in ckpt:
+            best_theta.copy_(ckpt["best_theta"])
+            best_reward = float(ckpt.get("best_reward", -float("inf")))
     elif telemetry_path.exists():
         telemetry_path.unlink()
 
@@ -170,19 +175,25 @@ def train_es_geometry(
             grad.add_(eps, alpha=diff)
         grad.div_(float(2 * n_pairs * sigma))
 
-        # Decoupled AdamW ascent step on theta
+        # Decoupled AdamW ascent step on theta with cosine LR annealing (prevents bilinear LoRA overshoot)
+        lr_t = lr * (0.15 + 0.85 * 0.5 * (1.0 + math.cos(math.pi * (step - 1) / max(steps, 1))))
         m_adam.mul_(beta1).add_(grad, alpha=1.0 - beta1)
         v_adam.mul_(beta2).addcmul_(grad, grad, value=1.0 - beta2)
         m_hat = m_adam / (1.0 - beta1 ** step)
         v_hat = v_adam / (1.0 - beta2 ** step)
-        theta.mul_(1.0 - lr * weight_decay)
-        theta.addcdiv_(m_hat, v_hat.sqrt().add_(adam_eps), value=lr)
+        theta.mul_(1.0 - lr_t * weight_decay)
+        theta.addcdiv_(m_hat, v_hat.sqrt().add_(adam_eps), value=lr_t)
 
         if step == 1 or step % 10 == 0 or step == steps:
             center_r, center_info = eval_theta(theta)
+            if not random_reward_control and center_r > best_reward:
+                best_reward = center_r
+                best_theta.copy_(theta)
             entry = {
                 "step": step,
                 "reward": center_r,
+                "best_reward": best_reward if not random_reward_control else center_r,
+                "lr": lr_t,
                 "pop_reward_mean": float(np.mean(raw_rewards)),
                 "pop_reward_std": float(np.std(raw_rewards)),
                 "grad_norm": float(grad.norm()),
@@ -196,13 +207,22 @@ def train_es_geometry(
             with telemetry_path.open("a", encoding="utf-8") as f:
                 f.write(json.dumps(entry) + "\n")
 
-        if step % 50 == 0:
+        if step % 30 == 0:
             torch.save(
-                {"step": step, "theta": theta, "m_adam": m_adam, "v_adam": v_adam, "history": history},
+                {
+                    "step": step,
+                    "theta": theta,
+                    "best_theta": best_theta,
+                    "best_reward": best_reward,
+                    "m_adam": m_adam,
+                    "v_adam": v_adam,
+                    "history": history,
+                },
                 ckpt_path,
             )
 
-    load_flat_lora_(params, theta)
+    final_theta = best_theta if (not random_reward_control and best_reward > -float("inf")) else theta
+    load_flat_lora_(params, final_theta)
     save_adapter(
         out_dir / "adapter.safetensors",
         params,
