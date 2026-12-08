@@ -4,7 +4,9 @@ Directly synthesizes:
 - Prasad et al. (Feb 2026, arXiv:2602.10067, Fig. 2, Sec. 3.3-3.4, App. C):
   Frozen base teacher activations (`RLFR-Base`), format gating, group mean-centering,
   zero-variance group filtering, batch-level advantage std normalization, CISPO clip
-  ceiling 4.0, k1 KL estimator with beta = 0.02, FP32 logits.
+  ceiling 4.0, KL penalty with beta = 0.02, FP32 logits. Deviation: the source uses the k1 KL
+  estimator; this implementation uses Schulman's k3 estimator r - 1 - log r (unbiased and
+  non-negative per token, http://joschu.net/blog/kl-approx.html), see the update step below.
 - Todd et al. (Nov 2026, arXiv:2611.26832): idealized circular geometry reward at the
   pre-answer token of each CoT rollout (causally dependent on the generated tokens y!).
 - Chen et al. (2025, arXiv:2506.13585) & Khatri et al. (2025, arXiv:2510.13786): CISPO / ScaleRL.
