@@ -21,7 +21,7 @@ def sync_to_hf(commit_message: str = "Update RL neural geometry results & adapte
             repo_id=RESULTS_REPO,
             repo_type="dataset",
             path_in_repo="results",
-            allow_patterns=["*.json", "*.npz", "*.png", "*.csv", "*.jsonl"],
+            allow_patterns=["*.json", "*.npz", "*.png", "*.gif", "*.csv", "*.jsonl"],
             commit_message=commit_message,
         )
         # Upload trained adapters (*.safetensors + result.json metadata) to the model repo
