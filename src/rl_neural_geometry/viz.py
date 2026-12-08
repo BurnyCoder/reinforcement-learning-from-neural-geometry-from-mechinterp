@@ -272,6 +272,17 @@ def plot_training_curves(runs: list[dict[str, Any]], out_png: Path, title: str =
     plt.close(fig)
 
 
+def _finite_or_none(obj: Any) -> Any:
+    """Recursively replace NaN/±inf floats with None so the payload serialises as strict JSON."""
+    if isinstance(obj, float):
+        return obj if math.isfinite(obj) else None
+    if isinstance(obj, dict):
+        return {k: _finite_or_none(v) for k, v in obj.items()}
+    if isinstance(obj, list):
+        return [_finite_or_none(v) for v in obj]
+    return obj
+
+
 def build_github_pages_site(results_root: Path = RESULTS_DIR, docs_root: Path = DOCS_DIR) -> Path:
     """Aggregate all completed runs into `docs/data/explorer_data.json` and build `docs/index.html`."""
     results_root = Path(results_root)
@@ -317,7 +328,11 @@ def build_github_pages_site(results_root: Path = RESULTS_DIR, docs_root: Path = 
         key = str(p_file.relative_to(results_root)).replace("\\", "/")
         payload["patching"][key] = json.loads(p_file.read_text(encoding="utf-8"))
 
-    (docs_root / "data" / "explorer_data.json").write_text(json.dumps(payload, indent=1), encoding="utf-8")
+    # Browsers' JSON.parse rejects NaN/Infinity (Python's json emits them by default), so non-finite
+    # floats become null and allow_nan=False guarantees strict JSON: https://www.rfc-editor.org/rfc/rfc8259#section-6
+    (docs_root / "data" / "explorer_data.json").write_text(
+        json.dumps(_finite_or_none(payload), indent=1, allow_nan=False), encoding="utf-8"
+    )
 
     html = """<!DOCTYPE html>
 <html lang="en">
