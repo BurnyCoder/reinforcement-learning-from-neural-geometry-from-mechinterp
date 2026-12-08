@@ -59,6 +59,24 @@ def test_building_blocks_never_rewrites_suite_configs():
     assert {p: p.read_bytes() for p in configs} == before
 
 
+def test_explorer_json_is_strict_json_without_nan(tmp_path):
+    """Browsers' JSON.parse rejects NaN/Infinity, which broke the GitHub Pages explorer."""
+    import json
+
+    from rl_neural_geometry import viz
+
+    run_dir = tmp_path / "results" / "m" / "c" / "seed_0"
+    run_dir.mkdir(parents=True)
+    (run_dir / "result.json").write_text(
+        '{"config_id": "c", "seed": 0, "config": {"method": "base_direct", "family": "base", "model_name": "m"},'
+        ' "bands": {"spread_ratio": NaN}, "per_sum": [Infinity, 1.0]}',
+        encoding="utf-8",
+    )
+    viz.build_github_pages_site(tmp_path / "results", tmp_path / "docs")
+    text = (tmp_path / "docs" / "data" / "explorer_data.json").read_text(encoding="utf-8")
+    json.loads(text, parse_constant=lambda c: pytest.fail(f"non-standard JSON constant {c}"))
+
+
 def test_replace_block_missing_marker_raises():
     with pytest.raises(KeyError):
         rb.replace_block("no markers here", "x", "content")
