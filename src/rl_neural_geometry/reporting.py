@@ -11,6 +11,17 @@ import numpy as np
 from . import data, evaluate, viz
 from .config import DOCS_DIR, RESULTS_DIR
 
+# Display order of run families everywhere (scoreboards, figures, README):
+# base -> output-free main tracks -> oracle/supervised baselines -> controls -> ablations -> sweeps.
+FAMILY_ORDER = {"base": 0, "main_b1": 1, "main_b2": 2, "main_a": 3, "baselines": 4, "controls": 5, "ablations": 6, "sweeps": 7}
+# Within "baselines": the label-free differentiable oracle first, then label-using baselines.
+METHOD_ORDER = {"base_direct": 0, "base_cot": 1, "diff_geometry": 2, "task_ce": 3, "token_rlfr": 4}
+
+
+def run_sort_key(config_id: str, family: str, method: str) -> tuple[int, int, str]:
+    """Deterministic family-then-method-then-id ordering so every run is shown, base first."""
+    return (FAMILY_ORDER.get(family, 99), METHOD_ORDER.get(method, 50), config_id)
+
 
 def load_all_results(results_root: Path = RESULTS_DIR) -> list[dict[str, Any]]:
     rows = []
@@ -72,9 +83,11 @@ def build_scoreboard(results_root: Path = RESULTS_DIR, model_filter: str | None 
 
         # Paired McNemar on seed 42 (or first common seed) against matched base of the SAME model
         mcnemar = None
+        delta_ci = None  # paired-bootstrap CI of (run - matched base) on the same seed/prompts as McNemar
         ref_hits = base_cot_hits.get(mname) if is_cot else base_direct_hits.get(mname)
         if ref_hits is not None and ood_hits_list and len(ood_hits_list[0]) == len(ref_hits) and cid not in ("base_direct", "base_cot"):
             mcnemar = evaluate.paired_mcnemar_test(ood_hits_list[0], ref_hits)
+            delta_ci = evaluate.paired_bootstrap_delta_ci(ood_hits_list[0], ref_hits)
 
         ppls = [float(r["perplexity"]["perplexity"]) for r in runs if r.get("perplexity") and r["perplexity"].get("perplexity")]
         r2_p12 = []
@@ -99,10 +112,14 @@ def build_scoreboard(results_root: Path = RESULTS_DIR, model_filter: str | None 
             "acc_2_96": band_stats("2-96"),
             "pooled_ood_ci": pooled_ci,
             "mcnemar_vs_base": mcnemar,
+            "base_ref": ("base_cot" if is_cot else "base_direct") if mcnemar else None,
+            "delta_vs_base_ci": delta_ci,
             "r2_month_p12_ood": float(np.mean(r2_p12)) if r2_p12 else None,
             "ppl_mean": float(np.mean(ppls)) if ppls else None,
             "cot_format_rate": float(np.mean([r["cot_format_rate"] for r in runs if r.get("cot_format_rate") is not None])) if is_cot else None,
         })
+
+    summary_rows.sort(key=lambda r: (r["model_name"], *run_sort_key(r["config_id"], r["family"], r["method"])))
 
     # Holm-Bonferroni correction across all rows that have a McNemar p-value
     p_indices = [i for i, r in enumerate(summary_rows) if r["mcnemar_vs_base"] is not None]
@@ -131,6 +148,35 @@ def _color_for(cid: str, method: str) -> str:
     if method == "task_ce":
         return viz.PALETTE["task_ce"]
     return "#58a6ff"
+
+
+def representative_runs(results_root: Path = RESULTS_DIR, model_filter: str | None = None) -> list[dict[str, Any]]:
+    """All runs of a model at seed 42 (trained) or seed 0 (untrained base), in FAMILY_ORDER."""
+    runs = [r for r in load_all_results(results_root) if int(r["seed"]) in (42, 0)]
+    if model_filter:
+        runs = [r for r in runs if r["config"]["model_name"] == model_filter]
+    return sorted(runs, key=lambda r: run_sort_key(r["config_id"], r["config"]["family"], r["config"]["method"]))
+
+
+def month_circle_panel(run: dict[str, Any], plane_key: str = "input-month__p12") -> dict[str, Any] | None:
+    """Measured month-circle centroids for one run (CoT geometry for CoT methods), or None if absent."""
+    gp = Path(run["_run_dir"]) / "geometry.json"
+    if not gp.is_file():
+        return None
+    geom = json.loads(gp.read_text(encoding="utf-8"))
+    is_cot = run["config"]["method"] in ("base_cot", "token_rlfr")
+    g_sub = geom["cot"] if (is_cot and geom.get("cot")) else geom["direct"]
+    if not g_sub or not g_sub.get("centroids_2d") or plane_key not in g_sub["centroids_2d"]:
+        return None
+    return {
+        "label": run["config_id"],
+        "centroids_2d": g_sub["centroids_2d"],
+        "r2_ood": g_sub["planes"].get(plane_key, {}).get("25-96", {}).get("ring_r2"),
+        "acc_ood": run["bands"]["25-96"]["accuracy"],
+        "radius_scale": run["config"].get("radius_scale", 1.45),
+        "color": _color_for(run["config_id"], run["config"]["method"]),
+        "is_cot": is_cot,
+    }
 
 
 def regenerate_figures_and_site(
@@ -167,18 +213,9 @@ def regenerate_figures_and_site(
     if bar_rows:
         viz.plot_method_bars(bar_rows, fig_dir / "method_comparison_ood.png")
 
-    # 2. Per-sum curves & 2D circles for seed-42 headline runs
-    all_runs = load_all_results(results_root)
-    if model_filter:
-        all_runs = [r for r in all_runs if r["config"]["model_name"] == model_filter]
-    by_cid_s42 = {r["config_id"]: r for r in all_runs if int(r["seed"]) in (42, 0)}
-    priority_order = [
-        "base_direct", "rl_latent_grpo_g12", "rl_es_geom_g12", "rl_es_procrustes_r2",
-        "rlfr_token_cispo_g12", "oracle_diff_geom_g12", "baseline_task_ce_r1", "ctl_b1_shuffled",
-    ]
-    selected = [by_cid_s42[c] for c in priority_order if c in by_cid_s42]
-    if not selected:
-        selected = list(by_cid_s42.values())[:6]
+    # 2. Per-sum curves & 2D circles for EVERY seed-42/base run of this model (no hand-picked subset,
+    #    so the best and the worst runs are both shown), in the shared family order.
+    selected = representative_runs(results_root, model_filter)
 
     if selected:
         series = [
@@ -192,25 +229,7 @@ def regenerate_figures_and_site(
         ]
         viz.plot_accuracy_by_sum(series, fig_dir / "accuracy_by_sum.png")
 
-        panels = []
-        for r in selected[:6]:
-            gp = Path(r["_run_dir"]) / "geometry.json"
-            if not gp.is_file():
-                continue
-            geom = json.loads(gp.read_text(encoding="utf-8"))
-            is_cot = r["config"]["method"] in ("base_cot", "token_rlfr")
-            g_sub = geom["cot"] if (is_cot and geom.get("cot")) else geom["direct"]
-            if not g_sub or not g_sub.get("centroids_2d"):
-                continue
-            r2_ood = g_sub["planes"].get("input-month__p12", {}).get("25-96", {}).get("ring_r2")
-            panels.append({
-                "label": r["config_id"],
-                "centroids_2d": g_sub["centroids_2d"],
-                "r2_ood": r2_ood,
-                "acc_ood": r["bands"]["25-96"]["accuracy"],
-                "radius_scale": r["config"].get("radius_scale", 1.45),
-                "color": _color_for(r["config_id"], r["config"]["method"]),
-            })
+        panels = [p for r in selected if (p := month_circle_panel(r)) is not None]
         if panels:
             viz.plot_month_circles(panels, fig_dir / "month_circles_p12.png", plane_key="input-month__p12")
 

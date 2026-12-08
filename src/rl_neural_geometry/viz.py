@@ -42,12 +42,15 @@ def _style_ax(ax: plt.Axes) -> None:
 
 
 def plot_screening_layers(screening_json: Path, out_png: Path) -> None:
-    """Plot layer-wise period-12 month circle R^2 across screened Qwen models."""
+    """Plot layer-wise period-12 month circle R^2 across all screened models (grid, 4 per row)."""
     data = json.loads(Path(screening_json).read_text(encoding="utf-8"))
     models = list(data["models"].values())
-    fig, axes = plt.subplots(1, len(models), figsize=(5.4 * len(models), 4.2), sharey=True)
-    if len(models) == 1:
-        axes = [axes]
+    cols = min(4, len(models))
+    rows = math.ceil(len(models) / cols)
+    fig, axes_grid = plt.subplots(rows, cols, figsize=(5.0 * cols, 4.3 * rows), sharey=True, squeeze=False)
+    axes = axes_grid.ravel()
+    for ax in axes[len(models):]:
+        ax.set_visible(False)
 
     for ax, m in zip(axes, models):
         prof = m["layer_circle_profile"]
@@ -74,13 +77,82 @@ def plot_screening_layers(screening_json: Path, out_png: Path) -> None:
         ax.set_ylim(-0.05, 1.05)
         _style_ax(ax)
 
-    axes[0].set_ylabel("Period-12 Circular Alignment (R²)")
-    axes[0].legend(loc="lower right", fontsize=8, frameon=True)
-    fig.suptitle("Zero-Training Screening: Period-12 Month Circle Geometry Across Layers", fontsize=12, fontweight="bold")
+    for ax in axes_grid[:, 0]:
+        ax.set_ylabel("Period-12 Circular Alignment (R²)")
+    # Legend goes into the first unused grid cell (or below the grid) so it never covers a curve.
+    handles, labels = axes[0].get_legend_handles_labels()
+    if len(axes) > len(models):
+        spare = axes[len(models)]
+        spare.set_visible(True)
+        spare.axis("off")
+        spare.legend(handles, labels, loc="center", fontsize=11, frameon=False)
+    else:
+        fig.legend(handles, labels, loc="lower center", ncol=len(labels), fontsize=10, frameon=False, bbox_to_anchor=(0.5, -0.03))
+    fig.suptitle(
+        f"Zero-Training Screening of {len(models)} Models: Period-12 Month Circle Geometry Across Layers\n"
+        f"(CoT accuracy on a {models[0].get('cot_subset_n', '?')}-prompt subset; Direct on all prompts)",
+        fontsize=12, fontweight="bold",
+    )
     fig.tight_layout()
     out_png.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(out_png, dpi=180, bbox_inches="tight")
     plt.close(fig)
+
+
+def _draw_month_circle(ax: plt.Axes, panel: dict[str, Any], plane_key: str = "input-month__p12") -> bool:
+    """Draw one run's measured class centroids vs. the dashed idealized loop on `ax`.
+
+    Local: the ideal loop is base_center + radius_scale * r0 * (cos, sin) @ Q0 (the frozen plane frame of
+    Todd et al. 2026, arXiv:2611.26832, Eqs. 2-5); red segments are per-class residuals to the ideal point.
+    Global: shared by the static grid figure and the GIF flipbook so both render identical geometry.
+    Returns False when the run has no centroids on this plane.
+    """
+    c2d = panel["centroids_2d"].get(plane_key)
+    if c2d is None:
+        ax.set_visible(False)
+        return False
+    pts = np.asarray(c2d["centroids"], dtype=np.float64)
+    vals = np.asarray(c2d["values"], dtype=np.int64)
+    center = np.asarray(c2d["base_center"], dtype=np.float64)
+    orient = np.asarray(c2d["base_orientation"], dtype=np.float64)
+    r0 = float(c2d["base_radius"])
+    alpha_r = float(panel.get("radius_scale", 1.45))
+    period = int(plane_key.split("__p")[1])
+    cmap = plt.cm.hsv(np.linspace(0, 0.92, 12))
+
+    # Idealized target loop
+    theta_dense = np.linspace(0, 2 * np.pi, 200)
+    ideal_curve = center[None, :] + (alpha_r * r0 * np.stack([np.cos(theta_dense), np.sin(theta_dense)], axis=1)) @ orient
+    ax.plot(ideal_curve[:, 0], ideal_curve[:, 1], ls="--", lw=1.6, color="#8b949e", label="Ideal Target Loop", zorder=1)
+
+    angles_v = 2.0 * np.pi * vals / float(period)
+    ideal_v = center[None, :] + (alpha_r * r0 * np.stack([np.cos(angles_v), np.sin(angles_v)], axis=1)) @ orient
+    ax.scatter(ideal_v[:, 0], ideal_v[:, 1], s=28, facecolors="none", edgecolors="#6e7681", lw=1.2, zorder=2)
+
+    # Residual error segments from measured to idealized
+    for i in range(len(pts)):
+        ax.plot([pts[i, 0], ideal_v[i, 0]], [pts[i, 1], ideal_v[i, 1]], color="#d73a49", alpha=0.35, lw=1.0, zorder=2)
+
+    # Measured cyclic polygon
+    loop = np.vstack([pts, pts[0:1]])
+    ax.plot(loop[:, 0], loop[:, 1], lw=2.0, color=panel.get("color", "#0072B2"), alpha=0.85, zorder=3)
+    for i in range(len(pts)):
+        col = cmap[int(vals[i]) % 12]
+        ax.scatter(pts[i, 0], pts[i, 1], s=70, color=col, edgecolors="#111", lw=0.8, zorder=4)
+        lbl = MONTH_SHORT[int(vals[i])] if period == 12 else str(int(vals[i]))
+        ax.annotate(lbl, (pts[i, 0], pts[i, 1]), xytext=(4, 4), textcoords="offset points", fontsize=8, fontweight="bold")
+
+    r2_ood = panel.get("r2_ood")
+    acc_ood = panel.get("acc_ood")
+    sub = f"OOD R²={r2_ood:.3f}" if r2_ood is not None else ""
+    if acc_ood is not None:
+        sub += f" | OOD Acc={100*acc_ood:.1f}%"
+    ax.set_title(f"{panel['label']}\n{sub}", fontsize=10, fontweight="bold")
+    ax.set_aspect("equal", adjustable="datalim")
+    ax.set_xlabel("cos probe coord")
+    ax.set_ylabel("sin probe coord")
+    _style_ax(ax)
+    return True
 
 
 def plot_month_circles(
@@ -89,60 +161,14 @@ def plot_month_circles(
     plane_key: str = "input-month__p12",
     title: str = "Measured vs. Idealized 12-Month Circular Loop",
 ) -> None:
-    """Plot side-by-side 2D measured centroids vs. dashed idealized circular loop."""
+    """Plot side-by-side 2D measured centroids vs. dashed idealized circular loop (one panel per run)."""
     n = len(panels)
     cols = min(3, n)
     rows = math.ceil(n / cols)
     fig, axes = plt.subplots(rows, cols, figsize=(4.5 * cols, 4.3 * rows))
     axes_flat = np.atleast_1d(axes).ravel()
-    cmap = plt.cm.hsv(np.linspace(0, 0.92, 12))
-
     for ax, panel in zip(axes_flat, panels):
-        c2d = panel["centroids_2d"].get(plane_key)
-        if c2d is None:
-            ax.set_visible(False)
-            continue
-        pts = np.asarray(c2d["centroids"], dtype=np.float64)
-        vals = np.asarray(c2d["values"], dtype=np.int64)
-        center = np.asarray(c2d["base_center"], dtype=np.float64)
-        orient = np.asarray(c2d["base_orientation"], dtype=np.float64)
-        r0 = float(c2d["base_radius"])
-        alpha_r = float(panel.get("radius_scale", 1.45))
-        period = int(plane_key.split("__p")[1])
-
-        # Idealized target loop
-        theta_dense = np.linspace(0, 2 * np.pi, 200)
-        ideal_curve = center[None, :] + (alpha_r * r0 * np.stack([np.cos(theta_dense), np.sin(theta_dense)], axis=1)) @ orient
-        ax.plot(ideal_curve[:, 0], ideal_curve[:, 1], ls="--", lw=1.6, color="#8b949e", label="Ideal Target Loop", zorder=1)
-
-        angles_v = 2.0 * np.pi * vals / float(period)
-        ideal_v = center[None, :] + (alpha_r * r0 * np.stack([np.cos(angles_v), np.sin(angles_v)], axis=1)) @ orient
-        ax.scatter(ideal_v[:, 0], ideal_v[:, 1], s=28, facecolors="none", edgecolors="#6e7681", lw=1.2, zorder=2)
-
-        # Residual error arrows from measured to idealized
-        for i in range(len(pts)):
-            ax.plot([pts[i, 0], ideal_v[i, 0]], [pts[i, 1], ideal_v[i, 1]], color="#d73a49", alpha=0.35, lw=1.0, zorder=2)
-
-        # Measured cyclic polygon
-        loop = np.vstack([pts, pts[0:1]])
-        ax.plot(loop[:, 0], loop[:, 1], lw=2.0, color=panel.get("color", "#0072B2"), alpha=0.85, zorder=3)
-        for i in range(len(pts)):
-            col = cmap[int(vals[i]) % 12]
-            ax.scatter(pts[i, 0], pts[i, 1], s=70, color=col, edgecolors="#111", lw=0.8, zorder=4)
-            lbl = MONTH_SHORT[int(vals[i])] if period == 12 else str(int(vals[i]))
-            ax.annotate(lbl, (pts[i, 0], pts[i, 1]), xytext=(4, 4), textcoords="offset points", fontsize=8, fontweight="bold")
-
-        r2_ood = panel.get("r2_ood")
-        acc_ood = panel.get("acc_ood")
-        sub = f"OOD R²={r2_ood:.3f}" if r2_ood is not None else ""
-        if acc_ood is not None:
-            sub += f" | OOD Acc={100*acc_ood:.1f}%"
-        ax.set_title(f"{panel['label']}\n{sub}", fontsize=10, fontweight="bold")
-        ax.set_aspect("equal", adjustable="datalim")
-        ax.set_xlabel("cos probe coord")
-        ax.set_ylabel("sin probe coord")
-        _style_ax(ax)
-
+        _draw_month_circle(ax, panel, plane_key)
     for ax in axes_flat[n:]:
         ax.set_visible(False)
 
@@ -197,8 +223,8 @@ def plot_method_bars(rows: list[dict[str, Any]], out_png: Path, title: str = "He
 
     bars = ax.barh(y_pos, means, xerr=[err_lo, err_hi], color=colors, alpha=0.9, capsize=4, edgecolor="#222", lw=0.7)
     ax.axvline(100.0 / 12.0, color="#d73a49", ls="--", lw=1.0, label="Chance (8.3%)")
-    if rows:
-        ax.axvline(means[0], color="#6e7681", ls=":", lw=1.2, label=f"Base ({means[0]:.1f}%)")
+    if rows:  # rows arrive in FAMILY_ORDER, so row 0 is an untrained base; name it explicitly
+        ax.axvline(means[0], color="#6e7681", ls=":", lw=1.2, label=f"{labels[0].split(' ')[0]} ({means[0]:.1f}%)")
 
     for i, (m, r) in enumerate(zip(means, rows)):
         tag = " [output-free]" if not r.get("uses_output_labels", False) else " [output-sup]"
@@ -210,7 +236,8 @@ def plot_method_bars(rows: list[dict[str, Any]], out_png: Path, title: str = "He
     ax.set_xlim(0, min(115, max(means) + 22))
     ax.set_xlabel("Held-Out OOD Accuracy on Sums 25–96 (%) — Error bars: 95% Bootstrap CI")
     ax.set_title(title, fontsize=12, fontweight="bold")
-    ax.legend(loc="lower right", fontsize=8.5)
+    # Legend sits below the x-axis label so it never hides a bar or its value label.
+    ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.14), ncol=2, fontsize=8.5, frameon=False)
     _style_ax(ax)
     fig.tight_layout()
     out_png.parent.mkdir(parents=True, exist_ok=True)

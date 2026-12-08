@@ -227,6 +227,24 @@ def bootstrap_accuracy_ci(
     return {"mean": float(hits.mean()), "ci_low": lo, "ci_high": hi, "n": int(n)}
 
 
+def paired_bootstrap_delta_ci(
+    hits_a: np.ndarray, hits_b: np.ndarray, n_resamples: int = 10000, alpha: float = 0.05, seed: int = 42
+) -> dict[str, float]:
+    """Percentile bootstrap 95% CI of the paired accuracy difference acc(A) - acc(B).
+
+    Local: resamples prompt indices jointly for A and B (paired design), so the CI reflects
+    the per-prompt correlation between the two runs, unlike two independent accuracy CIs.
+    Global: gives the README / figures an error bar on the *difference* versus the matched base.
+    Source: Efron & Tibshirani (1993), An Introduction to the Bootstrap, ch. 13 (percentile interval).
+    """
+    d = np.asarray(hits_a, dtype=np.float64) - np.asarray(hits_b, dtype=np.float64)  # per-prompt difference in {-1, 0, 1}
+    n = len(d)
+    rng = np.random.default_rng(seed)  # same seed convention as bootstrap_accuracy_ci
+    means = d[rng.integers(0, n, size=(n_resamples, n))].mean(axis=1)  # one paired-resample mean difference per row
+    lo, hi = np.quantile(means, [alpha / 2.0, 1.0 - alpha / 2.0])
+    return {"delta": float(d.mean()), "ci_low": float(lo), "ci_high": float(hi), "n": int(n)}
+
+
 def paired_mcnemar_test(hits_a: np.ndarray, hits_b: np.ndarray) -> dict[str, Any]:
     """Exact two-sided paired McNemar test comparing binary correctness arrays A vs B."""
     a = np.asarray(hits_a, dtype=bool)
