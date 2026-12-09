@@ -698,7 +698,7 @@ flowchart LR
 | [matplotlib](https://matplotlib.org/stable/) | `3.11.2` | every static figure and the GIF flipbooks (`PillowWriter`) |
 | [pillow](https://pillow.readthedocs.io/) | `13.0.0` | GIF encoding for the flipbooks |
 | [fastapi](https://fastapi.tiangolo.com/) | `0.165.0` | live training dashboard server |
-| [uvicorn](https://www.uvicorn.org/) | `0.54.0` | ASGI server that runs the dashboard |
+| [uvicorn](https://uvicorn.dev/) | `0.54.0` | ASGI server that runs the dashboard |
 | [huggingface-hub](https://huggingface.co/docs/huggingface_hub) | `2.5.0` | uploads adapters and results to the Hub (`sync_hf`) |
 | [pytest](https://docs.pytest.org/) | `9.2.0` | unit and synthetic-model tests |
 
@@ -797,7 +797,7 @@ The commands above use today's defaults in `scripts/run_suite.py`. These finishe
 
 ## Reproducibility
 
-- **Seeds:** trained runs use seed `42`; the untrained bases use seed `0`. The deterministic-algorithms flag and `CUBLAS_WORKSPACE_CONFIG` are set in `config.py`.
+- **Seeds:** trained runs use seed `42`; the untrained bases use seed `0` (`config.set_seed` seeds Python, NumPy and torch). Deterministic CUDA kernels were **not** enabled: `set_seed` supports it (`deterministic=True`), but no trainer passes it, and every `result.json` records `runtime.deterministic` as false. A rerun with the same seed can therefore differ slightly.
 - **Recorded with every run:** the exact config (with a hash), the GPU, CUDA, the torch and transformers versions, the number of layers and whether 4-bit was used. All of it is stored in each `result.json`.
 - **Raw outputs:** predictions, adapters and telemetry are in `results/` and on the [HF dataset](https://huggingface.co/datasets/BurnyCoder/rl-neural-geometry-months-results).
 
@@ -884,6 +884,7 @@ Runtime: NVIDIA GeForce RTX 5070 Laptop GPU, torch `2.11.0+cu128`, transformers 
 Further caveats:
 - **Llama base without its chat template.** Llama-3.1-8B is a base model, prompted without a chat template. Its untrained chain-of-thought format rate on the training prompts is low (`base_cot_train_format_rate` in `results/planes/`), and no chain-of-thought run has been done for it yet.
 - **Track A gain not yet attributed to geometry.** The Track A gain on Qwen3-4B could come from the format gate, the KL term or the sampling itself rather than the geometry. `ctl_a_shuffled`, `ctl_a_random_reward` and `ctl_a_format_only` are the controls that separate these explanations, and none has run yet.
+- **Month-stuffing in chain-of-thought.** A geometry reward read on generated text could be gamed by naming many months. The stuffing rate is reported (the H2b rows and the CoT diagnostics table), but the preregistration sets no threshold for it, and the controls that would separate gaming from a real gain have not run.
 - **Interrupted run.** An interrupted run is listed in the status line and is excluded from every table.
 
 ---

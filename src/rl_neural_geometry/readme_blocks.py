@@ -628,7 +628,7 @@ TECH = [
     ("matplotlib", "every static figure and the GIF flipbooks (`PillowWriter`)", "https://matplotlib.org/stable/"),
     ("pillow", "GIF encoding for the flipbooks", "https://pillow.readthedocs.io/"),
     ("fastapi", "live training dashboard server", "https://fastapi.tiangolo.com/"),
-    ("uvicorn", "ASGI server that runs the dashboard", "https://www.uvicorn.org/"),
+    ("uvicorn", "ASGI server that runs the dashboard", "https://uvicorn.dev/"),
     ("huggingface-hub", "uploads adapters and results to the Hub (`sync_hf`)", "https://huggingface.co/docs/huggingface_hub"),
     ("pytest", "unit and synthetic-model tests", "https://docs.pytest.org/"),
 ]

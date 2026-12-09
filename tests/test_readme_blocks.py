@@ -142,6 +142,15 @@ def test_task_ce_baseline_is_not_coloured_as_untrained_base():
     assert reporting._color_for("baseline_task_ce_r1", "task_ce") == viz.PALETTE["task_ce"]
 
 
+def test_runs_of_one_method_get_distinct_line_styles_per_geometry_target():
+    """Same-method runs share a colour, so the geometry target must set the line style (and marker)."""
+    from rl_neural_geometry import reporting
+
+    styles = {cid: reporting._line_style(cid) for cid in ("rl_latent_grpo_g1", "rl_latent_grpo_g12", "rl_latent_grpo_g2", "base_direct", "base_cot")}
+    assert len(set(styles.values())) == 5  # all five distinguishable
+    assert styles["base_direct"][0] == "--"  # untrained references stay dashed
+
+
 def test_readme_has_no_hand_typed_numbers_outside_generated_blocks():
     assert README.is_file()
     assert rb.find_hand_typed_numbers(README.read_text(encoding="utf-8")) == []

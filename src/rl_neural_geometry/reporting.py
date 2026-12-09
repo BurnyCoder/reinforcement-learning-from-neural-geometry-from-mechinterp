@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import re
 from collections import defaultdict
 from pathlib import Path
 from typing import Any
@@ -132,6 +133,21 @@ def build_scoreboard(results_root: Path = RESULTS_DIR, model_filter: str | None 
     return {"model_filter": model_filter, "rows": summary_rows}
 
 
+# Colour encodes the method family; line style + marker encode the geometry target, so runs of one method
+# (same colour) stay distinguishable. Untrained references ("base_*") and controls are dashed.
+TARGET_STYLE = {"g1": ("-", "o"), "g12": ("-.", "s"), "g2": (":", "^")}
+
+
+def _line_style(cid: str) -> tuple[str, str]:
+    """(matplotlib linestyle, marker) for a config id; the regex backtracks so `_g12` is not read as `_g1`."""
+    if cid == "base_cot":  # both bases are grey, so the CoT base gets its own dash pattern (dash-dot-dot)
+        return ((0, (3, 1, 1, 1, 1, 1)), "+")
+    if cid.startswith(("base_", "ctl")):
+        return ("--", "x")
+    m = re.search(r"_(g1|g12|g2)(?:_|$)", cid)
+    return TARGET_STYLE[m.group(1)] if m else ("-", "D")
+
+
 def _color_for(cid: str, method: str) -> str:
     if cid.startswith("base_"):  # untrained references only; "baseline_*" (task CE) is a trained run
         return viz.PALETTE["base"]
@@ -223,7 +239,7 @@ def regenerate_figures_and_site(
                 "label": f"{r['config_id']} ({100*r['bands']['25-96']['accuracy']:.1f}%)",
                 "per_sum": r["per_sum"],
                 "color": _color_for(r["config_id"], r["config"]["method"]),
-                "ls": "--" if r["config_id"].startswith(("base_", "ctl")) else "-",
+                "ls": _line_style(r["config_id"])[0],
             }
             for r in selected
         ]
@@ -234,7 +250,8 @@ def regenerate_figures_and_site(
             viz.plot_month_circles(panels, fig_dir / "month_circles_p12.png", plane_key="input-month__p12")
 
         curve_runs = [
-            {"label": r["config_id"], "history": r["history"], "color": _color_for(r["config_id"], r["config"]["method"])}
+            {"label": r["config_id"], "history": r["history"], "color": _color_for(r["config_id"], r["config"]["method"]),
+             "ls": _line_style(r["config_id"])[0], "marker": _line_style(r["config_id"])[1]}
             for r in selected
             if r.get("history")
         ]

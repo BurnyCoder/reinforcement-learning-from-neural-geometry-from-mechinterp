@@ -4,7 +4,7 @@ This document describes *how* the pipeline works. Every number about results (ac
 
 ## 1. Pipeline stages
 
-Data passes through five stages, each kept separate from the others. The exact per-model commands are generated in the README section "Reproduce the finished runs".
+Data passes through five stages, each kept separate from the others. Models evaluated so far: Qwen3.5-2B (bf16, chat prompts), Qwen3-4B (4-bit NF4, chat prompts) and Llama-3.1-8B (4-bit NF4, raw prompts, no chat template). The edit and read layers of every run are in the generated table "Hyperparameters and runtime of every finished run" (README section "Reproducibility"), and the exact per-model commands in "Reproduce the finished runs", both in the README.
 
 1. **Screening (`python -m rl_neural_geometry.pipeline screen`).**
    - Loads each candidate text backbone. For multimodal Qwen3.5 checkpoints, only the text config is instantiated, so the unused vision tower is never allocated (`model.load_text_backbone`).
