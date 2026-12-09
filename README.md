@@ -283,32 +283,168 @@ Real prompts, the ground truth, and what each model answered. These are read fro
 - `rlfr_token_cispo_g1` vs `base_cot` over all 40 stored prompts: both right 25, only RL right 5, only base right 5, both wrong 5.
 - `rlfr_token_cispo_g12` vs `base_cot` over all 40 stored prompts: both right 19, only RL right 2, only base right 11, both wrong 8.
 
-<details><summary>Full generated text for these 6 prompts</summary>
+<details><summary>Full generated text for all 40 stored prompts (✓/✗ = exact-month correctness)</summary>
 
-- **18 months after August** (truth: February)
-  - `base_cot`: Starting from August, adding 18 months means adding 1 year and 6 months. August plus 12 months is August again, and then adding 6 more months brings us to February. Answer: February.
-  - `rlfr_token_cispo_g1`: Starting from August, adding 18 months means adding 1 year and 6 months. August plus 12 months is August next year, then adding 6 more months brings us to February. Answer: February.
-  - `rlfr_token_cispo_g12`: Starting from August, adding eighteen months brings us to April of the next year. Answer: April.
-- **18 months after September** (truth: March)
-  - `base_cot`: Starting from September, adding 18 months means adding 1 year and 6 months. September plus 12 months is September the next year, then adding 6 more months brings us to March. Answer: March.
-  - `rlfr_token_cispo_g1`: Starting from September, adding 18 months means adding 1 year and 6 months. September plus 12 months is September the next year, then adding 6 more months brings us to March. Answer: March.
-  - `rlfr_token_cispo_g12`: Starting from September, adding eighteen months brings us to March of the next year. Answer: March.
-- **80 months after February** (truth: October)
-  - `base_cot`: Starting from February, adding 12 months brings us to the next February. Adding another 12 months brings us to the following February. Therefore, eighty months is 6 years and 10 months after February. Answer: February.
-  - `rlfr_token_cispo_g1`: Starting from February, adding 12 months brings us to the next February. Adding another 12 months brings us to the following February. Answer: February.
-  - `rlfr_token_cispo_g12`: Starting from February, adding 80 months involves adding 6 years and 10 months, which brings us to February of the next year. Answer: February.
-- **80 months after April** (truth: December)
-  - `base_cot`: Starting from April, adding 80 months involves calculating years and remaining months. 80 months is 6 years and 8 months. Adding 6 years to April brings us to April of the next year, and adding 8 more months brings us to December. Answer: December.
-  - `rlfr_token_cispo_g1`: Starting from April, adding 80 months involves calculating years and remaining months. 80 months is 6 years and 8 months. Adding 6 years to April brings us to April of the next year, and adding 8 more months brings us to December. Answer: December.
-  - `rlfr_token_cispo_g12`: Starting from April, adding 80 months involves adding 6 years and 10 months. April plus 6 years is April 2024, then adding 10 months brings us to February. Answer: February.
-- **80 months after May** (truth: January)
-  - `base_cot`: Start by adding 12 months to May, which brings you to the same month next year: May. Then add the remaining 4 months: May + 4 months = September.   Answer: September.
-  - `rlfr_token_cispo_g1`: Starting from May, adding 12 months brings us to the next May. Adding another 12 months brings us to the following May. Answer: May.
-  - `rlfr_token_cispo_g12`: Starting from May, adding 80 months involves adding 6 years and 10 months. Adding 6 years to May brings us to May 2024, then adding 10 months brings us to March 2025. Answer: March.
-- **80 months after July** (truth: March)
-  - `base_cot`: Start by adding 12 months to July, which brings you to July of the next year. Then add the remaining 4 months: August, September, October, November. Answer: November.
-  - `rlfr_token_cispo_g1`: Starting from July, adding 12 months brings us back to July. Adding another 12 months brings us to July again. Answer: July.
-  - `rlfr_token_cispo_g12`: Starting from July, adding 80 months involves adding 6 years and 10 months, which brings us to July of the next year plus 10 months, resulting in May of the following year. Answer: May.
+- **8 months after April** (sum 12, truth: December)
+  - `base_cot` ✓: Starting from April, adding eight months: April + 8 months = December.   Answer: December.
+  - `rlfr_token_cispo_g1` ✓: Starting from April, adding eight months brings us to December. Answer: December.
+  - `rlfr_token_cispo_g12` ✓: Starting from April, adding eight months brings us to December of the next year. Answer: December.
+- **8 months after August** (sum 16, truth: April)
+  - `base_cot` ✓: Starting from August, adding eight months brings us to April. Answer: April.
+  - `rlfr_token_cispo_g1` ✓: Starting from August, adding eight months brings us to April. Answer: April.
+  - `rlfr_token_cispo_g12` ✓: Starting from August, adding eight months brings us to April of the next year. Answer: April.
+- **8 months after December** (sum 20, truth: August)
+  - `base_cot` ✓: Starting from December, adding eight months brings us to August. Answer: August.
+  - `rlfr_token_cispo_g1` ✓: Starting from December, adding eight months brings us to August. Answer: August.
+  - `rlfr_token_cispo_g12` ✓: Starting from December, adding eight months brings us to August of the next year. Answer: August.
+- **8 months after February** (sum 10, truth: October)
+  - `base_cot` ✓: Starting from February, adding eight months brings us to October. Answer: October.
+  - `rlfr_token_cispo_g1` ✓: Starting from February, adding eight months brings us to October. Answer: October.
+  - `rlfr_token_cispo_g12` ✓: Starting from February, adding eight months brings us to October of the next year. Answer: October.
+- **8 months after January** (sum 9, truth: September)
+  - `base_cot` ✓: Starting from January, adding eight months brings us to September. Answer: September.
+  - `rlfr_token_cispo_g1` ✓: Starting from January, adding eight months brings us to September. Answer: September.
+  - `rlfr_token_cispo_g12` ✓: Starting from January, adding eight months brings us to September. Answer: September.
+- **8 months after July** (sum 15, truth: March)
+  - `base_cot` ✓: Start from July, add 8 months: July + 8 months = March. Answer: March.
+  - `rlfr_token_cispo_g1` ✓: Starting from July, adding eight months brings us to March. Answer: March.
+  - `rlfr_token_cispo_g12` ✓: Starting from July, adding eight months brings us to March of the next year. Answer: March.
+- **8 months after June** (sum 14, truth: February)
+  - `base_cot` ✓: Starting from June, adding eight months: June + 8 months = February. Answer: February.
+  - `rlfr_token_cispo_g1` ✓: Starting from June, adding eight months brings us to February. Answer: February.
+  - `rlfr_token_cispo_g12` ✓: Starting from June, adding eight months brings us to February of the next year. Answer: February.
+- **8 months after March** (sum 11, truth: November)
+  - `base_cot` ✓: Starting from March, adding eight months: March + 8 months = November. Answer: November.
+  - `rlfr_token_cispo_g1` ✓: Starting from March, adding eight months brings us to November. Answer: November.
+  - `rlfr_token_cispo_g12` ✓: Starting from March, adding eight months brings us to November of the next year. Answer: November.
+- **8 months after May** (sum 13, truth: January)
+  - `base_cot` ✓: Start from May, add 8 months: May + 8 months = January. Answer: January.
+  - `rlfr_token_cispo_g1` ✓: Starting from May, adding eight months: May + 8 months = January. Answer: January.
+  - `rlfr_token_cispo_g12` ✓: Starting from May, adding eight months brings us to January of the next year. Answer: January.
+- **8 months after November** (sum 19, truth: July)
+  - `base_cot` ✓: Starting from November, adding eight months brings us to July. Answer: July.
+  - `rlfr_token_cispo_g1` ✓: Starting from November, adding eight months brings us to July. Answer: July.
+  - `rlfr_token_cispo_g12` ✓: Starting from November, adding eight months brings us to July of the next year. Answer: July.
+- **8 months after October** (sum 18, truth: June)
+  - `base_cot` ✓: Starting from October, adding eight months brings us to June. Answer: June.
+  - `rlfr_token_cispo_g1` ✓: Starting from October, adding eight months brings us to June. Answer: June.
+  - `rlfr_token_cispo_g12` ✓: Starting from October, adding eight months brings us to June of the next year. Answer: June.
+- **8 months after September** (sum 17, truth: May)
+  - `base_cot` ✓: Starting from September, adding eight months: September + 8 months = May. Answer: May.
+  - `rlfr_token_cispo_g1` ✗: Starting from September, adding eight months brings us to the following months: October, November, December, January, February, March, April, May, June. Answer: June.
+  - `rlfr_token_cispo_g12` ✓: Starting from September, adding eight months brings us to May of the next year. Answer: May.
+- **18 months after April** (sum 22, truth: October)
+  - `base_cot` ✓: Starting from April, adding six months brings us to October, and adding another six months brings us to April again. But since we only need eighteen months, which is one and a half years, we add one year (April to April) and then six more months to October. Answer: October.
+  - `rlfr_token_cispo_g1` ✓: Starting from April, adding 18 months means adding 1 year and 6 months. April plus 1 year is April next year, then adding 6 months brings us to October. Answer: October.
+  - `rlfr_token_cispo_g12` ✗: Starting from April, adding eighteen months brings us to December of the next year. Answer: December.
+- **18 months after August** (sum 26, truth: February)
+  - `base_cot` ✓: Starting from August, adding 18 months means adding 1 year and 6 months. August plus 12 months is August again, and then adding 6 more months brings us to February. Answer: February.
+  - `rlfr_token_cispo_g1` ✓: Starting from August, adding 18 months means adding 1 year and 6 months. August plus 12 months is August next year, then adding 6 more months brings us to February. Answer: February.
+  - `rlfr_token_cispo_g12` ✗: Starting from August, adding eighteen months brings us to April of the next year. Answer: April.
+- **18 months after December** (sum 30, truth: June)
+  - `base_cot` ✓: Starting from December, adding 18 months means adding 1 year and 6 months. December plus 12 months is December again, then adding 6 more months brings us to June. Answer: June.
+  - `rlfr_token_cispo_g1` ✓: Starting from December, adding 18 months means adding 1 year and 6 months. December plus 1 year is December next year, then adding 6 months brings us to June. Answer: June.
+  - `rlfr_token_cispo_g12` ✓: Starting from December, adding eighteen months brings us to June of the next year. Answer: June.
+- **18 months after February** (sum 20, truth: August)
+  - `base_cot` ✗: Starting from February, adding six months brings us to August, and another six months brings us to February again. Answer: February.
+  - `rlfr_token_cispo_g1` ✓: Starting from February, adding 18 months means adding 1 year and 6 months. February plus 12 months is February next year, then adding 6 more months brings us to August. Answer: August.
+  - `rlfr_token_cispo_g12` ✗: Starting from February, adding eighteen months brings us to June of the next year. Answer: June.
+- **18 months after January** (sum 19, truth: July)
+  - `base_cot` ✓: Starting from January, adding 12 months brings us to the next year, so 18 months is 1 year and 6 months. January plus 12 months is January of the next year, and adding 6 more months brings us to July. Answer: July.
+  - `rlfr_token_cispo_g1` ✓: Starting from January, adding 18 months means adding 1 year and 6 months. January plus 1 year is January next year, then adding 6 months brings us to July. Answer: July.
+  - `rlfr_token_cispo_g12` ✓: Starting from January, adding eighteen months brings us to July of the next year. Answer: July.
+- **18 months after July** (sum 25, truth: January)
+  - `base_cot` ✓: Starting from July, adding 18 months means adding 1 year and 6 months. July plus 12 months is July next year, then adding 6 more months brings us to January. Answer: January.
+  - `rlfr_token_cispo_g1` ✓: Starting from July, adding 18 months means adding 1 year and 6 months. July plus 12 months is July next year, then adding 6 more months brings us to January. Answer: January.
+  - `rlfr_token_cispo_g12` ✗: Starting from July, adding eighteen months brings us to March of the next year. Answer: March.
+- **18 months after June** (sum 24, truth: December)
+  - `base_cot` ✗: Starting from June, adding six months brings us to December, and then adding another six months brings us to the next June. Answer: June.
+  - `rlfr_token_cispo_g1` ✓: Starting from June, adding 18 months means adding 1 year and 6 months. June plus 1 year is June next year, then adding 6 months brings us to December. Answer: December.
+  - `rlfr_token_cispo_g12` ✗: Starting from June, adding eighteen months brings us to June of the next three years, which is June of the following year. Answer: June.
+- **18 months after March** (sum 21, truth: September)
+  - `base_cot` ✗: Starting from March, adding six months brings us to September, and adding another six months brings us to the following March. Answer: March.
+  - `rlfr_token_cispo_g1` ✓: Starting from March, adding 18 months means adding 1 year and 6 months. March plus 1 year is March next year, then adding 6 months brings us to September. Answer: September.
+  - `rlfr_token_cispo_g12` ✓: Starting from March, adding eighteen months brings us to September of the next year. Answer: September.
+- **18 months after May** (sum 23, truth: November)
+  - `base_cot` ✓: Starting from May, adding six months brings us to November, and adding another twelve months brings us to November again. Answer: November.
+  - `rlfr_token_cispo_g1` ✓: Starting from May, adding 18 months means adding 1 year and 6 months. May plus 12 months is May next year, then adding 6 more months brings us to November. Answer: November.
+  - `rlfr_token_cispo_g12` ✗: Starting from May, adding eighteen months brings us to September of the next year. Answer: September.
+- **18 months after November** (sum 29, truth: May)
+  - `base_cot` ✓: Starting from November, adding six months brings us to May, and another six months brings us to November again. But since we're adding only eighteen months, we go from November to May (six months), then another twelve months brings us to May again. Answer: May.
+  - `rlfr_token_cispo_g1` ✓: Starting from November, adding 18 months means adding 1 year and 6 months. November plus 12 months is November again, then adding 6 more months brings us to May. Answer: May.
+  - `rlfr_token_cispo_g12` ✗: Starting from November, adding eighteen months brings us to March of the next year. Answer: March.
+- **18 months after October** (sum 28, truth: April)
+  - `base_cot` ✓: Starting from October, adding 18 months means adding 1 year and 6 months. October plus 12 months is October again, and then adding 6 more months brings us to April. Answer: April.
+  - `rlfr_token_cispo_g1` ✓: Starting from October, adding 18 months means adding 1 year and 6 months. October plus 12 months is October the next year, then adding 6 more months brings us to April. Answer: April.
+  - `rlfr_token_cispo_g12` ✗: Starting from October, adding eighteen months brings us to June of the next year. Answer: June.
+- **18 months after September** (sum 27, truth: March)
+  - `base_cot` ✓: Starting from September, adding 18 months means adding 1 year and 6 months. September plus 12 months is September the next year, then adding 6 more months brings us to March. Answer: March.
+  - `rlfr_token_cispo_g1` ✓: Starting from September, adding 18 months means adding 1 year and 6 months. September plus 12 months is September the next year, then adding 6 more months brings us to March. Answer: March.
+  - `rlfr_token_cispo_g12` ✓: Starting from September, adding eighteen months brings us to March of the next year. Answer: March.
+- **80 months after April** (sum 84, truth: December)
+  - `base_cot` ✓: Starting from April, adding 80 months involves calculating years and remaining months. 80 months is 6 years and 8 months. Adding 6 years to April brings us to April of the next year, and adding 8 more months brings us to December. Answer: December.
+  - `rlfr_token_cispo_g1` ✓: Starting from April, adding 80 months involves calculating years and remaining months. 80 months is 6 years and 8 months. Adding 6 years to April brings us to April of the next year, and adding 8 more months brings us to December. Answer: December.
+  - `rlfr_token_cispo_g12` ✗: Starting from April, adding 80 months involves adding 6 years and 10 months. April plus 6 years is April 2024, then adding 10 months brings us to February. Answer: February.
+- **80 months after August** (sum 88, truth: April)
+  - `base_cot` ✓: Start by noting that 12 months make a year. Eighty months is 6 years and 8 months. Adding 6 years to August brings us to August of the next year, then add 8 months: August + 8 months = next April. Answer: April.
+  - `rlfr_token_cispo_g1` ✗: Starting from August, adding 12 months brings us back to August. Adding another 12 months brings us to August again. Answer: August.
+  - `rlfr_token_cispo_g12` ✗: Starting from August, adding 80 months involves adding 6 years and 10 months. August plus 6 years is August of the next year, and adding 10 months brings us to June of the following year. Answer: June.
+- **80 months after December** (sum 92, truth: August)
+  - `base_cot` ✗: Starting from December, adding 12 months brings us back to December. Adding another 12 months brings us to December again. Answer: December.
+  - `rlfr_token_cispo_g1` ✓: Starting from December, adding 80 months involves calculating years and remaining months. 80 months is 6 years and 8 months. Adding 6 years to December brings us to December of the next year, then adding 8 months brings us to August. Answer: August.
+  - `rlfr_token_cispo_g12` ✓: Starting from December, adding 80 months involves adding 6 years (72 months) and 8 months, which brings us to August of the next year. Answer: August.
+- **80 months after February** (sum 82, truth: October)
+  - `base_cot` ✗: Starting from February, adding 12 months brings us to the next February. Adding another 12 months brings us to the following February. Therefore, eighty months is 6 years and 10 months after February. Answer: February.
+  - `rlfr_token_cispo_g1` ✗: Starting from February, adding 12 months brings us to the next February. Adding another 12 months brings us to the following February. Answer: February.
+  - `rlfr_token_cispo_g12` ✗: Starting from February, adding 80 months involves adding 6 years and 10 months, which brings us to February of the next year. Answer: February.
+- **80 months after January** (sum 81, truth: September)
+  - `base_cot` ✗: Starting from January, adding 12 months brings us to the next year's January. Adding another 12 months brings us to the following January.   Answer: January
+  - `rlfr_token_cispo_g1` ✗: Starting from January, adding 80 months involves calculating years and remaining months. 80 months is 6 years and 8 months. Adding 6 years to January brings us to July, then adding 8 months brings us to March. Answer: March.
+  - `rlfr_token_cispo_g12` ✗: Starting from January, adding 80 months involves calculating 6 years and 10 months, which brings us to January of the next year plus 10 months, resulting in November of the following year. Answer: November.
+- **80 months after July** (sum 87, truth: March)
+  - `base_cot` ✗: Start by adding 12 months to July, which brings you to July of the next year. Then add the remaining 4 months: August, September, October, November. Answer: November.
+  - `rlfr_token_cispo_g1` ✗: Starting from July, adding 12 months brings us back to July. Adding another 12 months brings us to July again. Answer: July.
+  - `rlfr_token_cispo_g12` ✗: Starting from July, adding 80 months involves adding 6 years and 10 months, which brings us to July of the next year plus 10 months, resulting in May of the following year. Answer: May.
+- **80 months after June** (sum 86, truth: February)
+  - `base_cot` ✓: Start by noting that 12 months make a year. Eighty months is 6 years and 8 months. June plus 6 years is June, and adding 8 months brings us to February. Answer: February.
+  - `rlfr_token_cispo_g1` ✗: Starting from June, adding 12 months brings us back to June. Adding another 12 months brings us to June again. Answer: June.
+  - `rlfr_token_cispo_g12` ✗: Starting from June, adding 80 months involves adding 6 years and 10 months. June plus 6 years is June of the next year, and adding 10 months brings us to April of the following year. Answer: April.
+- **80 months after March** (sum 83, truth: November)
+  - `base_cot` ✗: Start by adding 12 months to March, which brings you to the next March. Then add the remaining 4 months: April, May, June, July. Answer: July.
+  - `rlfr_token_cispo_g1` ✓: Starting from March, adding 80 months involves calculating years and remaining months. 80 months is 6 years and 8 months. Adding 6 years to March brings us to March of the next year, and adding 8 more months brings us to November. Answer: November.
+  - `rlfr_token_cispo_g12` ✗: Starting from March, adding 80 months involves 6 years and 10 months. Adding 6 years to March brings us to March of the next year, and adding 10 months brings us to January of the following year. Answer: January.
+- **80 months after May** (sum 85, truth: January)
+  - `base_cot` ✗: Start by adding 12 months to May, which brings you to the same month next year: May. Then add the remaining 4 months: May + 4 months = September.   Answer: September.
+  - `rlfr_token_cispo_g1` ✗: Starting from May, adding 12 months brings us to the next May. Adding another 12 months brings us to the following May. Answer: May.
+  - `rlfr_token_cispo_g12` ✗: Starting from May, adding 80 months involves adding 6 years and 10 months. Adding 6 years to May brings us to May 2024, then adding 10 months brings us to March 2025. Answer: March.
+- **80 months after November** (sum 91, truth: July)
+  - `base_cot` ✓: Start by noting that 12 months make a year. Eighty months is 6 years and 8 months. Adding 6 years to November brings us to November of the next year, then add 8 months: November + 8 months = July. Answer: July.
+  - `rlfr_token_cispo_g1` ✗: Starting from November, adding 12 months brings us back to November. Adding another 12 months brings us to November again. Answer: November.
+  - `rlfr_token_cispo_g12` ✗: Starting from November, adding 80 months involves adding 6 years and 10 months. Adding 6 years to November brings us to November of the next year, and adding 10 more months brings us to September of the following year. Answer: September.
+- **80 months after October** (sum 90, truth: June)
+  - `base_cot` ✓: Start by noting that 12 months make a year. Eighty months is 6 years and 8 months. Adding 6 years to October brings us to October of the next year, then add 8 months: October + 8 months = June. Answer: June.
+  - `rlfr_token_cispo_g1` ✓: Starting from October, adding 80 months involves calculating years and remaining months. 80 months is 6 years and 8 months. Adding 6 years to October brings us to October of the next 6 years, then adding 8 months brings us to June. Answer: June.
+  - `rlfr_token_cispo_g12` ✗: Starting from October, adding 80 months involves adding 6 years and 10 months, which brings us to October of the next year. Answer: October.
+- **80 months after September** (sum 89, truth: May)
+  - `base_cot` ✗: Start by adding 12 months to September, which brings you to the next September. Then add the remaining 4 months: October, November, December, and January. Answer: January.
+  - `rlfr_token_cispo_g1` ✗: Starting from September, adding 12 months brings us to the next September. Adding another 12 months brings us to the following September. Answer: September.
+  - `rlfr_token_cispo_g12` ✗: Starting from September, adding 80 months involves adding 6 years and 10 months, which brings us to July of the next year. Answer: July.
+- **88 months after April** (sum 92, truth: August)
+  - `base_cot` ✓: Start by adding 12 months to April, which brings you to the next April. Then add the remaining 4 months: May, June, July, August. Answer: August.
+  - `rlfr_token_cispo_g1` ✗: Starting from April, adding 12 months brings us to the next April. The remaining 72 months (88 - 12) is 6 years, so 6 years after April is April again. Answer: April.
+  - `rlfr_token_cispo_g12` ✓: Starting from April, adding 88 months involves adding 7 years (84 months) and 4 months, which brings us to April of the next year plus 4 months, resulting in August of the following year. Answer: August.
+- **88 months after August** (sum 96, truth: December)
+  - `base_cot` ✓: Start by noting that 12 months = 1 year. 88 ÷ 12 = 7 years with a remainder of 4 months. Adding 7 years to August brings us to August of the next year, then add 4 more months: August + 4 months = December. Answer: December.
+  - `rlfr_token_cispo_g1` ✓: Starting from August, adding 12 months brings us back to August. Adding another 12 months (24 total) brings us to August again. Since 88 ÷ 12 = 7 with a remainder of 4, we add 4 more months to August. August + 4 months = December.   Answer: December
+  - `rlfr_token_cispo_g12` ✓: Starting from August, adding 88 months involves 7 years and 4 months. Adding 7 years to August brings us to August of the next year, and then adding 4 more months brings us to December. Answer: December.
+- **88 months after February** (sum 90, truth: June)
+  - `base_cot` ✓: Start by adding 12 months to February, which brings us to February of the next year. Then add the remaining 4 months: March, April, May, and June. Answer: June.
+  - `rlfr_token_cispo_g1` ✓: Starting from February, adding 12 months brings us to February again. Adding another 12 months (total 24) brings us to February again. Finally, adding 4 more months: February + 4 months = June. Answer: June.
+  - `rlfr_token_cispo_g12` ✓: Starting from February, adding 88 months involves adding 7 years (84 months) and 4 months, which brings us to February of the next year plus 4 months, resulting in June of the following year. Answer: June.
+- **88 months after January** (sum 89, truth: May)
+  - `base_cot` ✓: Start by noting that 12 months = 1 year. 88 ÷ 12 = 7 years with a remainder of 4 months. Adding 7 years to January brings us to January of the next year, then add 4 more months: January + 4 months = May. Answer: May.
+  - `rlfr_token_cispo_g1` ✓: Starting from January, adding 12 months brings us to the next year's January. Adding another 12 months brings us to the following January. Eighty-eight months is 7 years and 4 months. Adding 7 years to January brings us to January of the next year, then adding 4 more months brings us to May. Answer:
+  - `rlfr_token_cispo_g12` ✓: Starting from January, adding 88 months involves 7 years and 4 months. Adding 7 years to January brings us to January of the next year, and then adding 4 more months brings us to May. Answer: May.
 
 </details>
 
@@ -539,6 +675,7 @@ flowchart LR
   - a fixed, never-tuned far test split
 - **Reward-hacking diagnostics** for Track A: month-stuffing rate, format rate, CoT geometry, and off-target perplexity.
 - **Statistics:** bootstrap and paired-bootstrap CIs, exact McNemar, and Holm correction, all computed by `evaluate.py`.
+- **Prefix caching for forward-only rollouts:** Tracks B1 and B2 compute once the activations entering the first layer whose input the update changes (`model.build_prefix_cache`), so each rollout reruns only the layers from there up to the read-out layer (`model.run_cached_suffix`; equivalence with the full forward pass is tested in `tests/test_rl_math.py`).
 - **Memory-aware loading:** 4-bit NF4 quantisation ([Dettmers et al., 2023](https://arxiv.org/abs/2305.14314)) turns on automatically when the bf16 weights would not fit in GPU memory with headroom (`model._needs_4bit_quantization`). The 4B and 8B models ran this way on an 8 GB laptop GPU.
 - **Live dashboard** (FastAPI): reward, R², KL and spread curves plus a table of runs, refreshed from `telemetry.jsonl`.
 - **One-command reporting:** every table, number and figure in this README comes from `scripts/build_reports.py`. `--check` fails if the README is stale.
@@ -736,6 +873,7 @@ Runtime: NVIDIA GeForce RTX 5070 Laptop GPU, torch `2.11.0+cu128`, transformers 
 - **Models:** preregistered Qwen3.5-2B (primary) with Qwen3.5-0.8B and Qwen3-1.7B as cross-scale checks; evaluated so far: Qwen3.5-2B, Qwen3-4B, Llama-3.1-8B.
 - **Seeds:** preregistered ≥ 3 seeds per configuration; current maximum is 1.
 - **Quantisation:** preregistered unquantised bf16; Qwen3-4B, Llama-3.1-8B ran in 4-bit NF4 to fit an 8 GB GPU.
+- **Untrained Llama-3.1-8B is below the published base on every band** ([Todd et al., 2026](https://arxiv.org/abs/2611.26832), Tables 1, 2 and 9; same prompt template, same 1,074 prompts, same restricted argmax over the 12 month tokens), ours vs. published: sums 2–96: 26.3% vs. 36.3%; sums 2–24: 59.0% vs. 79.0%; sums 25–48: 8.3% vs. 22.9%; sums 49–96: 23.3% vs. 27.4%. Ours ran in 4-bit NF4, theirs in bf16; quantisation is the most likely cause but was not tested. Every gain reported here is against our own matched base.
 - **G2 probe corpus:** preregistered `a, b ∈ 1..199`; probes were fit with operand maximum 100.
 - **Track B1 latent-action GRPO hyperparameters** (preregistered → used): `steps` 250 → 200; `kl_beta` 0.02 → 0.01.
 - **Track B2 antithetic ES hyperparameters** (preregistered → used): `es_pairs` 16 → 12; `es_sigma` 0.01 → 0.004; `steps` 300 → 120.

@@ -13,7 +13,7 @@
 4. **Cross-Model Screening (`5` Models Done + `1` Running) & `Qwen/Qwen3-4B` Setup (`commits f63b189, cc92d48`):**
    - Screened `Qwen3.5-0.8B`, `Qwen3-1.7B`, `Qwen3.5-2B`, `Qwen3-4B` (`CoT 25–96 = 42.0%` full `N=1,074`!), `Qwen3-8B` (`Direct 2–24 = 60.0%`, `CoT 25–96 = 70.0%`).
    - Built leak-free probes, frozen planes (`L24–L27`), and full `N=1,074` `base_direct` + `base_cot` baselines for `Qwen/Qwen3-4B`.
-   - Verified Hugging Face download access to **`meta-llama/Llama-3.1-8B`** (Todd et al.'s exact `34.4% -> 67.6%` Direct benchmark backbone!).
+   - Verified Hugging Face download access to **`meta-llama/Llama-3.1-8B`** (the backbone of [Todd et al., 2026](https://arxiv.org/abs/2611.26832): untrained bf16 base `36.3%` on all 1,074 months prompts, geometry LoRA `73.3%`, task LoRA `71.9%`; Tables 1, 2 and 9). *Corrected 2026-12-09: an earlier version quoted `34.4% -> 67.6%`, which the paper does not report; `67.6%` is its offset-only geometry LoRA in Table 5.*
 
 ## Currently Running
 - `task-603`: Zero-training screening of `Qwen/Qwen2.5-7B-Instruct` (shard download 2/4 flushed in parallel; finishing shortly).
