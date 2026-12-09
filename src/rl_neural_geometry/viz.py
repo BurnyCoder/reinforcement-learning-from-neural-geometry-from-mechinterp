@@ -184,7 +184,7 @@ def plot_accuracy_by_sum(series: list[dict[str, Any]], out_png: Path, title: str
     fig, ax = plt.subplots(figsize=(10.5, 4.4))
     _draw_accuracy_by_sum(ax, series)
     ax.set_title(title, fontsize=12, fontweight="bold")
-    ax.legend(loc="upper right", fontsize=8.5, ncol=2, frameon=True)
+    ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.16), fontsize=8.5, ncol=3, frameon=False)  # below the axes: never covers curves
     fig.tight_layout()
     out_png.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(out_png, dpi=180, bbox_inches="tight")
@@ -265,7 +265,7 @@ def plot_training_curves(runs: list[dict[str, Any]], out_png: Path, title: str =
             xs = [h["step"] for h in hist if h.get(metric) is not None and math.isfinite(float(h[metric]))]
             ys = [float(h[metric]) for h in hist if h.get(metric) is not None and math.isfinite(float(h[metric]))]
             if xs:
-                ax.plot(xs, ys, lw=2.0, marker="o", ms=3, color=r["color"], label=r["label"])
+                ax.plot(xs, ys, lw=2.0, ls=r.get("ls", "-"), marker=r.get("marker", "o"), ms=4, color=r["color"], label=r["label"])
         ax.set_xlabel("Training Step")
         ax.set_ylabel(ylabel)
         _style_ax(ax)

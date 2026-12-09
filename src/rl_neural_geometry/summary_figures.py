@@ -28,7 +28,7 @@ from matplotlib.patches import FancyArrowPatch, FancyBboxPatch
 
 from . import viz
 from .readme_blocks import ALPHA, Ctx, delta, deviations_block, hypotheses_block, pct, pp, run_label, short, slug, verdict
-from .reporting import _color_for, month_circle_panel, representative_runs
+from .reporting import _color_for, _line_style, month_circle_panel, representative_runs
 
 AUTHOR = 'Libor "Burny" Burian · Hypercurious Lab'
 REPO_URL = "github.com/BurnyCoder/reinforcement-learning-from-neural-geometry-from-mechinterp"
@@ -238,7 +238,7 @@ def accuracy_by_sum_panels(ctx: Ctx, axes, fontsize: float = 12.0) -> None:
         for cid in cids:
             run = ctx.run(m, cid)
             series.append({"label": f"{cid} ({pct(run['bands']['25-96']['accuracy'])})", "per_sum": run["per_sum"],
-                           "color": _color_for(cid, run["config"]["method"]), "ls": "--" if cid.startswith("base_") else "-"})
+                           "color": _color_for(cid, run["config"]["method"]), "ls": _line_style(cid)[0]})
         viz._draw_accuracy_by_sum(ax, series, fontsize=fontsize)
         ax.set_xlabel("Sum = month index + offset", fontsize=fontsize)  # short label: three panels share the row
         ax.set_title(short(m), fontsize=fontsize + 2, fontweight="bold")
