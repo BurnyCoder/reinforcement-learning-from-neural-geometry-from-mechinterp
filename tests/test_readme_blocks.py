@@ -125,6 +125,15 @@ def test_paired_bootstrap_delta_ci_brackets_true_difference():
     assert ci["ci_low"] < 0.20 < ci["ci_high"]  # true difference of the generating rates
 
 
+def test_published_base_line_compares_every_band_and_names_precision():
+    ours = {k: {"accuracy": a} for k, a in {"2-96": 0.263, "2-24": 0.590, "25-48": 0.083, "49-96": 0.233}.items()}
+    line = rb.published_base_line("meta-llama/Llama-3.1-8B", ours, "4-bit NF4")
+    assert "below the published base on every band" in line
+    assert "59.0% vs. 79.0%" in line and "8.3% vs. 22.9%" in line  # ours vs. Todd et al. Table 1
+    assert "4-bit NF4" in line and "bf16" in line and "arxiv.org/abs/2611.26832" in line
+    assert rb.published_base_line("org/Toy-1B", ours, "bf16") is None  # no published reference: no line
+
+
 def test_readme_has_no_hand_typed_numbers_outside_generated_blocks():
     assert README.is_file()
     assert rb.find_hand_typed_numbers(README.read_text(encoding="utf-8")) == []

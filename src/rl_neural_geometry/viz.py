@@ -182,10 +182,21 @@ def plot_month_circles(
 def plot_accuracy_by_sum(series: list[dict[str, Any]], out_png: Path, title: str = "Accuracy Across Sum = Input + Offset (2–96)") -> None:
     """Plot per-sum rolling/exact accuracy across sums 2..96 with training range shaded."""
     fig, ax = plt.subplots(figsize=(10.5, 4.4))
+    _draw_accuracy_by_sum(ax, series)
+    ax.set_title(title, fontsize=12, fontweight="bold")
+    ax.legend(loc="upper right", fontsize=8.5, ncol=2, frameon=True)
+    fig.tight_layout()
+    out_png.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(out_png, dpi=180, bbox_inches="tight")
+    plt.close(fig)
+
+
+def _draw_accuracy_by_sum(ax: plt.Axes, series: list[dict[str, Any]], fontsize: float = 10.0) -> None:
+    """Draw the per-sum accuracy curves on `ax` (shared by the per-model figure and the poster); no legend or title."""
     ax.axvspan(2, 24, color="#f0e442", alpha=0.18, label="Training Range (sums 2–24)")
     for cycle in range(12, 97, 12):
         ax.axvline(cycle, color="#8b949e", ls=":", lw=0.9, alpha=0.6)
-    ax.axhline(1.0 / 12.0, color="#d73a49", ls="--", lw=1.0, alpha=0.7, label="Chance (8.3%)")
+    ax.axhline(100.0 / 12.0, color="#d73a49", ls="--", lw=1.0, alpha=0.7, label="Chance (8.3%)")  # axis is in %, so chance = 100/12
 
     for s in series:
         per_sum = s["per_sum"]
@@ -200,15 +211,9 @@ def plot_accuracy_by_sum(series: list[dict[str, Any]], out_png: Path, title: str
     ax.set_xlim(2, 96)
     ax.set_ylim(0, 103)
     ax.set_xticks(list(range(12, 97, 12)))
-    ax.set_xlabel("Sum = Input Month Index + Offset (multiples of 12 marked)")
-    ax.set_ylabel("Accuracy (%)")
-    ax.set_title(title, fontsize=12, fontweight="bold")
-    ax.legend(loc="upper right", fontsize=8.5, ncol=2, frameon=True)
+    ax.set_xlabel("Sum = Input Month Index + Offset (multiples of 12 marked)", fontsize=fontsize)
+    ax.set_ylabel("Accuracy (%)", fontsize=fontsize)
     _style_ax(ax)
-    fig.tight_layout()
-    out_png.parent.mkdir(parents=True, exist_ok=True)
-    fig.savefig(out_png, dpi=180, bbox_inches="tight")
-    plt.close(fig)
 
 
 def plot_method_bars(rows: list[dict[str, Any]], out_png: Path, title: str = "Held-Out OOD Accuracy (Sums 25–96) with 95% CIs") -> None:

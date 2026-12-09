@@ -530,6 +530,36 @@ def run_settings_block(ctx: Ctx) -> str:
     return "\n\n".join(parts)
 
 
+# Published accuracy of the same untrained base on the same task. It only puts our own base in context;
+# every gain in this repo is measured against our own matched base. Todd et al. (2026), "Neural Geometry
+# as a Learning Signal", "Base model" row of Tables 1, 2 and 9; App. A.1: bf16 weights, prompt
+# "Q: What month is {offset} months after {input}?\nA:", restricted argmax over the twelve month tokens,
+# all 1,074 prompts with sum <= 96 (the same template, scoring and grid as `data.py`/`evaluate.py`).
+# https://arxiv.org/abs/2611.26832
+PUBLISHED_BASE = {
+    "meta-llama/Llama-3.1-8B": {
+        "source": "[Todd et al., 2026](https://arxiv.org/abs/2611.26832), Tables 1, 2 and 9",
+        "precision": "bf16",
+        "bands": {"2-96": 0.363, "2-24": 0.790, "25-48": 0.229, "49-96": 0.274},
+    },
+}
+
+
+def published_base_line(model: str, bands: dict[str, Any], precision: str) -> str | None:
+    """One limitation bullet comparing our untrained base with the published one, band by band (None if unpublished)."""
+    ref = PUBLISHED_BASE.get(model)
+    if ref is None:
+        return None
+    pairs = [(k, bands[k]["accuracy"], v) for k, v in ref["bands"].items() if k in bands]
+    head = "below the published base on every band" if all(o < t for _, o, t in pairs) else "different from the published base"
+    cmp = "; ".join(f"sums {k.replace('-', '–')}: {pct(o)} vs. {pct(t)}" for k, o, t in pairs)
+    return (
+        f"- **Untrained {short(model)} is {head}** ({ref['source']}; same prompt template, same 1,074 prompts, same restricted "
+        f"argmax over the 12 month tokens), ours vs. published: {cmp}. Ours ran in {precision}, theirs in {ref['precision']}; "
+        "quantisation is the most likely cause but was not tested. Every gain reported here is against our own matched base."
+    )
+
+
 def deviations_block(ctx: Ctx) -> str:
     """Differences between the preregistration and what was actually run (computed, not hand-written)."""
     out = []
@@ -541,6 +571,10 @@ def deviations_block(ctx: Ctx) -> str:
     q = [short(m) for m in ctx.models if ctx.quant(m) != "bf16"]
     if q:
         out.append(f"- **Quantisation:** preregistered unquantised bf16; {', '.join(q)} ran in 4-bit NF4 to fit an 8 GB GPU.")
+    for m in ctx.models:
+        base = ctx.run(m, "base_direct")
+        if base and (line := published_base_line(m, base["bands"], ctx.quant(m))):
+            out.append(line)
     operand = sorted({json.loads(p.read_text(encoding="utf-8"))["operand_max"] for p in (ctx.results_root / "probes").glob("*_probe_summary.json")})
     out.append(f"- **G2 probe corpus:** preregistered `a, b ∈ 1..199`; probes were fit with operand maximum {', '.join(map(str, operand))}.")
     for method, prereg in PREREG.items():
@@ -757,7 +791,11 @@ def examples_cot_block(ctx: Ctx, n_show: int = 6, seed: int = 0) -> str:
         for i in idx:
             s = base[i]
             table += f"\n| {s['offset']} months after {s['input_month']} | {s['sum']} | **{s['ground_truth']}** | " + " | ".join(mark(allr[c][i]) for c in cols) + " |"
-        details = "\n".join(f"- **{base[i]['offset']} months after {base[i]['input_month']}** (truth: {base[i]['ground_truth']})\n" + "\n".join(f"  - `{c}`: {_cell(allr[c][i]['completion'])}" for c in cols) for i in idx)
+        details = "\n".join(  # every stored prompt, in stored order, so nothing is hidden by the 6-row sample above
+            f"- **{s['offset']} months after {s['input_month']}** (sum {s['sum']}, truth: {s['ground_truth']})\n"
+            + "\n".join(f"  - `{c}` {'✓' if allr[c][i]['correct'] else '✗'}: {_cell(allr[c][i]['completion'])}" for c in cols)
+            for i, s in enumerate(base)
+        )
         counts = []
         for cid in a_ids:
             b, r = np.array([s["correct"] for s in base]), np.array([s["correct"] for s in runs[cid]])
@@ -773,7 +811,7 @@ def examples_cot_block(ctx: Ctx, n_show: int = 6, seed: int = 0) -> str:
             "canonical evaluation order, which sorts prompts alphabetically by their text), with no selection on correctness. "
             "The prompt words the offset (\"eighteen\"); digits are shown here for readability.\n\n"
             f"{table}\n\n" + "\n".join(f"- {c}." for c in counts) +
-            f"\n\n<details><summary>Full generated text for these {len(idx)} prompts</summary>\n\n{details}\n\n</details>\n\n"
+            f"\n\n<details><summary>Full generated text for all {len(base)} stored prompts (✓/✗ = exact-month correctness)</summary>\n\n{details}\n\n</details>\n\n"
             f"CoT text diagnostics over all evaluation prompts (from `result.json`, `cot_diagnostics`):\n\n{diag}"
         )
     return "\n\n".join(out)

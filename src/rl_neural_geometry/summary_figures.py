@@ -226,6 +226,27 @@ def takeaways(ctx: Ctx) -> list[str]:
     return lines
 
 
+def accuracy_by_sum_panels(ctx: Ctx, axes, fontsize: float = 12.0) -> None:
+    """One panel per model: the best label-free RL run, the best oracle run and the best label-using run
+    (each by Δ on sums 25–96 vs. its matched base), plus those runs' matched bases. Rule stated in the title."""
+    for ax, m in zip(axes, ctx.models):
+        rows = [r for r in ctx.boards[m] if r.get("mcnemar_vs_base")]
+        groups = ([r for r in rows if r["family"].startswith("main")], [r for r in rows if r["method"] == "diff_geometry"], [r for r in rows if r["uses_output_labels"]])
+        best = [max(g, key=delta) for g in groups if g]
+        cids = list(dict.fromkeys([b["base_ref"] for b in best] + [b["config_id"] for b in best]))  # bases first, no duplicates
+        series = []
+        for cid in cids:
+            run = ctx.run(m, cid)
+            series.append({"label": f"{cid} ({pct(run['bands']['25-96']['accuracy'])})", "per_sum": run["per_sum"],
+                           "color": _color_for(cid, run["config"]["method"]), "ls": "--" if cid.startswith("base") else "-"})
+        viz._draw_accuracy_by_sum(ax, series, fontsize=fontsize)
+        ax.set_title(f"{short(m)}: accuracy by sum", fontsize=fontsize + 2, fontweight="bold")
+        ax.tick_params(labelsize=fontsize - 1)
+        ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.2), ncol=1, fontsize=fontsize - 1, frameon=False)
+    axes[0].text(0.0, 1.13, "Shown per model: the matched base(s) and the best label-free RL, oracle and label-using run by Δ on sums 25–96. "
+                 "Lines: 5-point moving average; dots: per-sum accuracy; shaded: training sums.", transform=axes[0].transAxes, fontsize=fontsize - 1, color="#555")
+
+
 def _circle_pair(ctx: Ctx, axes) -> None:
     """Base vs. the output-free run with the largest significant gain (selection rule stated in the panel)."""
     cands = [(m, r) for m in ctx.models for r in ctx.boards[m] if r.get("mcnemar_vs_base") and not r["uses_output_labels"] and verdict(r).startswith("▲")]
@@ -292,7 +313,10 @@ def poster(ctx: Ctx, out_png: Path) -> Path:
     ])
     pair = left[2].subgridspec(1, 2, wspace=0.3)
     _circle_pair(ctx, [fig.add_subplot(pair[0]), fig.add_subplot(pair[1])])
-    draw_delta_dotplot(fig.add_subplot(cols[1]), ctx, fontsize=14)
+    mid = cols[1].subgridspec(2, 1, height_ratios=[1.55, 1.0], hspace=0.30)
+    draw_delta_dotplot(fig.add_subplot(mid[0]), ctx, fontsize=14)
+    acc = mid[1].subgridspec(1, len(ctx.models), wspace=0.35)
+    accuracy_by_sum_panels(ctx, [fig.add_subplot(acc[i]) for i in range(len(ctx.models))], fontsize=12)
     right = cols[2].subgridspec(3, 1, height_ratios=[0.75, 1.15, 0.95], hspace=0.12)
     text_panel(fig.add_subplot(right[0]), "Key results (auto-generated)", ["• " + t for t in takeaways(ctx)], fs=15, width=70)
     hyp = []
