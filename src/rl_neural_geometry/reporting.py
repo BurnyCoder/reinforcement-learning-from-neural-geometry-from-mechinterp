@@ -133,7 +133,7 @@ def build_scoreboard(results_root: Path = RESULTS_DIR, model_filter: str | None 
 
 
 def _color_for(cid: str, method: str) -> str:
-    if cid.startswith("base"):
+    if cid.startswith("base_"):  # untrained references only; "baseline_*" (task CE) is a trained run
         return viz.PALETTE["base"]
     if cid.startswith("ctl"):
         return viz.PALETTE["control"]
@@ -223,7 +223,7 @@ def regenerate_figures_and_site(
                 "label": f"{r['config_id']} ({100*r['bands']['25-96']['accuracy']:.1f}%)",
                 "per_sum": r["per_sum"],
                 "color": _color_for(r["config_id"], r["config"]["method"]),
-                "ls": "--" if r["config_id"].startswith(("base", "ctl")) else "-",
+                "ls": "--" if r["config_id"].startswith(("base_", "ctl")) else "-",
             }
             for r in selected
         ]
