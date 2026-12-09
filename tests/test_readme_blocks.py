@@ -134,6 +134,14 @@ def test_published_base_line_compares_every_band_and_names_precision():
     assert rb.published_base_line("org/Toy-1B", ours, "bf16") is None  # no published reference: no line
 
 
+def test_task_ce_baseline_is_not_coloured_as_untrained_base():
+    """'baseline_task_ce_*' starts with 'base' but is a trained, label-using run; it must get its own colour."""
+    from rl_neural_geometry import reporting, viz
+
+    assert reporting._color_for("base_direct", "base_direct") == viz.PALETTE["base"]
+    assert reporting._color_for("baseline_task_ce_r1", "task_ce") == viz.PALETTE["task_ce"]
+
+
 def test_readme_has_no_hand_typed_numbers_outside_generated_blocks():
     assert README.is_file()
     assert rb.find_hand_typed_numbers(README.read_text(encoding="utf-8")) == []

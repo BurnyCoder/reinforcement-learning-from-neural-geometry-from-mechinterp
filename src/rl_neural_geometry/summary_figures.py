@@ -238,13 +238,15 @@ def accuracy_by_sum_panels(ctx: Ctx, axes, fontsize: float = 12.0) -> None:
         for cid in cids:
             run = ctx.run(m, cid)
             series.append({"label": f"{cid} ({pct(run['bands']['25-96']['accuracy'])})", "per_sum": run["per_sum"],
-                           "color": _color_for(cid, run["config"]["method"]), "ls": "--" if cid.startswith("base") else "-"})
+                           "color": _color_for(cid, run["config"]["method"]), "ls": "--" if cid.startswith("base_") else "-"})
         viz._draw_accuracy_by_sum(ax, series, fontsize=fontsize)
-        ax.set_title(f"{short(m)}: accuracy by sum", fontsize=fontsize + 2, fontweight="bold")
+        ax.set_xlabel("Sum = month index + offset", fontsize=fontsize)  # short label: three panels share the row
+        ax.set_title(short(m), fontsize=fontsize + 2, fontweight="bold")
         ax.tick_params(labelsize=fontsize - 1)
         ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.2), ncol=1, fontsize=fontsize - 1, frameon=False)
-    axes[0].text(0.0, 1.13, "Shown per model: the matched base(s) and the best label-free RL, oracle and label-using run by Δ on sums 25–96. "
-                 "Lines: 5-point moving average; dots: per-sum accuracy; shaded: training sums.", transform=axes[0].transAxes, fontsize=fontsize - 1, color="#555")
+    caption = ("Accuracy by sum. Shown per model: the matched base(s) and the best label-free RL, oracle and label-using run by Δ on sums 25–96. "
+               "Lines: 5-point moving average; dots: per-sum accuracy; shaded: training sums; red dashed: chance.")
+    axes[0].text(0.0, 1.12, textwrap.fill(caption, 105), transform=axes[0].transAxes, va="bottom", fontsize=fontsize - 1, color="#555")
 
 
 def _circle_pair(ctx: Ctx, axes) -> None:
@@ -315,7 +317,7 @@ def poster(ctx: Ctx, out_png: Path) -> Path:
     _circle_pair(ctx, [fig.add_subplot(pair[0]), fig.add_subplot(pair[1])])
     mid = cols[1].subgridspec(2, 1, height_ratios=[1.55, 1.0], hspace=0.30)
     draw_delta_dotplot(fig.add_subplot(mid[0]), ctx, fontsize=14)
-    acc = mid[1].subgridspec(1, len(ctx.models), wspace=0.35)
+    acc = mid[1].subgridspec(1, len(ctx.models), wspace=0.45)
     accuracy_by_sum_panels(ctx, [fig.add_subplot(acc[i]) for i in range(len(ctx.models))], fontsize=12)
     right = cols[2].subgridspec(3, 1, height_ratios=[0.75, 1.15, 0.95], hspace=0.12)
     text_panel(fig.add_subplot(right[0]), "Key results (auto-generated)", ["• " + t for t in takeaways(ctx)], fs=15, width=70)
