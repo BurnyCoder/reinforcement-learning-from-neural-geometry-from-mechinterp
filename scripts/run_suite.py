@@ -154,6 +154,30 @@ def build_suite_configs(
             group_size=8, steps=200, lr=5e-3, kl_beta=0.01, grpo_epochs=2, **b1_common,
         ),
         make_run_config(
+            "ctl_b2_shuffled_g2", "controls", "es",
+            geometry_set="g2", periods=[2, 5, 10, 20], planes="canonical",
+            shuffled_targets=True, reward_mode="neg_geom_loss", rank=1, scaling=2.0,
+            es_pairs=14, es_sigma=0.004, steps=180, lr=0.0022, weight_decay=0.03, microbatch=70, **common,
+        ),
+        make_run_config(
+            "ctl_b2_randomplanes_g2", "controls", "es",
+            geometry_set="g2", periods=[2, 5, 10, 20], planes="random",
+            reward_mode="neg_geom_loss", rank=1, scaling=2.0,
+            es_pairs=14, es_sigma=0.004, steps=180, lr=0.0022, weight_decay=0.03, microbatch=70, **common,
+        ),
+        make_run_config(
+            "ctl_b2_spanplanes_g2", "controls", "es",
+            geometry_set="g2", periods=[2, 5, 10, 20], planes="span",
+            reward_mode="neg_geom_loss", rank=1, scaling=2.0,
+            es_pairs=14, es_sigma=0.004, steps=180, lr=0.0022, weight_decay=0.03, microbatch=70, **common,
+        ),
+        make_run_config(
+            "ctl_b2_random_reward", "controls", "es",
+            geometry_set="g2", periods=[2, 5, 10, 20], planes="canonical",
+            random_reward_control=True, reward_mode="neg_geom_loss", rank=1, scaling=2.0,
+            es_pairs=14, es_sigma=0.004, steps=180, lr=0.0022, weight_decay=0.03, microbatch=70, **common,
+        ),
+        make_run_config(
             "ctl_b2_shuffled", "controls", "es",
             geometry_set="g12", periods=[2, 5, 10, 12, 20], planes="canonical",
             shuffled_targets=True, reward_mode="neg_geom_loss", rank=1, scaling=2.0,
@@ -224,6 +248,18 @@ def build_suite_configs(
             geometry_set="g12", periods=[2, 5, 10, 12, 20], planes="canonical",
             spread_weight=0.0, action_dim=32, bottleneck_dim=16, init_std=0.08,
             group_size=8, steps=200, lr=5e-3, kl_beta=0.01, grpo_epochs=2, **b1_common,
+        ),
+        make_run_config(
+            "abl_b2_no_spread_g2", "ablations", "es",
+            geometry_set="g2", periods=[2, 5, 10, 20], planes="canonical",
+            spread_weight=0.0, reward_mode="neg_geom_loss", rank=1, scaling=2.0,
+            es_pairs=14, es_sigma=0.004, steps=180, lr=0.0022, weight_decay=0.03, microbatch=70, **common,
+        ),
+        make_run_config(
+            "abl_b2_dynamic_frame_g2", "ablations", "es",
+            geometry_set="g2", periods=[2, 5, 10, 20], planes="canonical",
+            target_frame="dynamic", reward_mode="neg_geom_loss", rank=1, scaling=2.0,
+            es_pairs=14, es_sigma=0.004, steps=180, lr=0.0022, weight_decay=0.03, microbatch=70, **common,
         ),
         make_run_config(
             "abl_b2_no_spread", "ablations", "es",

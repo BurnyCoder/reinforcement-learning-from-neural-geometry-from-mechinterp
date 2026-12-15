@@ -112,6 +112,10 @@ def train_es_geometry(
         if "best_theta" in ckpt:
             best_theta.copy_(ckpt["best_theta"])
             best_reward = float(ckpt.get("best_reward", -float("inf")))
+        # Rewrite telemetry cleanly up to resumed checkpoint step so restarts never duplicate steps
+        with telemetry_path.open("w", encoding="utf-8") as f:
+            for item in history:
+                f.write(json.dumps(item) + "\n")
     elif telemetry_path.exists():
         telemetry_path.unlink()
 
