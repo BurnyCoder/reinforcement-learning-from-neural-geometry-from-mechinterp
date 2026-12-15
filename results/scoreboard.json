@@ -1030,6 +1030,67 @@
       "cot_format_rate": null
     },
     {
+      "config_id": "rl_es_geom_g12",
+      "family": "main_b2",
+      "method": "es",
+      "model_name": "meta-llama/Llama-3.1-8B",
+      "uses_output_labels": false,
+      "n_seeds": 1,
+      "seeds": [
+        42
+      ],
+      "acc_2_24": {
+        "mean": 0.8666666666666667,
+        "std": 0.0
+      },
+      "acc_25_48": {
+        "mean": 0.2326388888888889,
+        "std": 0.0
+      },
+      "acc_49_96": {
+        "mean": 0.2951388888888889,
+        "std": 0.0
+      },
+      "acc_25_96": {
+        "mean": 0.2743055555555556,
+        "std": 0.0
+      },
+      "acc_37_96": {
+        "mean": 0.26805555555555555,
+        "std": 0.0
+      },
+      "acc_2_96": {
+        "mean": 0.39013035381750466,
+        "std": 0.0
+      },
+      "pooled_ood_ci": {
+        "mean": 0.2743055555555556,
+        "ci_low": 0.24537037037037038,
+        "ci_high": 0.30324074074074076,
+        "n": 864
+      },
+      "mcnemar_vs_base": {
+        "acc_a": 0.2743055555555556,
+        "acc_b": 0.18287037037037038,
+        "delta": 0.0914351851851852,
+        "a_only_correct": 114,
+        "b_only_correct": 35,
+        "p_value": 5.799424766851348e-11,
+        "cohen_h": 0.21872881829487423,
+        "p_holm": 8.699137150277021e-10
+      },
+      "base_ref": "base_direct",
+      "delta_vs_base_ci": {
+        "delta": 0.09143518518518519,
+        "ci_low": 0.06481481481481481,
+        "ci_high": 0.11805555555555555,
+        "n": 864
+      },
+      "r2_month_p12_ood": 0.21557462441255992,
+      "ppl_mean": 13.771451939668646,
+      "cot_format_rate": null
+    },
+    {
       "config_id": "rl_es_geom_g2",
       "family": "main_b2",
       "method": "es",
@@ -1077,7 +1138,7 @@
         "b_only_correct": 22,
         "p_value": 2.0890323117801408e-23,
         "cohen_h": 0.32997309829889543,
-        "p_holm": 3.1335484676702114e-22
+        "p_holm": 3.3424516988482253e-22
       },
       "base_ref": "base_direct",
       "delta_vs_base_ci": {
@@ -1199,7 +1260,7 @@
         "b_only_correct": 32,
         "p_value": 3.591567044728953e-36,
         "cohen_h": 0.49135897198468814,
-        "p_holm": 5.746507271566325e-35
+        "p_holm": 6.10566397603922e-35
       },
       "base_ref": "base_direct",
       "delta_vs_base_ci": {
@@ -1260,7 +1321,7 @@
         "b_only_correct": 38,
         "p_value": 3.5612335708652274e-51,
         "cohen_h": 0.6546369421670414,
-        "p_holm": 6.054097070470886e-50
+        "p_holm": 6.410220427557409e-50
       },
       "base_ref": "base_direct",
       "delta_vs_base_ci": {
