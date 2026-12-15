@@ -143,7 +143,7 @@
         "b_only_correct": 110,
         "p_value": 4.2914386087077836e-10,
         "cohen_h": 0.26476522886430565,
-        "p_holm": 1.7165754434831135e-09
+        "p_holm": 2.5748631652246704e-09
       },
       "base_ref": "base_cot",
       "delta_vs_base_ci": {
@@ -204,7 +204,7 @@
         "b_only_correct": 168,
         "p_value": 0.00012328100272344749,
         "cohen_h": 0.18355947219409408,
-        "p_holm": 0.00024656200544689497
+        "p_holm": 0.0004931240108937899
       },
       "base_ref": "base_cot",
       "delta_vs_base_ci": {
@@ -265,7 +265,7 @@
         "b_only_correct": 61,
         "p_value": 2.3058074425204957e-50,
         "cohen_h": 0.6947331143679718,
-        "p_holm": 1.1529037212602479e-49
+        "p_holm": 1.614065209764347e-49
       },
       "base_ref": "base_cot",
       "delta_vs_base_ci": {
@@ -326,7 +326,7 @@
         "b_only_correct": 79,
         "p_value": 0.6255036238897119,
         "cohen_h": -0.016437029002915438,
-        "p_holm": 0.6255036238897119
+        "p_holm": 1.0
       },
       "base_ref": "base_cot",
       "delta_vs_base_ci": {
@@ -387,7 +387,7 @@
         "b_only_correct": 133,
         "p_value": 2.1266452043713407e-06,
         "cohen_h": 0.2090395327748269,
-        "p_holm": 6.379935613114022e-06
+        "p_holm": 1.0633226021856704e-05
       },
       "base_ref": "base_cot",
       "delta_vs_base_ci": {
@@ -399,6 +399,128 @@
       "r2_month_p12_ood": 0.00558251185385128,
       "ppl_mean": 36.94867488230483,
       "cot_format_rate": 0.9236499068901304
+    },
+    {
+      "config_id": "abl_a_answer_circle_g1",
+      "family": "ablations",
+      "method": "token_rlfr",
+      "model_name": "Qwen/Qwen3-4B",
+      "uses_output_labels": true,
+      "n_seeds": 1,
+      "seeds": [
+        42
+      ],
+      "acc_2_24": {
+        "mean": 0.7142857142857143,
+        "std": 0.0
+      },
+      "acc_25_48": {
+        "mean": 0.1875,
+        "std": 0.0
+      },
+      "acc_49_96": {
+        "mean": 0.4947916666666667,
+        "std": 0.0
+      },
+      "acc_25_96": {
+        "mean": 0.3923611111111111,
+        "std": 0.0
+      },
+      "acc_37_96": {
+        "mean": 0.44027777777777777,
+        "std": 0.0
+      },
+      "acc_2_96": {
+        "mean": 0.4553072625698324,
+        "std": 0.0
+      },
+      "pooled_ood_ci": {
+        "mean": 0.3923611111111111,
+        "ci_low": 0.3599537037037037,
+        "ci_high": 0.42476851851851855,
+        "n": 864
+      },
+      "mcnemar_vs_base": {
+        "acc_a": 0.3923611111111111,
+        "acc_b": 0.4201388888888889,
+        "delta": -0.02777777777777779,
+        "a_only_correct": 170,
+        "b_only_correct": 194,
+        "p_value": 0.2279517380773736,
+        "cohen_h": -0.05656701190607283,
+        "p_holm": 0.6838552142321208
+      },
+      "base_ref": "base_cot",
+      "delta_vs_base_ci": {
+        "delta": -0.027777777777777776,
+        "ci_low": -0.07175925925925926,
+        "ci_high": 0.015046296296296295,
+        "n": 864
+      },
+      "r2_month_p12_ood": 0.00827448217148663,
+      "ppl_mean": 37.03049650246984,
+      "cot_format_rate": 0.9869646182495344
+    },
+    {
+      "config_id": "abl_a_live_student_probe",
+      "family": "ablations",
+      "method": "token_rlfr",
+      "model_name": "Qwen/Qwen3-4B",
+      "uses_output_labels": false,
+      "n_seeds": 1,
+      "seeds": [
+        42
+      ],
+      "acc_2_24": {
+        "mean": 0.7,
+        "std": 0.0
+      },
+      "acc_25_48": {
+        "mean": 0.22569444444444445,
+        "std": 0.0
+      },
+      "acc_49_96": {
+        "mean": 0.5364583333333334,
+        "std": 0.0
+      },
+      "acc_25_96": {
+        "mean": 0.43287037037037035,
+        "std": 0.0
+      },
+      "acc_37_96": {
+        "mean": 0.49583333333333335,
+        "std": 0.0
+      },
+      "acc_2_96": {
+        "mean": 0.4851024208566108,
+        "std": 0.0
+      },
+      "pooled_ood_ci": {
+        "mean": 0.43287037037037035,
+        "ci_low": 0.3993055555555556,
+        "ci_high": 0.4664351851851852,
+        "n": 864
+      },
+      "mcnemar_vs_base": {
+        "acc_a": 0.43287037037037035,
+        "acc_b": 0.4201388888888889,
+        "delta": 0.012731481481481455,
+        "a_only_correct": 186,
+        "b_only_correct": 175,
+        "p_value": 0.5987301784274782,
+        "cohen_h": 0.025743340238471468,
+        "p_holm": 1.0
+      },
+      "base_ref": "base_cot",
+      "delta_vs_base_ci": {
+        "delta": 0.01273148148148148,
+        "ci_low": -0.03009259259259259,
+        "ci_high": 0.05555555555555555,
+        "n": 864
+      },
+      "r2_month_p12_ood": 0.010411029610967626,
+      "ppl_mean": 36.97118831650631,
+      "cot_format_rate": 0.972998137802607
     }
   ]
 }
