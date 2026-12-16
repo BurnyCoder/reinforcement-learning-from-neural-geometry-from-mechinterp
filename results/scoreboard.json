@@ -143,7 +143,7 @@
         "b_only_correct": 110,
         "p_value": 4.2914386087077836e-10,
         "cohen_h": 0.26476522886430565,
-        "p_holm": 8.153733356544789e-09
+        "p_holm": 8.582877217415567e-09
       },
       "base_ref": "base_cot",
       "delta_vs_base_ci": {
@@ -265,7 +265,7 @@
         "b_only_correct": 61,
         "p_value": 2.3058074425204957e-50,
         "cohen_h": 0.6947331143679718,
-        "p_holm": 5.9950993505532884e-49
+        "p_holm": 6.2256800948053384e-49
       },
       "base_ref": "base_cot",
       "delta_vs_base_ci": {
@@ -1382,7 +1382,7 @@
         "b_only_correct": 35,
         "p_value": 5.799424766851348e-11,
         "cohen_h": 0.21872881829487423,
-        "p_holm": 1.217879201038783e-09
+        "p_holm": 1.2758734487072965e-09
       },
       "base_ref": "base_direct",
       "delta_vs_base_ci": {
@@ -1443,7 +1443,7 @@
         "b_only_correct": 22,
         "p_value": 2.0890323117801408e-23,
         "cohen_h": 0.32997309829889543,
-        "p_holm": 4.804774317094324e-22
+        "p_holm": 5.0136775482723375e-22
       },
       "base_ref": "base_direct",
       "delta_vs_base_ci": {
@@ -1565,7 +1565,7 @@
         "b_only_correct": 60,
         "p_value": 2.1491034866238915e-10,
         "cohen_h": 0.2521758441291674,
-        "p_holm": 4.298206973247783e-09
+        "p_holm": 4.513117321910172e-09
       },
       "base_ref": "base_direct",
       "delta_vs_base_ci": {
@@ -1687,7 +1687,7 @@
         "b_only_correct": 32,
         "p_value": 3.591567044728953e-36,
         "cohen_h": 0.49135897198468814,
-        "p_holm": 8.978917611822382e-35
+        "p_holm": 9.338074316295278e-35
       },
       "base_ref": "base_direct",
       "delta_vs_base_ci": {
@@ -1748,7 +1748,7 @@
         "b_only_correct": 38,
         "p_value": 3.5612335708652274e-51,
         "cohen_h": 0.6546369421670414,
-        "p_holm": 9.615330641336113e-50
+        "p_holm": 9.971453998422638e-50
       },
       "base_ref": "base_direct",
       "delta_vs_base_ci": {
@@ -1809,7 +1809,7 @@
         "b_only_correct": 85,
         "p_value": 6.1374751027498766e-24,
         "cohen_h": 0.48427436965657467,
-        "p_holm": 1.4729940246599704e-22
+        "p_holm": 1.534368775687469e-22
       },
       "base_ref": "base_direct",
       "delta_vs_base_ci": {
@@ -1870,7 +1870,7 @@
         "b_only_correct": 94,
         "p_value": 5.384691376608965e-14,
         "cohen_h": 0.3570172082916533,
-        "p_holm": 1.1846321028539724e-12
+        "p_holm": 1.238479016620062e-12
       },
       "base_ref": "base_direct",
       "delta_vs_base_ci": {
@@ -1881,6 +1881,67 @@
       },
       "r2_month_p12_ood": 0.3187032421928925,
       "ppl_mean": 13.854875012244259,
+      "cot_format_rate": null
+    },
+    {
+      "config_id": "ctl_b2_shuffled_g2",
+      "family": "controls",
+      "method": "es",
+      "model_name": "meta-llama/Llama-3.1-8B",
+      "uses_output_labels": false,
+      "n_seeds": 1,
+      "seeds": [
+        42
+      ],
+      "acc_2_24": {
+        "mean": 0.1523809523809524,
+        "std": 0.0
+      },
+      "acc_25_48": {
+        "mean": 0.1076388888888889,
+        "std": 0.0
+      },
+      "acc_49_96": {
+        "mean": 0.09027777777777778,
+        "std": 0.0
+      },
+      "acc_25_96": {
+        "mean": 0.09606481481481481,
+        "std": 0.0
+      },
+      "acc_37_96": {
+        "mean": 0.09583333333333334,
+        "std": 0.0
+      },
+      "acc_2_96": {
+        "mean": 0.10707635009310987,
+        "std": 0.0
+      },
+      "pooled_ood_ci": {
+        "mean": 0.09606481481481481,
+        "ci_low": 0.0763888888888889,
+        "ci_high": 0.11574074074074074,
+        "n": 864
+      },
+      "mcnemar_vs_base": {
+        "acc_a": 0.09606481481481481,
+        "acc_b": 0.18287037037037038,
+        "delta": -0.08680555555555557,
+        "a_only_correct": 70,
+        "b_only_correct": 145,
+        "p_value": 3.4543299978384695e-07,
+        "cohen_h": -0.25347962858461637,
+        "p_holm": 6.563226995893092e-06
+      },
+      "base_ref": "base_direct",
+      "delta_vs_base_ci": {
+        "delta": -0.08680555555555555,
+        "ci_low": -0.12037037037037036,
+        "ci_high": -0.05439814814814815,
+        "n": 864
+      },
+      "r2_month_p12_ood": 0.17079310444186635,
+      "ppl_mean": 13.774970796763231,
       "cot_format_rate": null
     }
   ]
