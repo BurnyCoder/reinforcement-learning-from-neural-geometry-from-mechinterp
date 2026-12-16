@@ -10,9 +10,7 @@ Language models store the twelve months on a circle inside their activations. Th
 **Paper:** not written yet
 
 <!-- BEGIN:status -->
-**Status (auto-generated from `results/`):** 35 evaluated runs on 3 models, one seed per run (seed 42 for trained runs, seed 0 for untrained bases). Qwen3.5-2B (bf16, chat prompts): 10 runs; Qwen3-4B (4-bit NF4, chat prompts): 9 runs; Llama-3.1-8B (4-bit NF4, raw prompts): 16 runs.
-
-Incomplete: `ctl_b2_random_reward` on Llama-3.1-8B stopped at training step 50/180 with no evaluation yet, so it is not reported anywhere below.
+**Status (auto-generated from `results/`):** 36 evaluated runs on 3 models, one seed per run (seed 42 for trained runs, seed 0 for untrained bases). Qwen3.5-2B (bf16, chat prompts): 10 runs; Qwen3-4B (4-bit NF4, chat prompts): 9 runs; Llama-3.1-8B (4-bit NF4, raw prompts): 17 runs.
 
 Configured but not yet run: 97 runs (controls, baselines, ablations, sweeps; see the [to-do list](#to-do)).
 <!-- END:status -->
@@ -96,18 +94,18 @@ Generated from `results/scoreboard_<model>.json` by `scripts/build_reports.py`. 
 
 <!-- BEGIN:highlights -->
 **What worked** (significant gain on held-out sums 25–96, no answer labels used):
-- Llama-3.1-8B (4-bit NF4, raw prompts), Oracle: backprop through geometry loss, G2 base-10 rings (`oracle_diff_geom_g2`): 18.3% → **48.4%** (+30.1 pp, paired 95% CI [+26.5, +33.6], Holm p = 5.3e-50).
-- Llama-3.1-8B (4-bit NF4, raw prompts), Oracle: backprop through geometry loss, G1+G2 (`oracle_diff_geom_g12`): 18.3% → **40.3%** (+22.0 pp, paired 95% CI [+18.8, +25.3], Holm p = 5.0e-35).
-- Llama-3.1-8B (4-bit NF4, raw prompts), Track B2 antithetic ES, G2 base-10 rings (`rl_es_geom_g2`): 18.3% → **32.5%** (+14.2 pp, paired 95% CI [+11.5, +17.0], Holm p = 2.5e-22).
+- Llama-3.1-8B (4-bit NF4, raw prompts), Oracle: backprop through geometry loss, G2 base-10 rings (`oracle_diff_geom_g2`): 18.3% → **48.4%** (+30.1 pp, paired 95% CI [+26.5, +33.6], Holm p = 5.7e-50).
+- Llama-3.1-8B (4-bit NF4, raw prompts), Oracle: backprop through geometry loss, G1+G2 (`oracle_diff_geom_g12`): 18.3% → **40.3%** (+22.0 pp, paired 95% CI [+18.8, +25.3], Holm p = 5.4e-35).
+- Llama-3.1-8B (4-bit NF4, raw prompts), Track B2 antithetic ES, G2 base-10 rings (`rl_es_geom_g2`): 18.3% → **32.5%** (+14.2 pp, paired 95% CI [+11.5, +17.0], Holm p = 2.7e-22).
 - Qwen3-4B (4-bit NF4, chat prompts), Track A token-space RLFR (CISPO), G1 month circle (`rlfr_token_cispo_g1`): 42.0% → **55.2%** (+13.2 pp, paired 95% CI [+9.3, +17.2], Holm p = 2.6e-09).
-- Llama-3.1-8B (4-bit NF4, raw prompts), Track B2 antithetic ES, Procrustes-R² reward, G2 base-10 rings (`rl_es_procrustes_r2_g2`): 18.3% → **28.9%** (+10.6 pp, paired 95% CI [+7.4, +13.9], Holm p = 1.9e-09).
+- Llama-3.1-8B (4-bit NF4, raw prompts), Track B2 antithetic ES, Procrustes-R² reward, G2 base-10 rings (`rl_es_procrustes_r2_g2`): 18.3% → **28.9%** (+10.6 pp, paired 95% CI [+7.4, +13.9], Holm p = 2.1e-09).
 - Qwen3-4B (4-bit NF4, chat prompts), Control: Track A token-space RLFR (CISPO) (`ctl_a_shuffled`): 42.0% → **52.4%** (+10.4 pp, paired 95% CI [+6.2, +14.6], Holm p = 1.1e-05).
-- Llama-3.1-8B (4-bit NF4, raw prompts), Track B2 antithetic ES, G1+G2 (`rl_es_geom_g12`): 18.3% → **27.4%** (+9.1 pp, paired 95% CI [+6.5, +11.8], Holm p = 5.8e-10).
+- Llama-3.1-8B (4-bit NF4, raw prompts), Track B2 antithetic ES, G1+G2 (`rl_es_geom_g12`): 18.3% → **27.4%** (+9.1 pp, paired 95% CI [+6.5, +11.8], Holm p = 6.4e-10).
 - Qwen3-4B (4-bit NF4, chat prompts), Track A token-space RLFR (CISPO), G1+G2 (`rlfr_token_cispo_g12`): 42.0% → **51.2%** (+9.1 pp, paired 95% CI [+4.6, +13.7], Holm p = 4.9e-04).
 
 **What did not work** (no significant gain; grouped by method, no answer labels used):
 - Track B1 latent-action GRPO: 6 runs (Qwen3.5-2B ×3, Llama-3.1-8B ×3); Δ from -2.2 to +0.2 pp; none significantly different from base.
-- Track B2 antithetic ES: 5 runs (Qwen3.5-2B ×1, Llama-3.1-8B ×4); Δ from -8.7 to +2.4 pp; significantly worse: `ctl_b2_shuffled_g2` on Llama-3.1-8B.
+- Track B2 antithetic ES: 6 runs (Qwen3.5-2B ×1, Llama-3.1-8B ×5); Δ from -8.7 to +2.4 pp; significantly worse: `ctl_b2_shuffled_g2` on Llama-3.1-8B.
 - Oracle: backprop through geometry loss: 4 runs (Qwen3.5-2B ×3, Llama-3.1-8B ×1); Δ from -1.7 to +3.1 pp; none significantly different from base.
 - Track A token-space RLFR (CISPO): 2 runs (Qwen3-4B ×2); Δ from -0.8 to +1.3 pp; none significantly different from base.
 
@@ -115,12 +113,12 @@ Generated from `results/scoreboard_<model>.json` by `scripts/build_reports.py`. 
 - Qwen3.5-2B (bf16, chat prompts), Supervised cross-entropy on answers: +4.7 pp (≈ no significant change, Holm p = 0.018).
 - Qwen3-4B (4-bit NF4, chat prompts), RLVR: outcome reward on CoT answers: +33.4 pp (▲ better, Holm p = 1.6e-49).
 - Qwen3-4B (4-bit NF4, chat prompts), Ablation: Track A token-space RLFR (CISPO), G1 month circle: -2.8 pp (≈ no significant change, Holm p = 0.684).
-- Llama-3.1-8B (4-bit NF4, raw prompts), Supervised cross-entropy on answers: +21.6 pp (▲ better, Holm p = 8.0e-23).
-- Llama-3.1-8B (4-bit NF4, raw prompts), Supervised cross-entropy on answers: +15.5 pp (▲ better, Holm p = 5.9e-13).
+- Llama-3.1-8B (4-bit NF4, raw prompts), Supervised cross-entropy on answers: +21.6 pp (▲ better, Holm p = 8.6e-23).
+- Llama-3.1-8B (4-bit NF4, raw prompts), Supervised cross-entropy on answers: +15.5 pp (▲ better, Holm p = 6.5e-13).
 
 **Geometry improved without a behavioural gain** in 6 runs: the input-month circle R² on sums 25–96 rose by at least 0.05 while accuracy did not rise significantly. Largest first: `oracle_diff_geom_g1` on Qwen3.5-2B (R² 0.508 → 0.948, accuracy -1.7 pp); `rl_latent_grpo_g12` on Llama-3.1-8B (R² 0.227 → 0.552, accuracy -2.1 pp); `oracle_diff_geom_g12` on Qwen3.5-2B (R² 0.508 → 0.817, accuracy +1.5 pp); `rl_latent_grpo_g1` on Qwen3.5-2B (R² 0.508 → 0.795, accuracy -0.6 pp); `rl_latent_grpo_g12` on Qwen3.5-2B (R² 0.508 → 0.622, accuracy -2.2 pp); `rl_latent_grpo_g2` on Qwen3.5-2B (R² 0.508 → 0.601, accuracy +0.2 pp).
 
-**Strength of evidence:** one seed per configuration (single-seed existence evidence (multi-seed replication still in progress)); 5 negative control runs are evaluated alongside the main methods (see [hypotheses](#preregistered-hypotheses-auto-checked)).
+**Strength of evidence:** one seed per configuration (single-seed existence evidence (multi-seed replication still in progress)); 6 negative control runs are evaluated alongside the main methods (see [hypotheses](#preregistered-hypotheses-auto-checked)).
 <!-- END:highlights -->
 
 ### What is new compared with prior work
@@ -179,20 +177,21 @@ A filled marker means significant (exact McNemar, Holm-corrected); a hollow mark
 | Run | What it is | Uses answer labels? | Δ 2–24 | Δ 25–48 | Δ 49–96 | **Δ 25–96** [paired 95% CI] | Holm p | Verdict vs. base |
 | :--- | :--- | :---: | ---: | ---: | ---: | :--- | ---: | :--- |
 | `base_direct` | Untrained base, direct answer | no | 59.0% | 8.3% | 23.3% | **18.3%** [15.7, 20.8] (absolute) | – | reference |
-| `rl_latent_grpo_g1` | Track B1 latent-action GRPO, G1 month circle | no | -11.0 | +0.7 | -2.4 | **-1.4** [-2.9, +0.1] | 0.395 | ≈ no significant change |
-| `rl_latent_grpo_g12` | Track B1 latent-action GRPO, G1+G2 | no | +6.2 | +2.1 | -4.2 | **-2.1** [-4.3, +0.1] | 0.395 | ≈ no significant change |
+| `rl_latent_grpo_g1` | Track B1 latent-action GRPO, G1 month circle | no | -11.0 | +0.7 | -2.4 | **-1.4** [-2.9, +0.1] | 0.481 | ≈ no significant change |
+| `rl_latent_grpo_g12` | Track B1 latent-action GRPO, G1+G2 | no | +6.2 | +2.1 | -4.2 | **-2.1** [-4.3, +0.1] | 0.474 | ≈ no significant change |
 | `rl_latent_grpo_g2` | Track B1 latent-action GRPO, G2 base-10 rings | no | -0.5 | +2.1 | -1.0 | **+0.0** [-1.9, +2.0] | 1.000 | ≈ no significant change |
-| `rl_es_geom_g12` | Track B2 antithetic ES, G1+G2 | no | +27.6 | +14.9 | +6.2 | **+9.1** [+6.5, +11.8] | 5.8e-10 | ▲ better |
-| `rl_es_geom_g2` | Track B2 antithetic ES, G2 base-10 rings | no | +20.5 | +14.9 | +13.9 | **+14.2** [+11.5, +17.0] | 2.5e-22 | ▲ better |
-| `rl_es_procrustes_r2` | Track B2 antithetic ES, Procrustes-R² reward | no | +22.4 | +3.1 | +2.1 | **+2.4** [+0.0, +4.9] | 0.357 | ≈ no significant change |
-| `rl_es_procrustes_r2_g2` | Track B2 antithetic ES, Procrustes-R² reward, G2 base-10 rings | no | +28.1 | +14.9 | +8.5 | **+10.6** [+7.4, +13.9] | 1.9e-09 | ▲ better |
-| `oracle_diff_geom_g1` | Oracle: backprop through geometry loss, G1 month circle | no | +16.7 | +4.5 | +2.4 | **+3.1** [+1.2, +5.2] | 0.020 | ≈ no significant change |
-| `oracle_diff_geom_g12` | Oracle: backprop through geometry loss, G1+G2 | no | +17.1 | +30.2 | +17.9 | **+22.0** [+18.8, +25.3] | 5.0e-35 | ▲ better |
-| `oracle_diff_geom_g2` | Oracle: backprop through geometry loss, G2 base-10 rings | no | +29.5 | +43.4 | +23.4 | **+30.1** [+26.5, +33.6] | 5.3e-50 | ▲ better |
-| `baseline_task_ce_r1` | Supervised cross-entropy on answers | **yes** | +41.0 | +61.1 | +1.9 | **+21.6** [+17.7, +25.7] | 8.0e-23 | ▲ better |
-| `baseline_task_ce_r8` | Supervised cross-entropy on answers | **yes** | +41.0 | +32.3 | +7.1 | **+15.5** [+11.6, +19.4] | 5.9e-13 | ▲ better |
+| `rl_es_geom_g12` | Track B2 antithetic ES, G1+G2 | no | +27.6 | +14.9 | +6.2 | **+9.1** [+6.5, +11.8] | 6.4e-10 | ▲ better |
+| `rl_es_geom_g2` | Track B2 antithetic ES, G2 base-10 rings | no | +20.5 | +14.9 | +13.9 | **+14.2** [+11.5, +17.0] | 2.7e-22 | ▲ better |
+| `rl_es_procrustes_r2` | Track B2 antithetic ES, Procrustes-R² reward | no | +22.4 | +3.1 | +2.1 | **+2.4** [+0.0, +4.9] | 0.416 | ≈ no significant change |
+| `rl_es_procrustes_r2_g2` | Track B2 antithetic ES, Procrustes-R² reward, G2 base-10 rings | no | +28.1 | +14.9 | +8.5 | **+10.6** [+7.4, +13.9] | 2.1e-09 | ▲ better |
+| `oracle_diff_geom_g1` | Oracle: backprop through geometry loss, G1 month circle | no | +16.7 | +4.5 | +2.4 | **+3.1** [+1.2, +5.2] | 0.022 | ≈ no significant change |
+| `oracle_diff_geom_g12` | Oracle: backprop through geometry loss, G1+G2 | no | +17.1 | +30.2 | +17.9 | **+22.0** [+18.8, +25.3] | 5.4e-35 | ▲ better |
+| `oracle_diff_geom_g2` | Oracle: backprop through geometry loss, G2 base-10 rings | no | +29.5 | +43.4 | +23.4 | **+30.1** [+26.5, +33.6] | 5.7e-50 | ▲ better |
+| `baseline_task_ce_r1` | Supervised cross-entropy on answers | **yes** | +41.0 | +61.1 | +1.9 | **+21.6** [+17.7, +25.7] | 8.6e-23 | ▲ better |
+| `baseline_task_ce_r8` | Supervised cross-entropy on answers | **yes** | +41.0 | +32.3 | +7.1 | **+15.5** [+11.6, +19.4] | 6.5e-13 | ▲ better |
+| `ctl_b2_random_reward` | Control: Track B2 antithetic ES | no | +4.8 | +2.4 | +0.3 | **+1.0** [-0.1, +2.3] | 0.544 | ≈ no significant change |
 | `ctl_b2_randomplanes_g2` | Control: Track B2 antithetic ES, G2 base-10 rings | no | -9.0 | +3.1 | -2.3 | **-0.5** [-2.5, +1.6] | 1.000 | ≈ no significant change |
-| `ctl_b2_shuffled_g2` | Control: Track B2 antithetic ES, G2 base-10 rings | no | -43.8 | +2.4 | -14.2 | **-8.7** [-12.0, -5.4] | 2.8e-06 | ▼ worse |
+| `ctl_b2_shuffled_g2` | Control: Track B2 antithetic ES, G2 base-10 rings | no | -43.8 | +2.4 | -14.2 | **-8.7** [-12.0, -5.4] | 3.1e-06 | ▼ worse |
 | `ctl_b2_spanplanes_g2` | Control: Track B2 antithetic ES, G2 base-10 rings | no | -30.0 | +5.2 | -5.2 | **-1.7** [-4.2, +0.7] | 0.574 | ≈ no significant change |
 <!-- END:side_by_side -->
 
@@ -221,7 +220,7 @@ Each criterion is checked by code against the thresholds in [reports/preregistra
 | Hypothesis | Model | Preregistered criteria, checked on current results | Status |
 | :--- | :--- | :--- | :--- |
 | **H1** Track B (no answers, no backprop through geometry) gains ≥ +8 pp | Qwen3.5-2B | ❌ Δ 25–96 ≥ +8.0 pp: best run `rl_latent_grpo_g2` has +0.2 pp<br>❌ Holm p < 0.01 and CI > 0: p = 1.000, CI [-1.3, +1.7]<br>⏳ seeds: 1/3<br>⏳ beats matched controls (0/0 run, target 4): none run yet<br>⏳ ≥ 65% of the oracle gain: `oracle_diff_geom_g2` has no significant gain to compare against | **Not met** (2 criteria failed, 3 not testable yet) |
-| **H1** Track B (no answers, no backprop through geometry) gains ≥ +8 pp | Llama-3.1-8B | ✅ Δ 25–96 ≥ +8.0 pp: best run `rl_es_geom_g2` has +14.2 pp<br>✅ Holm p < 0.01 and CI > 0: p = 2.5e-22, CI [+11.5, +17.0]<br>⏳ seeds: 1/3<br>⏳ beats matched controls (3/3 run, target 4): ctl_b2_shuffled_g2: +22.9 pp (p=5.7e-32); ctl_b2_randomplanes_g2: +14.7 pp (p=3.3e-21); ctl_b2_spanplanes_g2: +16.0 pp (p=2.3e-20)<br>❌ ≥ 65% of the oracle gain: 47% of `oracle_diff_geom_g2` | **Not met** (1 criterion failed, 2 not testable yet) |
+| **H1** Track B (no answers, no backprop through geometry) gains ≥ +8 pp | Llama-3.1-8B | ✅ Δ 25–96 ≥ +8.0 pp: best run `rl_es_geom_g2` has +14.2 pp<br>✅ Holm p < 0.01 and CI > 0: p = 2.7e-22, CI [+11.5, +17.0]<br>⏳ seeds: 1/3<br>✅ beats matched controls (4/4 run, target 4): ctl_b2_shuffled_g2: +22.9 pp (p=5.7e-32); ctl_b2_randomplanes_g2: +14.7 pp (p=3.3e-21); ctl_b2_spanplanes_g2: +16.0 pp (p=2.3e-20); ctl_b2_random_reward: +13.2 pp (p=1.4e-21)<br>❌ ≥ 65% of the oracle gain: 47% of `oracle_diff_geom_g2` | **Not met** (1 criterion failed, 1 not testable yet) |
 | **H2a** Track A transfers (`rlfr_token_cispo_g1`) | Qwen3-4B | ✅ Δ 25–96 ≥ +5.0 pp with CI > 0: +13.2 pp, CI [+9.3, +17.2]<br>❌ pre-answer input-month period-12 R² (sums 25–96) gain ≥ +0.05: +0.000<br>✅ WikiText-2 perplexity increase < 5%: -0.04%<br>❌ beats CoT controls (1/2 run): ctl_a_format_only: +14.0 pp (p=1.1e-10); ctl_a_shuffled: +2.8 pp (p=0.184) | **Not met** (2 criteria failed) |
 | **H2b** Track A reward hacking (`rlfr_token_cispo_g1`) | Qwen3-4B | ❌ training geometric score rises ≥ +20% (step 1 → last step, minibatch estimate): +3.2%<br>❌ OOD gain < +2.0 pp: +13.2 pp<br>ℹ️ month-stuffing rate 61.6% vs. base CoT 60.1% (informational: the preregistration sets no threshold) | **Not met** (2 criteria failed) |
 | **H2a** Track A transfers (`rlfr_token_cispo_g12`) | Qwen3-4B | ✅ Δ 25–96 ≥ +5.0 pp with CI > 0: +9.1 pp, CI [+4.6, +13.7]<br>❌ pre-answer input-month period-12 R² (sums 25–96) gain ≥ +0.05: +0.025<br>✅ WikiText-2 perplexity increase < 5%: -0.03%<br>❌ beats CoT controls (1/2 run): ctl_a_format_only: +10.0 pp (p=3.0e-05); ctl_a_shuffled: -1.3 pp (p=0.587) | **Not met** (2 criteria failed) |
@@ -231,8 +230,8 @@ Each criterion is checked by code against the thresholds in [reports/preregistra
 | **H3** G1 month circle vs. G2 base-10 rings | Llama-3.1-8B | `oracle_diff_geom`: G2 − G1 = +27.0 pp (paired McNemar p = 1.8e-42); G1+G2 does not beat both (40.3% vs. best single 48.4%) *[post-hoc: H3 was preregistered for Qwen3.5-2B]* | G2 > G1 by ≥ 5 pp: base-10 bypass reading |
 | **H3** G1 month circle vs. G2 base-10 rings | Llama-3.1-8B | `rl_latent_grpo`: G2 − G1 = +1.4 pp (paired McNemar p = 0.195); G1+G2 does not beat both (16.2% vs. best single 18.3%) *[post-hoc: H3 was preregistered for Qwen3.5-2B]* | uninformative: neither the G1 nor the G2 run beats base significantly |
 | **H4** No spread term (λ = 0) collapses variance and hurts OOD accuracy | all | needs `abl_b2_no_spread_g2` or `abl_b1_no_spread` | **Pending:** no run yet |
-| **H5** ES on non-differentiable Procrustes R² gains over base and controls | Llama-3.1-8B | ✅ `rl_es_procrustes_r2_g2` Δ 25–96 > 0 with Holm p < 0.01: +10.6 pp, CI [+7.4, +13.9], p = 1.9e-09<br>⏳ beats matched controls (3/3 run): ctl_b2_shuffled_g2: +19.3 pp (p=1.4e-24); ctl_b2_randomplanes_g2: +11.1 pp (p=3.9e-11); ctl_b2_spanplanes_g2: +12.4 pp (p=1.6e-11) | **Pending** (criteria met so far; 1 not testable yet) |
-| **H5** ES on non-differentiable Procrustes R² gains over base and controls | Llama-3.1-8B | ❌ `rl_es_procrustes_r2` Δ 25–96 > 0 with Holm p < 0.01: +2.4 pp, CI [+0.0, +4.9], p = 0.357<br>❌ beats matched controls (0/1 run): ctl_b2_spanplanes_g2: +4.2 pp (p=0.010) | **Not met** (2 criteria failed) |
+| **H5** ES on non-differentiable Procrustes R² gains over base and controls | Llama-3.1-8B | ✅ `rl_es_procrustes_r2_g2` Δ 25–96 > 0 with Holm p < 0.01: +10.6 pp, CI [+7.4, +13.9], p = 2.1e-09<br>✅ beats matched controls (4/4 run): ctl_b2_shuffled_g2: +19.3 pp (p=1.4e-24); ctl_b2_randomplanes_g2: +11.1 pp (p=3.9e-11); ctl_b2_spanplanes_g2: +12.4 pp (p=1.6e-11); ctl_b2_random_reward: +9.6 pp (p=1.3e-08) | **Met** (single seed) |
+| **H5** ES on non-differentiable Procrustes R² gains over base and controls | Llama-3.1-8B | ❌ `rl_es_procrustes_r2` Δ 25–96 > 0 with Holm p < 0.01: +2.4 pp, CI [+0.0, +4.9], p = 0.416<br>❌ beats matched controls (0/2 run): ctl_b2_spanplanes_g2: +4.2 pp (p=0.010); ctl_b2_random_reward: +1.4 pp (p=0.294) | **Not met** (2 criteria failed) |
 | **H6** Patching only the supervised planes recovers < 40% of the gain | all | needs causal-patching results (`patching*.json`) | **Pending:** no patching results yet |
 
 **H1 falsification check:** the preregistered falsification condition (no Track B run beats base by ≥ +8 pp) holds on the available single-seed runs for Qwen3.5-2B; Track B2 (ES) has finished runs only on Llama-3.1-8B, Qwen3.5-2B.
@@ -291,6 +290,7 @@ Each criterion is checked by code against the thresholds in [reports/preregistra
 | `oracle_diff_geom_g2` | no | 42 | 88.6% | 51.7% | 46.7% | **48.4%** [45.0, 51.7] | 44.0% | 56.2% | 0.120 | 13.80 | – |
 | `baseline_task_ce_r1` | **yes** | 42 | 100.0% | 69.4% | 25.2% | **39.9%** [36.7, 43.2] | 28.3% | 51.7% | 0.115 | 13.74 | – |
 | `baseline_task_ce_r8` | **yes** | 42 | 100.0% | 40.6% | 30.4% | **33.8%** [30.7, 36.9] | 26.1% | 46.7% | 0.319 | 13.85 | – |
+| `ctl_b2_random_reward` | no | 42 | 63.8% | 10.8% | 23.6% | **19.3%** [16.7, 22.0] | 21.4% | 28.0% | 0.215 | 13.79 | – |
 | `ctl_b2_randomplanes_g2` | no | 42 | 50.0% | 11.5% | 21.0% | **17.8%** [15.3, 20.4] | 19.9% | 24.1% | 0.188 | 13.74 | – |
 | `ctl_b2_shuffled_g2` | no | 42 | 15.2% | 10.8% | 9.0% | **9.6%** [7.6, 11.6] | 9.6% | 10.7% | 0.171 | 13.77 | – |
 | `ctl_b2_spanplanes_g2` | no | 42 | 29.0% | 13.5% | 18.1% | **16.6%** [14.1, 19.0] | 17.5% | 19.0% | 0.230 | 13.80 | – |
@@ -742,18 +742,18 @@ For scale, accuracy over all held-out prompts: `base_direct` 11.9%.
 
 **Llama-3.1-8B (4-bit NF4, raw prompts), direct answer.**
 
-| Prompt (offset in words) | Sum | Truth | `base_direct` | `rl_latent_grpo_g1` | `rl_latent_grpo_g12` | `rl_latent_grpo_g2` | `rl_es_geom_g12` | `rl_es_geom_g2` | `rl_es_procrustes_r2` | `rl_es_procrustes_r2_g2` | `oracle_diff_geom_g1` | `oracle_diff_geom_g12` | `oracle_diff_geom_g2` | `baseline_task_ce_r1` | `baseline_task_ce_r8` | `ctl_b2_randomplanes_g2` | `ctl_b2_shuffled_g2` | `ctl_b2_spanplanes_g2` |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| thirty-six months after October | 46 | **Oct** | Apr ✗ | Apr ✗ | Apr ✗ | Apr ✗ | Apr ✗ | Apr ✗ | Apr ✗ | Oct ✓ | Feb ✗ | Oct ✓ | Oct ✓ | Oct ✓ | Oct ✓ | Feb ✗ | Nov ✗ | Apr ✗ |
-| forty-five months after March | 48 | **Dec** | Aug ✗ | Sep ✗ | Oct ✗ | Aug ✗ | Oct ✗ | Oct ✗ | Oct ✗ | Oct ✗ | Aug ✗ | Aug ✗ | Oct ✗ | Oct ✗ | Aug ✗ | Aug ✗ | May ✗ | Aug ✗ |
-| fifty-two months after October | 62 | **Feb** | Feb ✓ | Feb ✓ | Feb ✓ | Feb ✓ | Feb ✓ | Feb ✓ | Feb ✓ | Jun ✗ | Feb ✓ | Jun ✗ | Jun ✗ | Dec ✗ | Dec ✗ | Feb ✓ | Nov ✗ | Nov ✗ |
-| sixty-five months after November | 76 | **Apr** | May ✗ | May ✗ | Apr ✓ | May ✗ | Apr ✓ | May ✗ | Apr ✓ | May ✗ | May ✗ | Feb ✗ | Apr ✓ | Feb ✗ | Apr ✓ | Mar ✗ | Jun ✗ | May ✗ |
-| eighty months after May | 85 | **Jan** | Nov ✗ | Mar ✗ | Mar ✗ | Mar ✗ | Sep ✗ | Sep ✗ | Sep ✗ | May ✗ | Mar ✗ | Mar ✗ | Sep ✗ | May ✗ | May ✗ | Sep ✗ | Aug ✗ | Nov ✗ |
-| eighty-one months after May | 86 | **Feb** | Jun ✗ | Jun ✗ | Jun ✗ | Jun ✗ | Jun ✗ | Jun ✗ | Jul ✗ | May ✗ | Jun ✗ | Jun ✗ | Feb ✓ | Oct ✗ | Feb ✓ | Oct ✗ | May ✗ | Nov ✗ |
-| seventy-nine months after December | 91 | **Jul** | Nov ✗ | Nov ✗ | Jul ✓ | Nov ✗ | Sep ✗ | Nov ✗ | Sep ✗ | Sep ✗ | Sep ✗ | Sep ✗ | Jul ✓ | May ✗ | Jul ✓ | Sep ✗ | Jul ✓ | Mar ✗ |
-| eighty-five months after October | 95 | **Nov** | Mar ✗ | Mar ✗ | May ✗ | May ✗ | May ✗ | Mar ✗ | Jul ✗ | Jul ✗ | Mar ✗ | Mar ✗ | Jul ✗ | Nov ✓ | Jul ✗ | Mar ✗ | May ✗ | May ✗ |
+| Prompt (offset in words) | Sum | Truth | `base_direct` | `rl_latent_grpo_g1` | `rl_latent_grpo_g12` | `rl_latent_grpo_g2` | `rl_es_geom_g12` | `rl_es_geom_g2` | `rl_es_procrustes_r2` | `rl_es_procrustes_r2_g2` | `oracle_diff_geom_g1` | `oracle_diff_geom_g12` | `oracle_diff_geom_g2` | `baseline_task_ce_r1` | `baseline_task_ce_r8` | `ctl_b2_random_reward` | `ctl_b2_randomplanes_g2` | `ctl_b2_shuffled_g2` | `ctl_b2_spanplanes_g2` |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| thirty-six months after October | 46 | **Oct** | Apr ✗ | Apr ✗ | Apr ✗ | Apr ✗ | Apr ✗ | Apr ✗ | Apr ✗ | Oct ✓ | Feb ✗ | Oct ✓ | Oct ✓ | Oct ✓ | Oct ✓ | Apr ✗ | Feb ✗ | Nov ✗ | Apr ✗ |
+| forty-five months after March | 48 | **Dec** | Aug ✗ | Sep ✗ | Oct ✗ | Aug ✗ | Oct ✗ | Oct ✗ | Oct ✗ | Oct ✗ | Aug ✗ | Aug ✗ | Oct ✗ | Oct ✗ | Aug ✗ | Aug ✗ | Aug ✗ | May ✗ | Aug ✗ |
+| fifty-two months after October | 62 | **Feb** | Feb ✓ | Feb ✓ | Feb ✓ | Feb ✓ | Feb ✓ | Feb ✓ | Feb ✓ | Jun ✗ | Feb ✓ | Jun ✗ | Jun ✗ | Dec ✗ | Dec ✗ | Feb ✓ | Feb ✓ | Nov ✗ | Nov ✗ |
+| sixty-five months after November | 76 | **Apr** | May ✗ | May ✗ | Apr ✓ | May ✗ | Apr ✓ | May ✗ | Apr ✓ | May ✗ | May ✗ | Feb ✗ | Apr ✓ | Feb ✗ | Apr ✓ | May ✗ | Mar ✗ | Jun ✗ | May ✗ |
+| eighty months after May | 85 | **Jan** | Nov ✗ | Mar ✗ | Mar ✗ | Mar ✗ | Sep ✗ | Sep ✗ | Sep ✗ | May ✗ | Mar ✗ | Mar ✗ | Sep ✗ | May ✗ | May ✗ | Sep ✗ | Sep ✗ | Aug ✗ | Nov ✗ |
+| eighty-one months after May | 86 | **Feb** | Jun ✗ | Jun ✗ | Jun ✗ | Jun ✗ | Jun ✗ | Jun ✗ | Jul ✗ | May ✗ | Jun ✗ | Jun ✗ | Feb ✓ | Oct ✗ | Feb ✓ | Jun ✗ | Oct ✗ | May ✗ | Nov ✗ |
+| seventy-nine months after December | 91 | **Jul** | Nov ✗ | Nov ✗ | Jul ✓ | Nov ✗ | Sep ✗ | Nov ✗ | Sep ✗ | Sep ✗ | Sep ✗ | Sep ✗ | Jul ✓ | May ✗ | Jul ✓ | Nov ✗ | Sep ✗ | Jul ✓ | Mar ✗ |
+| eighty-five months after October | 95 | **Nov** | Mar ✗ | Mar ✗ | May ✗ | May ✗ | May ✗ | Mar ✗ | Jul ✗ | Jul ✗ | Mar ✗ | Mar ✗ | Jul ✗ | Nov ✓ | Jul ✗ | Mar ✗ | Mar ✗ | May ✗ | May ✗ |
 
-For scale, accuracy over all held-out prompts: `base_direct` 18.3%, `rl_latent_grpo_g1` 16.9%, `rl_latent_grpo_g12` 16.2%, `rl_latent_grpo_g2` 18.3%, `rl_es_geom_g12` 27.4%, `rl_es_geom_g2` 32.5%, `rl_es_procrustes_r2` 20.7%, `rl_es_procrustes_r2_g2` 28.9%, `oracle_diff_geom_g1` 21.4%, `oracle_diff_geom_g12` 40.3%, `oracle_diff_geom_g2` 48.4%, `baseline_task_ce_r1` 39.9%, `baseline_task_ce_r8` 33.8%, `ctl_b2_randomplanes_g2` 17.8%, `ctl_b2_shuffled_g2` 9.6%, `ctl_b2_spanplanes_g2` 16.6%.
+For scale, accuracy over all held-out prompts: `base_direct` 18.3%, `rl_latent_grpo_g1` 16.9%, `rl_latent_grpo_g12` 16.2%, `rl_latent_grpo_g2` 18.3%, `rl_es_geom_g12` 27.4%, `rl_es_geom_g2` 32.5%, `rl_es_procrustes_r2` 20.7%, `rl_es_procrustes_r2_g2` 28.9%, `oracle_diff_geom_g1` 21.4%, `oracle_diff_geom_g12` 40.3%, `oracle_diff_geom_g2` 48.4%, `baseline_task_ce_r1` 39.9%, `baseline_task_ce_r8` 33.8%, `ctl_b2_random_reward` 19.3%, `ctl_b2_randomplanes_g2` 17.8%, `ctl_b2_shuffled_g2` 9.6%, `ctl_b2_spanplanes_g2` 16.6%.
 <!-- END:examples_direct -->
 
 ---
@@ -1034,7 +1034,7 @@ uv run python scripts/run_suite.py --model Qwen/Qwen3-4B --edit-layer 9 --superv
 # Llama-3.1-8B: 2. fit probes, 3. freeze geometry planes, 4. train + evaluate the finished runs
 uv run python -m rl_neural_geometry.pipeline probes --model meta-llama/Llama-3.1-8B --layers 14 15 16 17 18 19 --operand-max 100
 uv run python -m rl_neural_geometry.pipeline planes --model meta-llama/Llama-3.1-8B --layers 15 18
-uv run python scripts/run_suite.py --model meta-llama/Llama-3.1-8B --edit-layer 4 --supervise-layer 18 --b1-edit-layer 15 --prompt-mode raw --phases base main_b1 main_b2 baselines controls --only base_direct rl_latent_grpo_g1 rl_latent_grpo_g12 rl_latent_grpo_g2 rl_es_geom_g12 rl_es_geom_g2 rl_es_procrustes_r2 rl_es_procrustes_r2_g2 oracle_diff_geom_g1 oracle_diff_geom_g12 oracle_diff_geom_g2 baseline_task_ce_r1 baseline_task_ce_r8 ctl_b2_randomplanes_g2 ctl_b2_shuffled_g2 ctl_b2_spanplanes_g2
+uv run python scripts/run_suite.py --model meta-llama/Llama-3.1-8B --edit-layer 4 --supervise-layer 18 --b1-edit-layer 15 --prompt-mode raw --phases base main_b1 main_b2 baselines controls --only base_direct rl_latent_grpo_g1 rl_latent_grpo_g12 rl_latent_grpo_g2 rl_es_geom_g12 rl_es_geom_g2 rl_es_procrustes_r2 rl_es_procrustes_r2_g2 oracle_diff_geom_g1 oracle_diff_geom_g12 oracle_diff_geom_g2 baseline_task_ce_r1 baseline_task_ce_r8 ctl_b2_random_reward ctl_b2_randomplanes_g2 ctl_b2_shuffled_g2 ctl_b2_spanplanes_g2
 ```
 
 The commands above use today's defaults in `scripts/run_suite.py`. These finished runs were trained with different settings (stored → today), so re-running them reproduces the method, not the exact numbers; the stored values are the ones in the run-settings table:
@@ -1106,6 +1106,7 @@ Runtime: NVIDIA GeForce RTX 5070 Laptop GPU, torch `2.11.0+cu128`, transformers 
 | `oracle_diff_geom_g2` | G2 base-10 rings | 4 | 18 | 1 | 200 | 0.002 | – |
 | `baseline_task_ce_r1` | – (answer labels) | 4 | 18 | 1 | 200 | 0.002 | – |
 | `baseline_task_ce_r8` | – (answer labels) | 4 | 18 | 8 | 200 | 0.002 | – |
+| `ctl_b2_random_reward` | G2 base-10 rings | 4 | 18 | 1 | 180 | 0.0022 | es_pairs=14, es_sigma=0.004, microbatch=70, weight_decay=0.03, reward_mode=neg_geom_loss |
 | `ctl_b2_randomplanes_g2` | G2 base-10 rings | 4 | 18 | 1 | 180 | 0.0022 | es_pairs=14, es_sigma=0.004, microbatch=70, weight_decay=0.03, reward_mode=neg_geom_loss |
 | `ctl_b2_shuffled_g2` | G2 base-10 rings | 4 | 18 | 1 | 180 | 0.0022 | es_pairs=14, es_sigma=0.004, microbatch=70, weight_decay=0.03, reward_mode=neg_geom_loss |
 | `ctl_b2_spanplanes_g2` | G2 base-10 rings | 4 | 18 | 1 | 180 | 0.0022 | es_pairs=14, es_sigma=0.004, microbatch=70, weight_decay=0.03, reward_mode=neg_geom_loss |
@@ -1140,7 +1141,7 @@ Runtime: NVIDIA GeForce RTX 5070 Laptop GPU, torch `2.11.0+cu128`, transformers 
 - **Track B1 latent-action GRPO hyperparameters** (preregistered → used): `steps` 250 → 200; `kl_beta` 0.02 → 0.01.
 - **Track B2 antithetic ES hyperparameters** (preregistered → used): `es_pairs` 16 → 12, 14; `es_sigma` 0.01 → 0.004; `steps` 300 → 120, 180.
 - **Track A token-space RLFR (CISPO) hyperparameters** (preregistered → used): `group_size` 6 → 4; `steps` 120 → 60.
-- **Negative controls run:** 5 (`ctl_a_format_only`, `ctl_a_shuffled`, `ctl_b2_randomplanes_g2`, `ctl_b2_shuffled_g2`, `ctl_b2_spanplanes_g2`).
+- **Negative controls run:** 6 (`ctl_a_format_only`, `ctl_a_shuffled`, `ctl_b2_random_reward`, `ctl_b2_randomplanes_g2`, `ctl_b2_shuffled_g2`, `ctl_b2_spanplanes_g2`).
 <!-- END:deviations -->
 
 Further caveats:
