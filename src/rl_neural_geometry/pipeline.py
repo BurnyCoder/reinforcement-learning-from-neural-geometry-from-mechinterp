@@ -723,13 +723,13 @@ def phase_causal_patching(
     sum_keys = [f"sum__p{p}" for p in (2, 5, 10, 20) if f"sum__p{p}" in canon_planes]
     all_g2_keys = sorted(set(sup_keys) | set(sum_keys))
 
-    # Load donor adapter or latent policy
+    # Load donor adapter or latent policy (factory so the @contextmanager can be entered multiple times!)
     if (run_dir / "latent_policy.safetensors").is_file():
         pol, e_layer = load_latent_policy(run_dir / "latent_policy.safetensors", device="cuda")
-        donor_ctx = attached_latent_policy(model, pol, e_layer)
+        make_donor_ctx = lambda: attached_latent_policy(model, pol, e_layer)
     else:
         params, scaling = load_adapter(run_dir / "adapter.safetensors", device="cuda")
-        donor_ctx = attached(model, params, scaling)
+        make_donor_ctx = lambda: attached(model, params, scaling)
 
     # Reuse unmodified base activations across multiple donor adapters at the same (layer, site, prompt_mode)
     cache_key = f"{prompt_mode}:L{supervise_layer}:{site}"
@@ -742,7 +742,7 @@ def phase_causal_patching(
         if base_cache is not None:
             base_cache[cache_key] = (base_accs, base_states)
 
-    with donor_ctx:
+    with make_donor_ctx():
         donor_accs, donor_states, _ = patching.score_with_subspace_patch(
             model, tok, eval_prompts, eval_ans, eval_sums, spec, supervise_layer, site
         )
@@ -778,7 +778,7 @@ def phase_causal_patching(
     # 1. Patch ONLY supervised circular planes into base (Todd et al. Table 6; preregistered H6 test)
     accs_p, _, _ = patching.score_with_subspace_patch(
         model, tok, eval_prompts, eval_ans, eval_sums, spec, supervise_layer, site,
-        donor_states=donor_states, basis=planes_basis,
+        donor_states=donor_states, basis=planes_basis, own_states=base_states,
     )
     _record("base_from_donor_planes", accs_p)
 
@@ -786,13 +786,13 @@ def phase_causal_patching(
     if sum_basis is not None:
         accs_sum, _, _ = patching.score_with_subspace_patch(
             model, tok, eval_prompts, eval_ans, eval_sums, spec, supervise_layer, site,
-            donor_states=donor_states, basis=sum_basis,
+            donor_states=donor_states, basis=sum_basis, own_states=base_states,
         )
         _record("base_from_donor_sum_planes", accs_sum)
     if all_g2_basis is not None and len(all_g2_keys) > len(sup_keys):
         accs_all, _, _ = patching.score_with_subspace_patch(
             model, tok, eval_prompts, eval_ans, eval_sums, spec, supervise_layer, site,
-            donor_states=donor_states, basis=all_g2_basis,
+            donor_states=donor_states, basis=all_g2_basis, own_states=base_states,
         )
         _record("base_from_donor_all_g2_planes", accs_all)
 
@@ -800,7 +800,7 @@ def phase_causal_patching(
     eye_basis = torch.eye(base_states.shape[1], dtype=torch.float32)
     accs_full, _, _ = patching.score_with_subspace_patch(
         model, tok, eval_prompts, eval_ans, eval_sums, spec, supervise_layer, site,
-        donor_states=donor_states, basis=eye_basis,
+        donor_states=donor_states, basis=eye_basis, own_states=base_states,
     )
     _record("base_from_donor_full_state", accs_full)
 
@@ -809,7 +809,7 @@ def phase_causal_patching(
         rb = patching.random_subspace(base_states.shape[1], planes_rank, seed=rseed)
         accs_r, _, _ = patching.score_with_subspace_patch(
             model, tok, eval_prompts, eval_ans, eval_sums, spec, supervise_layer, site,
-            donor_states=donor_states, basis=rb,
+            donor_states=donor_states, basis=rb, own_states=base_states,
         )
         _record(f"base_from_donor_random_s{rseed}", accs_r)
 
@@ -818,7 +818,7 @@ def phase_causal_patching(
         db = patching.difference_subspace(base_states, donor_states, rank=k, centered=True)
         accs_d, _, _ = patching.score_with_subspace_patch(
             model, tok, eval_prompts, eval_ans, eval_sums, spec, supervise_layer, site,
-            donor_states=donor_states, basis=db,
+            donor_states=donor_states, basis=db, own_states=base_states,
         )
         _record(f"base_from_donor_diff_k{k}", accs_d)
 
@@ -832,23 +832,23 @@ def phase_causal_patching(
         syn_states = patching.synthetic_group_mean_states(donor_states, grp)
         accs_s, _, _ = patching.score_with_subspace_patch(
             model, tok, eval_prompts, eval_ans, eval_sums, spec, supervise_layer, site,
-            donor_states=syn_states, basis=db16,
+            donor_states=syn_states, basis=db16, own_states=base_states,
         )
         _record(f"synthetic_mean_{var_name}_in_diff_k16", accs_s)
 
     # 5. Necessity checks: ablate supervised planes and emergent sum planes inside donor (patch base into donor)
-    with donor_ctx:
+    with make_donor_ctx():
         accs_ablate, _, _ = patching.score_with_subspace_patch(
             model, tok, eval_prompts, eval_ans, eval_sums, spec, supervise_layer, site,
-            donor_states=base_states, basis=planes_basis,
+            donor_states=base_states, basis=planes_basis, own_states=donor_states,
         )
     _record("donor_ablate_planes_to_base", accs_ablate)
 
     if sum_basis is not None:
-        with donor_ctx:
+        with make_donor_ctx():
             accs_ablate_sum, _, _ = patching.score_with_subspace_patch(
                 model, tok, eval_prompts, eval_ans, eval_sums, spec, supervise_layer, site,
-                donor_states=base_states, basis=sum_basis,
+                donor_states=base_states, basis=sum_basis, own_states=donor_states,
             )
         _record("donor_ablate_sum_planes_to_base", accs_ablate_sum)
 

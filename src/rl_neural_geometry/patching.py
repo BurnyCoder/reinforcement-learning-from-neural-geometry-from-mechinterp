@@ -98,6 +98,7 @@ def score_with_subspace_patch(
     donor_states: torch.Tensor | None = None,  # [N, d] on CPU
     basis: torch.Tensor | None = None,         # [d, r] orthonormal on CPU
     batch_size: int = 32,
+    own_states: torch.Tensor | None = None,    # optional pre-captured recipient states [N, d] to skip redundant forward pass
 ) -> tuple[dict[str, float], torch.Tensor, np.ndarray]:
     """Patch `h <- h - Q Q^T h + Q Q^T h_donor` at (layer, site) and evaluate month accuracy."""
     if month_spec["single_token_ids"] is None:
@@ -113,10 +114,13 @@ def score_with_subspace_patch(
                 enc = tokenizer(prompts[s : s + batch_size], return_tensors="pt", padding=True).to(device)
                 n = enc["input_ids"].shape[0]
                 if donor_states is not None and basis is not None:
-                    patch.replacement = None
-                    model(input_ids=enc["input_ids"], attention_mask=enc["attention_mask"], use_cache=False)
-                    own = patch.captured  # [n, d] CPU float32
-                    assert own is not None
+                    if own_states is not None:
+                        own = own_states[s : s + n].float()
+                    else:
+                        patch.replacement = None
+                        model(input_ids=enc["input_ids"], attention_mask=enc["attention_mask"], use_cache=False)
+                        own = patch.captured  # [n, d] CPU float32
+                        assert own is not None
                     donor_mb = donor_states[s : s + n].float()
                     patch.replacement = own - (own @ basis) @ basis.T + (donor_mb @ basis) @ basis.T
                 logits = model(input_ids=enc["input_ids"], attention_mask=enc["attention_mask"], use_cache=False).logits[:, -1, :].float()
