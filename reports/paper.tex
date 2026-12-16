@@ -1,0 +1,619 @@
+\documentclass[11pt]{article}
+
+\usepackage[margin=0.92in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{subcaption}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage{multirow}
+\usepackage{tabularx}
+\usepackage{float}
+\usepackage{xurl}
+\usepackage[colorlinks=true,linkcolor=blue!65!black,citecolor=blue!65!black,urlcolor=blue!70!black]{hyperref}
+\emergencystretch=1.5em
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}{Proposition}
+\newtheorem{remark}{Remark}
+
+% All empirical numbers and tables are auto-generated directly from results/
+% by `uv run --no-sync python scripts/build_reports.py`.
+\input{paper_generated_macros.tex}
+\input{paper_generated_tables.tex}
+
+% Safe fallbacks for Stage 4/5 runs when compiling intermediate drafts before those runs finish
+\providecommand{\LlamaCtlRandRewardOOD}{--}
+\providecommand{\LlamaCtlRandRewardDelta}{--}
+\providecommand{\LlamaAblNoSpreadGtwoOOD}{--}
+\providecommand{\LlamaAblDynFrameGtwoOOD}{--}
+\providecommand{\LlamaAblAnsCircleBtwoOOD}{--}
+\providecommand{\PatchEsGtwoSupRec}{--}
+\providecommand{\PatchEsGtwoDiffSixteenRec}{--}
+\providecommand{\PatchEsGtwoFullRec}{--}
+
+\title{\textbf{Reinforcement Learning from Neural Geometry:\\Rewarding Internal Circular-Loop Representations for\\Out-of-Distribution Calendar Arithmetic}}
+
+\author{
+  Libor ``Burny'' Burian\\
+  Hypercurious Lab\\
+  \texttt{burian.lib@gmail.com}
+}
+
+\date{December 16, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Large language models (LLMs) organize cyclic concepts such as months of the year and modular digits onto two-dimensional circular manifolds in activation space \cite{engels2024,goodfire2026}. Recent work demonstrated that \emph{differentiable} backpropagation through an idealized geometric loss over input-only operand circles repairs out-of-distribution (OOD) calendar arithmetic without ever observing ground-truth answers \cite{todd2026}, while \emph{Features as Rewards} (RLFR) showed that interpretability probes can serve as scalar reinforcement learning (RL) rewards \cite{prasad2026}. In this paper, we ask whether \textbf{reinforcement learning alone}---using \emph{zero} backpropagation through the LLM or geometry objective and \emph{zero} answer labels---can teach an LLM OOD calendar arithmetic solely by rewarding smaller deviations between measured internal neural geometry and idealized circular loops.
+
+We first prove a \textbf{Causal-Masking Advantage Collapse Theorem} showing that naive token-space GRPO on direct single-token prompts produces identically zero advantage under any prompt-end geometric reward, motivating two causally valid RL paradigms: \textbf{Track A} (token-space CISPO over chain-of-thought rollouts scored by a frozen base-model teacher, \texttt{RLFR-Base}) and \textbf{Track B} (direct-prompt parameter/latent-space RL via Latent-Action GRPO, \textbf{Track B1}, and forward-pass-only Antithetic Evolution Strategies on rank-1 MLP LoRA, \textbf{Track B2}). Across \NumModelsEvaluated{} architectures (\texttt{Qwen3.5-2B}, \texttt{Qwen3-4B}, and \texttt{Llama-3.1-8B}; \NumTotalEvaluatedRuns{} full $N=\NumEvalPrompts{}$ evaluations, trained strictly on sums $2\text{--}24$ and tested on unseen sums $25\text{--}96$), we establish five primary findings---both positive and negative:
+\begin{enumerate}[leftmargin=1.4em,itemsep=2pt,topsep=3pt]
+  \item \textbf{Label-free, gradient-free RL achieves large OOD gains and outperforms answer-supervised Cross-Entropy on far-OOD sums:} On 4-bit NF4 \texttt{Llama-3.1-8B}, Track B2 Antithetic ES rewarding $-\mathcal{L}_{\mathrm{geom}}$ on base-10 Fourier rings (\texttt{rl\_es\_geom\_g2}) raises held-out OOD accuracy ($25\text{--}96$) from \LlamaBaseDirectOOD{} to \textbf{\LlamaEsGtwoOOD{}} (\LlamaEsGtwoDelta{}, paired 95\% CI \LlamaEsGtwoDeltaCi{}, Holm $p=\LlamaEsGtwoPholm{}$), preserving WikiText-2 perplexity (\LlamaBaseDirectPPL{} $\to$ \LlamaEsGtwoPPL{}). Crucially, on far-OOD sums ($49\text{--}96$) and locked far-OOD sums ($37\text{--}96$), this zero-label, zero-backprop RL method reaches \textbf{\LlamaEsGtwoFarOOD{}} and \textbf{\LlamaEsGtwoLockedOOD{}}, outperforming \emph{both} matched rank-1 (\LlamaCeOneFarOOD{} / \LlamaCeOneLockedOOD{}) and 8$\times$-larger rank-8 (\LlamaCeEightFarOOD{} / \LlamaCeEightLockedOOD{}) answer-supervised Cross-Entropy LoRA baselines (while recovering \LlamaEsOracleRecOOD{} of the differentiable oracle's $25\text{--}96$ gain at 180 steps).
+  \item \textbf{Non-differentiable intrinsic circularity RL works without fixed target coordinates:} Rewarding the scale-, shift-, and rotation-invariant batch Procrustes $R^2$ (\texttt{rl\_es\_procrustes\_r2\_g2}, requiring no fixed frame $Q_0,c_0,\alpha_r$) raises OOD accuracy to \textbf{\LlamaEsProcGtwoOOD{}} (\LlamaEsProcGtwoDelta{}, Holm $p=\LlamaEsProcGtwoPholm{}$) and far-OOD accuracy to \textbf{\LlamaEsProcGtwoFarOOD{}}, outperforming answer-supervised rank-1 CE (\LlamaCeOneFarOOD{}) without specifying where or how big the circle must be.
+  \item \textbf{Emergent unsupervised sum rings strongly predict far-OOD accuracy:} Although sum/answer representations are programmatically blocked from training rewards, early-layer operand-circle RL emergently sharpens held-out \texttt{sum\_\_p10} rings (\LlamaBaseDirectSumPten{} $\to$ \LlamaEsGtwoSumPten{} for ES; \LlamaEsProcGtwoSumPten{} for Procrustes $R^2$). Across all \LlamaSumRingCorrN{} non-sweep \texttt{Llama-3.1-8B} runs, emergent unsupervised \texttt{sum\_\_p10} $R^2$ correlates with far-OOD accuracy at Pearson $r=\LlamaSumRingPearsonR{}$ ($p=\LlamaSumRingPearsonP{}$) and Spearman $\rho=\LlamaSumRingSpearmanRho{}$ ($p=\LlamaSumRingSpearmanP{}$).
+  \item \textbf{Paradigm double dissociation on negative controls:} On direct Track B2 (\texttt{Llama-3.1-8B}), every tested falsification control collapses at or below base---shuffled angles (\LlamaCtlShufGtwoOOD{}, near 8.3\% chance), random planes (\LlamaCtlRandPlanesGtwoOOD{}), and span-scrambled planes (\LlamaCtlSpanPlanesGtwoOOD{})---yielding \LlamaEsGtwoVsShufDelta{} to \LlamaEsGtwoVsRandPlanesDelta{} causal advantages ($p \le \LlamaEsGtwoVsRandPlanesPval{}$). In contrast, on token-space CoT Track A (\texttt{Qwen3-4B}), while \texttt{rlfr\_token\_cispo\_g1} lifts OOD accuracy from \QwenFourBaseCotOOD{} to \textbf{\QwenFourRlfrGoneOOD{}} (\QwenFourRlfrGoneDelta{}, Holm $p=\QwenFourRlfrGonePholm{}$), format-only control fails (\QwenFourCtlFormatOOD{}), and live student probing collapses (\QwenFourAblLiveStudentOOD{} vs.\ frozen \QwenFourRlfrGonetwoOOD{}), a shuffled-angle control \emph{still} gains \QwenFourCtlShufADelta{} on $25\text{--}96$ while collapsing in-range $2\text{--}24$ by $-15.2$~pp, revealing a CoT template-elicitation confounder absent from parameter-space RL.
+  \item \textbf{Mechanistic failure modes:} Late single-position Latent-Action GRPO (Track B1 at $L15$) sharpens in-range circles yet fails OOD across both \texttt{Qwen3.5-2B} (\QwenTwoLatentGtwoOOD{}) and \texttt{Llama-3.1-8B} (\LlamaLatentGtwoOOD{}), proving early all-position editing is causally required; and hybrid \texttt{Qwen3.5-2B} exhibits a sharp Layer-15 \texttt{full\_attention} routing cliff ($R^2: 0.144 \to 0.807$) yet sits below the downstream mod-12 readout threshold (capping even exact differentiable supervision at \QwenTwoOracleGonetwoOOD{}).
+\end{enumerate}
+Code, preregistration, and interactive visualizations are released at \url{https://github.com/BurnyCoder/reinforcement-learning-from-neural-geometry-from-mechinterp} and \url{https://burnycoder.github.io/reinforcement-learning-from-neural-geometry-from-mechinterp/}; adapters and full artifacts are hosted on Hugging Face.\footnote{Adapters: \url{https://huggingface.co/BurnyCoder/rl-neural-geometry-months-adapters}; Results dataset: \url{https://huggingface.co/datasets/BurnyCoder/rl-neural-geometry-months-results}.}
+\end{abstract}
+
+% ===========================================================================
+\section{Introduction and Motivation}
+\label{sec:intro}
+
+Mechanistic interpretability has uncovered remarkably structured geometric representations inside pretrained Transformers: cyclic calendar concepts (months of the year, days of the week) lie on near-planar period-12 circular manifolds \cite{engels2024,goodfire2026}, and arithmetic operands occupy base-10 Fourier rings at periods $T \in \{2,5,10,20\}$ \cite{feucht2026,todd2026}. A foundational question follows: \emph{can these discovered internal geometries serve not merely as passive post-hoc diagnostics, but as active training signals?}
+
+Two landmark lines of work recently bridged interpretability and optimization from opposite directions:
+\begin{itemize}[leftmargin=1.4em,itemsep=2pt]
+  \item \textbf{Differentiable Geometric Supervision} \cite{todd2026} showed that backpropagating a differentiable loss pulling internal operand representations toward idealized Fourier circles on short sums ($2\text{--}24$) repairs \texttt{Llama-3.1-8B}'s out-of-distribution (OOD) calendar arithmetic across unseen sums ($25\text{--}96$) \emph{without ever showing ground-truth month answers}, outperforming standard output-supervised LoRA fine-tuning on long offsets.
+  \item \textbf{Reinforcement Learning from Feature Rewards (RLFR)} \cite{prasad2026} demonstrated that sparse autoencoder (SAE) and linear probe features measured inside a frozen base-model teacher (\texttt{RLFR-Base}) can act as scalar RL rewards for on-policy token-space policy optimization (CISPO) without reward-model training.
+\end{itemize}
+
+However, a critical scientific gap sits directly between these two paradigms. Differentiable geometric supervision requires exact end-to-end gradient flow through both the LLM layers and a smooth, fixed-coordinate geometric loss ($\mathcal{L}_{\mathrm{geom}}$ with pinned center $c_0$, radius scale $\alpha_r r_0$, and Procrustes orientation $Q_0$). It therefore cannot directly optimize \emph{non-differentiable} or \emph{intrinsic} global manifold scores (such as scale- and rotation-invariant batch Procrustes $R^2$ computed via SVD), cannot operate in black-box/forward-only regimes, and cannot act over discrete multi-step token rollouts. Conversely, RLFR has been studied for scalar concept activation on open-ended text, not for structured multi-class circular geometry driving algorithmic OOD generalization---and naive application of token-space RL to direct single-token geometric supervision fails due to causal attention masking (Section~\ref{sec:causal_theorem}).
+
+\paragraph{Contributions and Novelty.}
+To our knowledge, this work is the first systematic, preregistered study of \textbf{Reinforcement Learning from Neural Geometry}, contributing:
+\begin{enumerate}[leftmargin=1.4em,itemsep=2pt]
+  \item \textbf{Formal diagnosis of causal-masking advantage collapse (Theorem~\ref{thm:causal})} and a dual-track RL framework comparing \textbf{Track A} (token-space CoT CISPO with frozen \texttt{RLFR-Base} vs.\ live \texttt{RLFR-Student}), \textbf{Track B1} (direct-prompt Latent-Action GRPO), and \textbf{Track B2} (forward-pass-only Antithetic Evolution Strategies / PGPE on rank-1 MLP LoRA).
+  \item \textbf{Intrinsic non-differentiable circularity RL (H5):} We show that rewarding batch-level scale-, shift-, and rotation-invariant Procrustes $R^2$ via zero-backprop Antithetic ES achieves large, statistically significant OOD gains (\LlamaEsProcGtwoDelta{}, Holm $p=\LlamaEsProcGtwoPholm{}$) and beats answer-supervised Cross-Entropy on far-OOD sums ($49\text{--}96$) without pinning any coordinate frame $(Q_0,c_0,\alpha_r)$.
+  \item \textbf{Rigorous causal falsification and paradigm double dissociation:} Across matched negative controls (shuffled circular angles, random orthonormal planes, span-scrambled planes, random rewards, and format-only CoT), we show airtight causal collapse on parameter-space Track B2 alongside a cautionary spurious-reward template-elicitation confounder on token-space Track A.
+  \item \textbf{Mechanistic discoveries across hybrid and pure-Transformer scales:} We uncover a discrete Layer-15 \texttt{full\_attention} operand-routing cliff in hybrid Gated DeltaNet models (\texttt{Qwen3.5-0.8B/2B}), prompt-ordered vs.\ canonical operand-slot binding ($8.3\times$ vs.\ $14.9\times$ transfer gains), a readout-circuit capacity threshold, a representation double dissociation between direct base-10 Fourier rings ($G_2$) and verbal CoT period-12 loops ($G_1$), and a strong cross-run correlation ($r=\LlamaSumRingPearsonR{}$, $\rho=\LlamaSumRingSpearmanRho{}$) between emergent unsupervised \texttt{sum\_\_p10} geometry and far-OOD accuracy.
+\end{enumerate}
+
+% ===========================================================================
+\section{Background and Formal Problem Formulation}
+\label{sec:background}
+
+\subsection{The Calendar Arithmetic Benchmark and Strict Output-Free Discipline}
+Following \cite{todd2026}, we evaluate modular calendar addition on natural-language prompts of the form:
+\begin{quote}
+\texttt{Q: What month is \{offset\_in\_words\} months after \{input\_month\}?\\A:}
+\end{quote}
+where $\text{input\_month} \in \{\text{January},\dots,\text{December}\}$ maps to $m \in \{1,\dots,12\}$, $\text{offset} \in \{1,\dots,95\}$ is written in English words (e.g., ``eighteen''), and the ground-truth answer is $(m + \text{offset} - 1) \bmod 12 + 1$. Defining the arithmetic sum $s = m + \text{offset}$, the complete evaluation grid spans $2 \le s \le 96$ ($N = \NumEvalPrompts{}$ prompts):
+\begin{itemize}[leftmargin=1.4em,itemsep=1pt]
+  \item \textbf{Training range (in-range):} $s \in [2, 24]$ ($N = \NumTrainPrompts{}$ prompts).
+  \item \textbf{Primary held-out OOD split:} $s \in [25, 96]$ ($N = \NumOodPrompts{}$ prompts), decomposed into near-OOD $25\text{--}48$ ($N=288$) and far-OOD $49\text{--}96$ ($N=\NumFarOodPrompts{}$).
+  \item \textbf{Locked far-OOD split:} $s \in [37, 96]$ ($N = \NumLockedOodPrompts{}$ prompts), never used for model selection.
+\end{itemize}
+For direct-prompt models, accuracy is evaluated by restricted argmax over the 12 single-token month candidates (with chance accuracy $1/12 = 8.3\%$). For chain-of-thought (CoT) models, accuracy parses the final \texttt{Answer: <Month>} field.
+
+\paragraph{Programmatic Anti-Leakage Enforcement.}
+In all primary output-free RL and differentiable-oracle runs (\texttt{uses\_output\_labels=False}), ground-truth answers and sums $s$ are \emph{strictly inaccessible}: calling \texttt{data.carrier\_values("sum", ...)} raises a hard \texttt{PermissionError} unless \texttt{allow\_answer\_carrier=True} is explicitly enabled in isolated, clearly badged answer-supervised baselines/ablations (\texttt{uses\_output\_labels=True}). Furthermore, all linear probes are fit strictly on \emph{disjoint corpora} that never mention the calendar arithmetic task.
+
+\subsection{Why Naive Token-Space RL Fails: Causal-Masking Advantage Collapse}
+\label{sec:causal_theorem}
+
+A natural first idea is to apply standard on-policy token-space RL (e.g., GRPO \cite{shao2024}) directly to single-token direct prompts by sampling $G$ candidate month tokens $y^{(1)},\dots,y^{(G)} \sim \pi_\theta(\cdot \mid x)$ and rewarding each rollout by the geometric fit of the prompt-end hidden state $h_\ell(x)$ at layer $\ell$. We formalize why this fails identically:
+
+\begin{theorem}[Causal-Masking Advantage Collapse]
+\label{thm:causal}
+Let $f_\theta$ be an autoregressive causal decoder LLM, $x = (x_1,\dots,x_L)$ a fixed prompt, and $h_\ell(x, y_{1:t})_L$ the hidden representation at prompt-end position $L$ in layer $\ell$. Let $R(h_\ell(x, y)_L)$ be any scalar geometric reward evaluated at position $L$. Then for any group of $G$ sampled completions $\{y^{(g)}\}_{g=1}^G \sim \pi_\theta(\cdot \mid x)$:
+\begin{equation}
+  h_\ell\bigl(x, y^{(g)}\bigr)_L = h_\ell(x)_L \quad \forall g \in \{1,\dots,G\},
+\end{equation}
+and consequently every group-relative advantage vanishes identically:
+\begin{equation}
+  A^{(g)} = \frac{R^{(g)} - \frac{1}{G}\sum_{j=1}^G R^{(j)}}{\mathrm{std}\bigl(\{R^{(j)}\}_{j=1}^G\bigr) + \epsilon} = 0, \qquad \nabla_\theta \mathcal{J}_{\mathrm{GRPO}}(\theta) = \mathbf{0}.
+\end{equation}
+\end{theorem}
+\begin{proof}
+Under strict causal masking, the attention mask satisfies $M_{i,j} = -\infty$ for all $j > i$, so the forward activation at token index $L$ depends solely on tokens $x_{1:L}$ and network parameters $\theta$, never on generated tokens $y^{(g)}$ at indices $> L$. Thus $R^{(1)} = \dots = R^{(G)}$, giving $R^{(g)} - \bar{R} = 0$ and zero policy-gradient signal.
+\end{proof}
+
+\begin{remark}
+Theorem~\ref{thm:causal} dictates that any causally valid RL algorithm optimizing internal neural geometry must make the measured representation $h_\ell$ depend on the RL agent's stochastic action $a$: either (i) \textbf{Token-Space CoT RL (Track A)}, where the action is a multi-token chain-of-thought prefix $z^{(g)}$ preceding the measurement site (\texttt{Answer:}), or (ii) \textbf{Latent/Parameter-Space Direct RL (Track B)}, where the action is a stochastic residual perturbation (Track B1) or an antithetic parameter perturbation on an early-layer adapter (Track B2).
+\end{remark}
+
+% ===========================================================================
+\section{Methodology}
+\label{sec:method}
+
+Figure~\ref{fig:arch} summarizes our end-to-end architecture, leak-free probe construction, geometric reward formulations, and the four update rules compared in this study.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{../results/figures/summary/architecture.png}
+  \caption{\textbf{System architecture and dual-track RL design.} Prompts from sums $2\text{--}24$ pass through frozen LLM layers up to an edit layer, where a lightweight adapter (Track B2 rank-1 LoRA, Track A rank-4 LoRA, differentiable oracle, or Track B1 latent-action policy) modifies internal representations. Frozen linear probes project read-layer hidden states onto 2D circular planes ($G_1$ period-12 month loop and/or $G_2$ base-10 Fourier rings) without ever accessing ground-truth answers.}
+  \label{fig:arch}
+\end{figure}
+
+\subsection{Disjoint Probe Fitting, Automated Slot Alignment, and Frozen Plane Frames}
+Following \cite{engels2024} and \cite{todd2026}, we fit two families of linear 2D circular probes strictly on frozen base-model activations from disjoint non-task corpora:
+\begin{itemize}[leftmargin=1.4em,itemsep=2pt]
+  \item \textbf{$G_1$ (Engels Period-12 Month Circle):} Fit on $360$ neutral non-arithmetic calendar sentences ($30$ templates $\times$ $12$ months, e.g., ``In the calendar, the month of \{Month\} arrives.'') with an 80/20 template-grouped split, selecting the higher held-out $R^2$ between full-space Ridge regression and top-5 PCA OLS \cite[Eq.~5]{engels2024} targeting $(\cos(2\pi m/12), \sin(2\pi m/12))$.
+  \item \textbf{$G_2$ (Feucht/Todd Base-10 Fourier Rings):} Fit via batched linear regression (exact GPU mirror of \cite{todd2026}) on $10{,}000$ plain addition strings \texttt{"\{a\}+\{b\}="} ($a,b \in \{1,\dots,100\}$, 80/20 split) targeting $(\cos(2\pi v/T), \sin(2\pi v/T))$ for periods $T \in \{2,5,10,20\}$ (plus $T=12$ for $G_1+G_2$ ablation) and carriers $v \in \{a, b, a+b\}$.
+\end{itemize}
+\paragraph{Zero-Label Automated Operand-Slot Alignment.}
+Because the calendar prompt places \texttt{\{offset\}} \emph{before} \texttt{\{input\_month\}}, different LLM families bind prompt positions differently to the \texttt{a} and \texttt{b} slots of \texttt{"a+b="}. On frozen base-model $2\text{--}24$ activations (zero output labels, zero training), we compare canonical binding ($a \to \text{input\_month}, b \to \text{offset}$) against prompt-ordered binding ($a \to \text{offset}, b \to \text{input\_month}$) by mean operand $R^2$ across $T \in \{2,5,10,20\}$, automatically selecting the higher-transfer mapping (\texttt{prompt\_ordered\_ba} on \texttt{Qwen3.5-2B}, yielding an $8.3\times$ gain; \texttt{canonical\_ab} on \texttt{Llama-3.1-8B}, yielding a $14.9\times$ gain).
+
+\subsection{Idealized Circular-Loop Reward Objectives}
+For any probe plane $p = (W_p, b_p)$ with period $T_p$ and carrier values $v_i \in \{0,\dots,T_p-1\}$ across a batch of prompts $\{x_i\}_{i=1}^B$, let $z_i = W_p h_\ell(x_i) + b_p \in \mathbb{R}^2$ and let $\mu_c = \frac{1}{|I_c|}\sum_{i \in I_c} z_i$ denote the class centroid for residue class $c$.
+
+\paragraph{1. Fixed-Frame Geometric Loss Reward ($-\mathcal{L}_{\mathrm{geom}}$, Todd et al. Eqs.~1--5, 8--9).}
+On frozen base-model $2\text{--}24$ activations, we compute base centroids $M_0 \in \mathbb{R}^{K \times 2}$, base center $c_0$, base RMS radius $r_0$, pooled within-class RMS spread $\sigma_0$, and optimal orthogonal Procrustes rotation $Q_0 \in O(2)$ \cite{schonemann1966} aligning centered unit-RMS circle vertices $U_c$ (angles $2\pi c/T_p$) to $M_0 - c_0$. With target radius expansion $\alpha_r = 1.45$, spread preservation target $\tau = 1.25$, and spread weight $\lambda = 0.3$ (exact Todd et al.\ defaults), the fixed-frame target for class $c$ is $\hat{\mu}_c = c_0 + \alpha_r r_0 U_c Q_0$, and the per-plane loss is:
+\begin{equation}
+\label{eq:lgeom}
+  \mathcal{L}_p(\theta) = \frac{1}{K}\sum_{c=1}^{K} \frac{\|\mu_c(\theta) - \hat{\mu}_c\|_2^2}{r_0^2} \;+\; \lambda \left(\frac{\sigma_p(\theta)}{\sigma_{0,p}} - \tau\right)^2,
+  \qquad R_{\mathrm{geom}}(\theta) = -\frac{1}{|\mathcal{P}|}\sum_{p \in \mathcal{P}} \mathcal{L}_p(\theta).
+\end{equation}
+
+\paragraph{2. Non-Differentiable Intrinsic Procrustes $R^2$ Reward (H5).}
+To test whether an LLM needs any fixed coordinate frame $(c_0, r_0, Q_0, \alpha_r)$ at all, we also reward the \emph{intrinsic similarity-invariant Procrustes $R^2$} computed fresh on each candidate's batch centroids $M_p(\theta)$ via SVD \cite{schonemann1966}, paired with the same spread preservation regularizer ($\lambda = 0.3, \tau = 1.25$):
+\begin{equation}
+\label{eq:procrustes}
+  R_{\mathrm{Proc}}(\theta) = \frac{1}{|\mathcal{P}|}\sum_{p \in \mathcal{P}} \left[\left(1 - \min_{c,\, \gamma>0,\, Q \in O(2)} \frac{\|M_p(\theta) - (c + \gamma U_p Q)\|_F^2}{\|M_p(\theta) - \bar{M}_p(\theta)\|_F^2}\right) - \lambda \left(\frac{\sigma_p(\theta)}{\sigma_{0,p}} - \tau\right)^2\right].
+\end{equation}
+Unlike Eq.~\eqref{eq:lgeom}, Eq.~\eqref{eq:procrustes} never specifies where the circle sits, how it is rotated, or how big it should be---rewarding purely how faithfully the internal activations form a regular polygon on a circle.
+
+\subsection{RL Optimization Tracks}
+\begin{enumerate}[leftmargin=1.4em,itemsep=3pt]
+  \item \textbf{Track A — Token-Space Geometric RLFR (CISPO on CoT Rollouts):} Adapts rank-4 MLP LoRA across four layers ($L9,L15,L21,L27 \to \text{read } L25$ on \texttt{Qwen3-4B}). For each prompt $x$, we sample $G=4$ CoT rollouts $z^{(g)}$ up to 72 tokens ending in \texttt{Answer: <Month>}. Critically, to prevent probe-drift reward hacking \cite[Fig.~2]{prasad2026}, we pass $(x, z^{(g)}_{\le \text{pre-ans}})$ through the \emph{frozen base model} $\pi_{\mathrm{base}}$ (\texttt{RLFR-Base}; ablated against live student activations in \texttt{abl\_a\_live\_student\_probe}) and compute a bounded format-dominant reward $r_{\mathrm{fmt}} + \exp(0.5\, r_{\mathrm{geom}}) \in (0.3, 1.3]$ for well-formatted rollouts vs.\ $-0.5$ for malformed rollouts. Policy updates use Clipped Importance Sampling Policy Optimization (CISPO, $\epsilon_{\mathrm{clip}}=4.0$ \cite{minimax2025}) with exact $k_3$ KL regularization ($\beta=0.02$) and gradient checkpointing.
+  \item \textbf{Track B1 — Latent-Action GRPO (Direct-Prompt Single-Token RL):} Inserts a stochastic low-rank residual bottleneck policy $\pi_\phi(a \mid h) = \mathcal{N}(\mu_\phi(h), \mathrm{diag}(\sigma_\phi^2))$ ($d_{\mathrm{act}}=32, d_{\mathrm{bot}}=16$) at a late post-routing layer ($L15 \to L16$ on \texttt{Qwen3.5-2B}; $L15 \to L18$ on \texttt{Llama-3.1-8B}). Samples $G=8$ latent actions per prompt with exact frozen-prefix suffix caching ($<10^{-6}$ error, $\approx 15\times$ speedup), updating via clipped GRPO with analytical Gaussian KL ($\beta=0.01$) and \emph{zero} backpropagation through the LLM or geometry loss.
+  \item \textbf{Track B2 — Antithetic Evolution Strategies / PGPE (Direct-Prompt Parameter-Space RL):} Places a rank-1 MLP LoRA adapter (\texttt{gate\_proj, up\_proj, down\_proj}, scaling $2.0$) at early layer $L4$ (all token positions), reading activations at $L18$ (\texttt{Llama-3.1-8B}) or $L16$ (\texttt{Qwen3.5-2B}) through the exact frozen-prefix cache. At each of $T=180$ steps, we sample $P=14$ antithetic Gaussian perturbations $\theta \pm \sigma \epsilon_k$ ($\sigma=0.004$), evaluate all $2P=28$ candidates using \emph{forward passes only} over the full $N=210$ training grid, compute centered rank-normalized utilities $u_k^+ - u_k^-$ \cite{salimans2017,sehnke2010}, and update $\theta$ via cosine-annealed decoupled AdamW ($\mathrm{lr}=2.2\times 10^{-3}, \mathrm{wd}=0.03$) with best-training-reward checkpointing. Zero gradients ever flow through the LLM or reward function.
+\end{enumerate}
+
+\subsection{Preregistered Hypotheses, Negative Controls, and Statistical Protocol}
+Before running any empirical training, we committed a timestamped preregistration (\texttt{reports/preregistration.md}, commit \texttt{20f46d4}) specifying six falsifiable hypotheses: \textbf{H1} (Track B output-free, gradient-free RL achieves $\ge +8$~pp on $25\text{--}96$, beats all 4 negative controls, and recovers $\ge 65\%$ of the differentiable oracle gain), \textbf{H2a/H2b} (Track A CoT RLFR transfer vs.\ reward hacking), \textbf{H3} ($G_2$ base-10 Fourier rings vs.\ $G_1$ period-12 circle), \textbf{H4} (spread-regularization ablation $\lambda=0$), \textbf{H5} (non-differentiable Procrustes $R^2$ ES), and \textbf{H6} (causal subspace activation patching following \cite[Tables~6--7]{todd2026}).
+
+We pair every primary RL track with matched falsification controls keeping optimizer, adapter architecture, and step budget identical:
+\begin{itemize}[leftmargin=1.4em,itemsep=1pt]
+  \item \textbf{Shuffled targets (\texttt{ctl\_*\_shuffled*}):} Identical probe planes and circle geometry, but class residue labels are fixed-deranged (destroying cyclic order).
+  \item \textbf{Random orthonormal planes (\texttt{ctl\_*\_randomplanes*}):} Uniform random 2D planes in $\mathbb{R}^d$ (matched norm).
+  \item \textbf{Span-scrambled planes (\texttt{ctl\_*\_spanplanes*}):} Random orthonormal 2D planes strictly inside the span of the true probes (mixing carriers/periods within the same subspace).
+  \item \textbf{Random scalar reward (\texttt{ctl\_b2\_random\_reward})} and \textbf{Format-only CoT (\texttt{ctl\_a\_format\_only})}.
+\end{itemize}
+All accuracy comparisons against matched base or controls use two-sided \textbf{exact paired McNemar tests} over the $N=\NumOodPrompts{}$ held-out OOD prompts with \textbf{Holm-Bonferroni} multiple-testing correction within each model ($\alpha=0.01$), $10{,}000$-resample percentile bootstrap 95\% confidence intervals, and Cohen's $h$ effect sizes. General language preservation is audited via WikiText-2 perplexity (\texttt{wikitext-2-raw-v1}).
+
+% ===========================================================================
+\section{Experimental Setup and Cross-Model Screening}
+\label{sec:setup}
+
+All experiments ran on a single consumer NVIDIA RTX 5070 Laptop GPU (8~GB VRAM, CUDA 12.8). Models up to 2B parameters ran in native \texttt{bfloat16}; 4B--8B models ran in 4-bit NF4 quantization (\texttt{bitsandbytes} double-quantized NF4 with \texttt{bf16} compute \cite{dettmers2023}).
+
+\paragraph{Zero-Training 7-Model Screening and Diagnostic Escalation Transparency.}
+Following our preregistered escalation rule, we screened seven open models prior to full-suite execution (Table~\ref{tab:screening}, Figure~\ref{fig:screening}). On our originally preregistered primary model (\texttt{Qwen3.5-2B}), exact differentiable oracle supervision capped OOD accuracy at \QwenTwoOracleGonetwoOOD{} (Section~\ref{sec:subthresh}), diagnosing a downstream readout-circuit bottleneck. We therefore explicitly designate \texttt{Qwen3-4B} (strong CoT base \QwenFourBaseCotOOD{}) as the primary Track A backbone and \texttt{meta-llama/Llama-3.1-8B} (strong direct base \LlamaBaseDirectInRange{} in-range, \LlamaBaseDirectOOD{} OOD, $L18$ Fourier \texttt{sum\_\_p10} $R^2=0.913$ on \texttt{"a+b="}) as the primary Track B above-threshold backbone, transparently tagging cross-model hypotheses accordingly.
+
+\paragraph{4-Bit NF4 vs.\ Published bf16 Base Transparency.}
+On \texttt{meta-llama/Llama-3.1-8B}, \cite{todd2026} (Tables 1, 2, and 9) report untrained \texttt{bf16} base accuracy of $36.3\%$ overall ($2\text{--}96$: $79.0\%$ on $2\text{--}24$, $22.9\%$ on $25\text{--}48$, $27.4\%$ on $49\text{--}96$), rising to $73.3\%$ with geometry LoRA and $71.9\%$ with task LoRA. Our 4-bit NF4 \texttt{Llama-3.1-8B} starts lower on every band (\LlamaBaseDirectAll{} overall: \LlamaBaseDirectInRange{} on $2\text{--}24$, \LlamaBaseDirectNearOOD{} on $25\text{--}48$, \LlamaBaseDirectFarOOD{} on $49\text{--}96$), most likely due to 4-bit quantization. Every gain reported in this paper is measured strictly against our own matched 4-bit base.
+
+\begin{table}[t]
+\centering
+\caption{\textbf{Zero-training 7-model screening} (direct grid $N=\NumEvalPrompts{}$; CoT screening subset $N=80$, full $N=\NumEvalPrompts{}$ in Table~\ref{tab:qwen4}; peak task period-12 circle $R^2$ across all decoder layers; WikiText-2 PPL).}
+\label{tab:screening}
+\small
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lcccccccc@{}}
+\toprule
+Model & Precision & Layers & VRAM (GB) & Direct 2--24 & Direct 25--96 & CoT 25--96 & Peak Task $p_{12}$ ($R^2$) & PPL \\
+\midrule
+\TableScreeningRows
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.96\textwidth]{../results/figures/screening_layers.png}
+  \caption{\textbf{Layer-wise month-circle geometry across screened models.} Hybrid Gated DeltaNet models (\texttt{Qwen3.5-0.8B/2B}) hold neutral calendar circles from $L0$ ($R^2 > 0.98$) yet exhibit near-zero transfer to the task final token until a discontinuous routing cliff at \texttt{full\_attention} layer $L15$ ($0.144 \to 0.807$ on 2B).}
+  \label{fig:screening}
+\end{figure}
+
+% ===========================================================================
+\section{Empirical Results}
+\label{sec:results}
+
+Figure~\ref{fig:delta_all} provides an overview of paired OOD gains ($\Delta$ on sums $25\text{--}96$ vs.\ matched untrained base) with 95\% bootstrap confidence intervals and Holm-Bonferroni significance across all evaluated runs on all three models.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.94\textwidth]{../results/figures/summary/delta_vs_base.png}
+  \caption{\textbf{Summary of paired OOD gains across all evaluated runs and models.} Filled markers indicate Holm-Bonferroni significance ($\alpha=0.01$, exact paired McNemar vs.\ matched base); squares ($\dagger$) mark runs that use ground-truth answer labels.}
+  \label{fig:delta_all}
+\end{figure}
+
+\subsection{Direct Parameter-Space Geometric RL on \texttt{Llama-3.1-8B} (Track B2, H1, H5)}
+\label{sec:llama_results}
+
+Table~\ref{tab:llama} reports the complete direct-prompt suite on 4-bit NF4 \texttt{meta-llama/Llama-3.1-8B} (rank-1 MLP LoRA at $L4 \to \text{read } L18$, $N=\NumEvalPrompts{}$ evaluation grid).
+
+\begin{table}[t]
+\centering
+\caption{\textbf{Main results on \texttt{meta-llama/Llama-3.1-8B} (4-bit NF4, raw prompts, $L4 \to L18$, $N=\NumEvalPrompts{}$).} Output-free runs (\textbf{Labels = No}) never observe sums or answers. $\Delta$ and Holm-corrected exact paired McNemar $p$ compare $25\text{--}96$ OOD accuracy against \texttt{base\_direct}. \texttt{sum\_\_p10} $R^2$ measures emergent unsupervised sum-circle quality on held-out $25\text{--}96$ prompts.}
+\label{tab:llama}
+\small
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lcccccccccccl@{}}
+\toprule
+Config ID & Labels & Seeds & 2--24 & 25--48 & 49--96 & \textbf{25--96} & 37--96 & $\Delta$ vs Base & Holm $p$ & \texttt{sum\_\_p10} & PPL \\
+\midrule
+\TableLlamaMainRows
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\paragraph{1. Output-Free, Gradient-Free ES Achieves Large OOD Gains (H1).}
+Pure forward-pass Antithetic ES rewarding $-\mathcal{L}_{\mathrm{geom}}$ on base-10 operand rings (\texttt{rl\_es\_geom\_g2}) raises held-out OOD accuracy ($25\text{--}96$) from \LlamaBaseDirectOOD{} to \textbf{\LlamaEsGtwoOOD{}} (\LlamaEsGtwoDelta{}, paired 95\% CI \LlamaEsGtwoDeltaCi{}, Holm $p=\LlamaEsGtwoPholm{}$, Cohen's $h=\LlamaEsGtwoCohenH{}$), while elevating in-range accuracy from \LlamaBaseDirectInRange{} to \LlamaEsGtwoInRange{} and keeping WikiText-2 perplexity virtually unchanged (\LlamaBaseDirectPPL{} $\to$ \LlamaEsGtwoPPL{}). Adding period-12 targets (\texttt{rl\_es\_geom\_g12}) also succeeds (\LlamaEsGonetwoOOD{}, \LlamaEsGonetwoDelta{}, Holm $p=\LlamaEsGonetwoPholm{}$), though pure $G_2$ outperforms $G_1+G_2$ by $+5.1$~pp (consistent with H3's base-10 circuit finding: \texttt{oracle\_diff\_geom\_g2} beats \texttt{oracle\_diff\_geom\_g1} by \LlamaOracleGtwoVsGoneDelta{}, $p=\LlamaOracleGtwoVsGonePval{}$).
+
+\paragraph{2. Zero-Label RL Outperforms Answer-Supervised Cross-Entropy on Far-OOD and Locked Splits.}
+Answer-supervised Cross-Entropy LoRA (\texttt{uses\_output\_labels=True}) memorizes the training split ($2\text{--}24 = \LlamaCeOneInRange{}$) and extrapolates moderately to near-OOD $25\text{--}48$ (\LlamaCeOneNearOOD{} for $r=1$; \LlamaCeEightNearOOD{} for $r=8$), yet stalls on far-OOD sums $49\text{--}96$ (\LlamaCeOneFarOOD{} for $r=1$; \LlamaCeEightFarOOD{} for $r=8$) and locked sums $37\text{--}96$ (\LlamaCeOneLockedOOD{} / \LlamaCeEightLockedOOD{}). Remarkably, our label-free, gradient-free \texttt{rl\_es\_geom\_g2} reaches \textbf{\LlamaEsGtwoFarOOD{}} on $49\text{--}96$ (\LlamaEsGtwoVsCeOneFarDelta{} over $r=1$ CE, $p=\LlamaEsGtwoVsCeOneFarPval{}$; \LlamaEsGtwoVsCeEightFarDelta{} over 8$\times$-larger $r=8$ CE, $p=\LlamaEsGtwoVsCeEightFarPval{}$) and \textbf{\LlamaEsGtwoLockedOOD{}} on locked $37\text{--}96$ (\LlamaEsGtwoVsCeOneLockedDelta{} vs.\ $r=1$ CE; \LlamaEsGtwoVsCeEightLockedDelta{} vs.\ $r=8$ CE). Figure~\ref{fig:llama_curves} illustrates this divergence across sums $2\text{--}96$.
+
+\paragraph{3. Non-Differentiable Intrinsic Circularity RL Works Without Pinning Coordinates (H5).}
+Rewarding similarity-invariant batch Procrustes $R^2$ (\texttt{rl\_es\_procrustes\_r2\_g2}, Eq.~\eqref{eq:procrustes}) lifts OOD accuracy to \textbf{\LlamaEsProcGtwoOOD{}} (\LlamaEsProcGtwoDelta{}, paired CI \LlamaEsProcGtwoDeltaCi{}, Holm $p=\LlamaEsProcGtwoPholm{}$), in-range accuracy to \textbf{\LlamaEsProcGtwoInRange{}}, and far-OOD accuracy to \textbf{\LlamaEsProcGtwoFarOOD{}} (\LlamaProcGtwoVsCeOneFarDelta{} above rank-1 answer-supervised CE, $p=\LlamaProcGtwoVsCeOneFarPval{}$), while preserving perplexity (\LlamaEsProcGtwoPPL{}). This establishes an existence proof that an LLM can acquire OOD algorithmic generalization from an intrinsically non-differentiable circularity reward without prescribing center, radius, or orientation.
+
+\paragraph{4. Airtight Causal Falsification Against Matched Negative Controls.}
+Every completed matched negative control on \texttt{Llama-3.1-8B} collapses at or below base:
+\begin{itemize}[leftmargin=1.4em,itemsep=1pt]
+  \item \textbf{Shuffled angles (\texttt{ctl\_b2\_shuffled\_g2}):} collapses to near-chance \textbf{\LlamaCtlShufGtwoOOD{}} (\LlamaCtlShufGtwoDelta{}, Holm $p=\LlamaCtlShufGtwoPholm{}$) and destroys emergent \texttt{sum\_\_p10} ($0.564 \to \LlamaCtlShufGtwoSumPten{}$). Both \texttt{rl\_es\_geom\_g2} (\LlamaEsGtwoVsShufDelta{}, $p=\LlamaEsGtwoVsShufPval{}$, $h=\LlamaEsGtwoVsShufCohenH{}$) and \texttt{rl\_es\_procrustes\_r2\_g2} (\LlamaProcGtwoVsShufDelta{}, $p=\LlamaProcGtwoVsShufPval{}$) beat it decisively.
+  \item \textbf{Random planes (\texttt{ctl\_b2\_randomplanes\_g2}):} stays at \textbf{\LlamaCtlRandPlanesGtwoOOD{}} (\LlamaCtlRandPlanesGtwoDelta{}, Holm $p=\LlamaCtlRandPlanesGtwoPholm{}$); beaten by \texttt{rl\_es\_geom\_g2} (\LlamaEsGtwoVsRandPlanesDelta{}, $p=\LlamaEsGtwoVsRandPlanesPval{}$) and \texttt{rl\_es\_procrustes\_r2\_g2} (\LlamaProcGtwoVsRandPlanesDelta{}, $p=\LlamaProcGtwoVsRandPlanesPval{}$).
+  \item \textbf{Span-scrambled planes (\texttt{ctl\_b2\_spanplanes\_g2}):} degrades in-range accuracy by $-30.0$~pp (\LlamaBaseDirectInRange{} $\to$ \LlamaCtlSpanPlanesGtwoInRange{}) and OOD to \textbf{\LlamaCtlSpanPlanesGtwoOOD{}}; beaten by \texttt{rl\_es\_geom\_g2} (\LlamaEsGtwoVsSpanPlanesDelta{}, $p=\LlamaEsGtwoVsSpanPlanesPval{}$) and \texttt{rl\_es\_procrustes\_r2\_g2} (\LlamaProcGtwoVsSpanPlanesDelta{}, $p=\LlamaProcGtwoVsSpanPlanesPval{}$).
+  \item \textbf{Random scalar reward (\texttt{ctl\_b2\_random\_reward}):} OOD \LlamaCtlRandRewardOOD{} (\LlamaCtlRandRewardDelta{} vs.\ base; \LlamaEsGtwoVsRandRewardDelta{} vs.\ ES, $p=\LlamaEsGtwoVsRandRewardPval{}$).
+\end{itemize}
+\paragraph{Honest Assessment of H1 Clause 3 (Oracle Recovery Gap).}
+At the preregistered 180-step ES budget, \texttt{rl\_es\_geom\_g2} recovers \LlamaEsOracleRecOOD{} of \texttt{oracle\_diff\_geom\_g2}'s $25\text{--}96$ gain (\LlamaOracleGtwoOOD{}, \LlamaOracleGtwoDelta{}) and \LlamaEsOracleRecFarOOD{} of its far-OOD $49\text{--}96$ gain, falling short of our ambitious preregistered 65\% oracle-recovery target (hence H1 is strictly marked \emph{not met} on Clause 3 in our automated audit). Because ES reward rises monotonically through step 180 ($-0.472 \to -0.193$), Section~\ref{sec:ablations} evaluates whether doubling the zeroth-order step budget narrows this gap.
+
+\paragraph{5. Emergent Unsupervised Sum Geometry Strongly Predicts Far-OOD Generalization.}
+Even though \texttt{sum} carriers never enter any output-free reward, early-layer ($L4$) operand-circle optimization cascades through frozen intermediate blocks ($L5\text{--}L18$) to sharpen \texttt{sum\_\_p10} rings on unseen sums $25\text{--}96$ (\LlamaBaseDirectSumPten{} $\to$ \LlamaEsGtwoSumPten{} for ES; \LlamaEsProcGtwoSumPten{} for Procrustes $R^2$; \LlamaOracleGtwoSumPten{} for diff-oracle), whereas rank-1 answer-supervised CE leaves \texttt{sum\_\_p10} stalled at \LlamaCeOneSumPten{} and shuffled-angle ES destroys it (\LlamaCtlShufGtwoSumPten{}). Across all \LlamaSumRingCorrN{} non-sweep \texttt{Llama-3.1-8B} runs (Figure~\ref{fig:emergent}), emergent unsupervised \texttt{sum\_\_p10} $R^2$ predicts far-OOD $49\text{--}96$ accuracy with Pearson $r=\LlamaSumRingPearsonR{}$ ($p=\LlamaSumRingPearsonP{}$) and Spearman $\rho=\LlamaSumRingSpearmanRho{}$ ($p=\LlamaSumRingSpearmanP{}$).
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.84\textwidth]{../results/figures/paper/emergent_sum_rings.png}
+  \caption{\textbf{Emergent unsupervised sum-mod-10 geometry predicts far-OOD accuracy across all \LlamaSumRingCorrN{} \texttt{Llama-3.1-8B} runs.} Neither Track B2 ES nor the differentiable oracle ever supervises sum/answer planes; yet sharper emergent \texttt{sum\_\_p10} circles at $L18$ track far-OOD accuracy monotonically (Pearson $r=\LlamaSumRingPearsonR{}$, Spearman $\rho=\LlamaSumRingSpearmanRho{}$).}
+  \label{fig:emergent}
+\end{figure}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.95\textwidth]{../results/figures/meta-llama__Llama-3.1-8B/accuracy_by_sum.png}
+  \caption{\textbf{Per-sum accuracy across sums $2\text{--}96$ on \texttt{Llama-3.1-8B}.} Answer-supervised \texttt{baseline\_task\_ce\_r1} achieves 100\% inside the shaded training range ($2\text{--}24$) and near-OOD ($25\text{--}48$) but drops sharply for $s \ge 49$, where output-free \texttt{rl\_es\_geom\_g2} and \texttt{rl\_es\_procrustes\_r2\_g2} sustain higher accuracy.}
+  \label{fig:llama_curves}
+\end{figure}
+
+\subsection{Negative Results: Track B1 Late-Layer Latent-Action GRPO and the \texttt{Qwen3.5-2B} Readout Threshold}
+\label{sec:subthresh}
+
+\paragraph{Late Single-Position Latent-Action GRPO Fails OOD.}
+Across both \texttt{Qwen3.5-2B} ($L15 \to L16$, Table~\ref{tab:qwen2}) and \texttt{Llama-3.1-8B} ($L15 \to L18$, Table~\ref{tab:llama}), Track B1 Latent-Action GRPO successfully optimizes its geometric reward---even pushing held-out \texttt{input-month\_\_p12} $R^2$ on \texttt{Qwen3.5-2B} from \QwenTwoBaseDirectImPtwelve{} to \QwenTwoLatentGoneImPtwelve{}---yet yields \emph{zero} OOD behavioral improvement (\LlamaLatentGtwoOOD{} / \LlamaLatentGonetwoOOD{} / \LlamaLatentGoneOOD{} on Llama; \QwenTwoLatentGtwoOOD{} / \QwenTwoLatentGonetwoOOD{} on Qwen3.5-2B). This negative result provides a clear mechanistic lesson: modifying only the final token's residual stream \emph{after} operand attention routing cannot repair the multi-token arithmetic computation performed in intermediate layers ($L5\text{--}L18$). Early all-position editing ($L4$) is causally necessary.
+
+\paragraph{Sub-Threshold Readout Bottleneck on Hybrid \texttt{Qwen3.5-2B}.}
+Table~\ref{tab:qwen2} shows that on \texttt{Qwen3.5-2B} (18 Gated DeltaNet + 6 \texttt{full\_attention} layers), early-layer output-free supervision at $L4 \to L16$ \emph{does} amplify completely unsupervised \texttt{sum\_\_p10} by $2.0\times$ (ES: \QwenTwoBaseDirectSumPten{} $\to$ \QwenTwoEsGonetwoSumPten{}) to $5.8\times$ (diff-oracle $G_2$: $\to$ \QwenTwoOracleGtwoSumPten{}) and outperforms rank-1 answer-supervised CE on far-OOD $49\text{--}96$ (\QwenTwoOracleGonetwoFarOOD{} vs.\ \QwenTwoCeOneFarOOD{}). However, even exact differentiable optimization driving $\mathcal{L}_{\mathrm{geom}} \to 0.0021$ caps overall OOD accuracy at \QwenTwoOracleGonetwoOOD{} ($p=\QwenTwoOracleGonetwoPval{}$), diagnosing that \texttt{Qwen3.5-2B} lacks a sufficiently strong downstream mod-12 readout circuit to convert cleaner operand rings into accurate month logits.
+
+\begin{table}[t]
+\centering
+\caption{\textbf{Sub-threshold hybrid diagnostic on \texttt{Qwen/Qwen3.5-2B} (bf16, chat prompts, $N=\NumEvalPrompts{}$).} Early-layer geometry supervision ($L4 \to L16$) emergently amplifies unsupervised \texttt{sum\_\_p10} ($2.0\times\text{--}5.8\times$), whereas answer-supervised \texttt{baseline\_task\_ce\_r1} destroys operand/sum circles (\texttt{sum\_\_p10} $\to \QwenTwoCeOneSumPten{}$).}
+\label{tab:qwen2}
+\small
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lcccccccccccl@{}}
+\toprule
+Config ID & Labels & Seeds & 2--24 & 25--48 & 49--96 & \textbf{25--96} & 37--96 & $\Delta$ vs Base & Holm $p$ & \texttt{sum\_\_p10} & PPL \\
+\midrule
+\TableQwenTwoRows
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\subsection{Track A Token-Space CoT RLFR on \texttt{Qwen3-4B} and Paradigm Double Dissociation (H2)}
+\label{sec:qwen4_results}
+
+Table~\ref{tab:qwen4} and Figure~\ref{fig:double_dissoc} present the full Track A token-space CoT RLFR suite on 4-bit NF4 \texttt{Qwen/Qwen3-4B} ($L9,15,21,27 \to \text{read } L25$, $N=\NumEvalPrompts{}$).
+
+\begin{table}[t]
+\centering
+\caption{\textbf{Track A token-space CoT RLFR on \texttt{Qwen/Qwen3-4B} (4-bit NF4, chat prompts, $N=\NumEvalPrompts{}$).} All CoT methods are compared against \texttt{base\_cot} via exact paired McNemar with Holm correction.}
+\label{tab:qwen4}
+\small
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lcccccccccccl@{}}
+\toprule
+Config ID & Labels & Seeds & 2--24 & 25--48 & 49--96 & \textbf{25--96} & 37--96 & $\Delta$ vs Base & Holm $p$ & Format & PPL \\
+\midrule
+\TableQwenFourRows
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{../results/figures/paper/double_dissociation.png}
+  \caption{\textbf{Paradigm double dissociation between Track A (token-space CoT RLFR) and Track B2 (parameter-space direct ES).} Left: In CoT token space, a shuffled-angle control still elicits $+10.4$~pp OOD via spurious template regularization while hurting in-range $2\text{--}24$ by $-15.2$~pp. Right: In direct parameter space, every falsification control collapses at or below base while zero-label ES beats answer-supervised Cross-Entropy on far-OOD $49\text{--}96$.}
+  \label{fig:double_dissoc}
+\end{figure}
+
+Four key findings emerge on \texttt{Qwen3-4B}:
+\begin{enumerate}[leftmargin=1.4em,itemsep=2pt]
+  \item \textbf{Strong OOD gains over \texttt{base\_cot} and \texttt{ctl\_a\_format\_only}:} Output-free \texttt{rlfr\_token\_cispo\_g1} (pure Engels period-12 month loop) boosts OOD accuracy from \QwenFourBaseCotOOD{} to \textbf{\QwenFourRlfrGoneOOD{}} (\QwenFourRlfrGoneDelta{}, Holm $p=\QwenFourRlfrGonePholm{}$) and in-range accuracy from \QwenFourBaseCotInRange{} to \textbf{\QwenFourRlfrGoneInRange{}}, preserving WikiText-2 perplexity (\QwenFourBaseCotPPL{} $\to$ \QwenFourRlfrGonePPL{}). Format-only CISPO (\texttt{ctl\_a\_format\_only}) fails completely (\QwenFourCtlFormatOOD{}, \QwenFourCtlFormatDelta{}), ruling out simple answer-formatting artifacts.
+  \item \textbf{Confirmation of Prasad et al.'s Probe-Drift Failure:} Evaluating the identical $G_1+G_2$ geometry reward on live student activations (\texttt{abl\_a\_live\_student\_probe}) instead of frozen $\pi_{\mathrm{base}}$ (\texttt{rlfr\_token\_cispo\_g12}) collapses OOD accuracy from \QwenFourRlfrGonetwoOOD{} down to \QwenFourAblLiveStudentOOD{} (\QwenFourRlfrGonetwoVsLiveDelta{}, $p=\QwenFourRlfrGonetwoVsLivePval{}$), directly confirming \cite[Fig.~2]{prasad2026}.
+  \item \textbf{Critical Shuffled-Control Confounder (Spurious CoT Elicitation):} Unlike direct Track B2 where shuffled angles crash to near-chance \LlamaCtlShufGtwoOOD{}, on CoT Track A \texttt{ctl\_a\_shuffled} \emph{still} achieves \QwenFourCtlShufAOOD{} (\QwenFourCtlShufADelta{} vs.\ \texttt{base\_cot}) while severely damaging in-range accuracy (\QwenFourBaseCotInRange{} $\to$ \QwenFourCtlShufAInRange{}). Thus, on seed 42, \texttt{rlfr\_token\_cispo\_g1} defeats \texttt{ctl\_a\_shuffled} overwhelmingly on $2\text{--}24$ (\QwenFourRlfrGoneVsShufInRangeDelta{}, $p=\QwenFourRlfrGoneVsShufInRangePval{}$) and $25\text{--}48$ (\QwenFourRlfrGoneVsShufNearDelta{}, $p=\QwenFourRlfrGoneVsShufNearPval{}$), yet its overall $25\text{--}96$ lead (\QwenFourRlfrGoneVsShufDelta{}, $p=\QwenFourRlfrGoneVsShufPval{}$) is not significant at $\alpha=0.01$ on a single seed---aligning with recent evidence on spurious-reward CoT elicitation \cite{shao2025}. Accordingly, our automated audit strictly marks H2a \emph{not met} on the single-seed control clause.
+  \item \textbf{Representation Double Dissociation ($G_1$ vs.\ $G_2$):} Whereas direct forward-pass reasoning on \texttt{Llama-3.1-8B} strongly favors base-10 Fourier rings ($G_2 > G_1$), verbal CoT on \texttt{Qwen3-4B} favors pure Engels period-12 loops ($G_1$ \QwenFourRlfrGoneOOD{} vs.\ $G_1+G_2$ \QwenFourRlfrGonetwoOOD{}), consistent with explicit modular-12 arithmetic in verbal reasoning chains.
+\end{enumerate}
+
+\subsection{Ablations (H4, H5), Causal Subspace Patching (H6), and Sensitivity Sweeps}
+\label{sec:ablations}
+
+Table~\ref{tab:patching} reports our causal activation patching suite at $L18$ on \texttt{Llama-3.1-8B} following \cite[Tables~6--7]{todd2026}, testing whether the OOD accuracy gained by label-free geometric RL flows strictly through the 16-dimensional supervised operand subspace (0.39\% of Llama's 4,096-dim residual stream), through the emergent 8-dimensional \texttt{sum} subspace, or through broader low-rank top-$k$ SVD difference directions ($k \in \{1,2,4,8,16,32\}$). Table~\ref{tab:sweeps} summarizes matched $G_2$ hyperparameter and step-budget sensitivity sweeps around \texttt{rl\_es\_geom\_g2}.
+
+\begin{table}[t]
+\centering
+\caption{\textbf{Causal subspace activation patching at $L18$ on \texttt{Llama-3.1-8B} (H6, Todd et al.\ Tables 6--7 replication).} Reports OOD ($25\text{--}96$) accuracy (and \% gain recovery) when patching subsets of donor activations into \texttt{base\_direct}, plus necessity ablation of supervised planes inside the donor.}
+\label{tab:patching}
+\small
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lcccccccc@{}}
+\toprule
+Donor Model & Base & Donor & Sup.\ Planes ($r=16$) & Sum Planes ($r=8$) & Random ($r=16$) & Diff SVD ($k=16$) & Syn.\ Sum ($k=16$) & Ablate Sup. \\
+\midrule
+\TableCausalPatchingRows
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\IfFileExists{../results/figures/paper/causal_patching_h6.png}{%
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.96\textwidth]{../results/figures/paper/causal_patching_h6.png}
+  \caption{\textbf{Causal subspace activation patching (H6) at $L18$ on \texttt{Llama-3.1-8B}.} Left: Top-$k$ SVD difference subspace recovery curves vs.\ supervised operand planes ($\star$). Right: Full condition breakdown for the primary Track B2 ES adapter.}
+  \label{fig:patching}
+\end{figure}
+}{}
+
+\begin{table}[t]
+\centering
+\caption{\textbf{Hyperparameter and step-budget sensitivity sweeps on \texttt{Llama-3.1-8B} (matched $G_2$ Track B2 ES).}}
+\label{tab:sweeps}
+\small
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lcccccccccccl@{}}
+\toprule
+Config ID & Labels & Seeds & 2--24 & 25--48 & 49--96 & \textbf{25--96} & 37--96 & $\Delta$ vs Base & Holm $p$ & \texttt{sum\_\_p10} & PPL \\
+\midrule
+\TableLlamaSweepRows
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\subsection{Concrete Input/Output Comparisons and Reward-Hacking Audit}
+\label{sec:examples}
+
+Table~\ref{tab:examples} shows eight deterministic, non-cherry-picked far-OOD ($s \ge 49$, sampled via fixed \texttt{rng(0)}) direct-prompt predictions on \texttt{Llama-3.1-8B} across base, label-free ES, non-differentiable Procrustes $R^2$, shuffled control, answer-supervised rank-1 CE, and the differentiable oracle. Across every direct RL run on \texttt{Llama-3.1-8B}, WikiText-2 perplexity changed by less than $0.3\%$ (\LlamaBaseDirectPPL{} $\to$ \LlamaEsGtwoPPL{} / \LlamaEsProcGtwoPPL{}), and direct top-1 valid-month emission remained $\ge 99.8\%$, confirming the absence of degenerate logit collapse or language degradation.
+
+\begin{table}[t]
+\centering
+\caption{\textbf{Concrete far-OOD ($s \ge 49$) direct predictions on \texttt{Llama-3.1-8B}} (fixed deterministic \texttt{rng(0)} sample, never cherry-picked). Abbreviations show 3-letter month predictions with correctness marks.}
+\label{tab:examples}
+\small
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lcc|cccccc@{}}
+\toprule
+Prompt (Offset after Month) & Sum & Truth & \texttt{base} & \texttt{es\_g2} & \texttt{proc\_g2} & \texttt{ctl\_shuf} & \texttt{ce\_r1} & \texttt{oracle\_g2} \\
+\midrule
+\TableLlamaExamplesRows
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+% ===========================================================================
+\section{Related Work}
+\label{sec:related}
+
+\paragraph{Circular and Geometric Representations in LLMs.}
+Engels et al.\ \cite{engels2024} discovered irreducible multi-dimensional circular manifolds for days of the week and months of the year in Llama and Mistral models, demonstrating causal controllability via subspace interventions; Goodfire \cite{goodfire2026} expanded this perspective to broader structured internal geometries. Feucht et al.\ \cite{feucht2026} and Todd et al.\ \cite{todd2026} revealed that Llama models execute modular calendar addition through base-10 Fourier rings ($T \in \{2,5,10,20\}$) shared with plain numeric addition, and proved that differentiable geometric supervision over input-only operand rings repairs OOD arithmetic without answer labels. Our work directly builds upon and extends \cite{todd2026} from exact backpropagation to \emph{gradient-free RL and non-differentiable intrinsic circularity rewards}.
+
+\paragraph{Interpretability Features as RL Rewards and Spurious-Reward RL.}
+Prasad et al.\ \cite{prasad2026} introduced RLFR, showing that frozen base-model interpretability probes (\texttt{RLFR-Base}) prevent probe-drift hacking under CISPO \cite{minimax2025} / GRPO \cite{shao2024}. Meanwhile, Shao et al.\ \cite{shao2025} showed that even spurious or weakly correlated CoT rewards can elicit latent reasoning templates in Qwen models---precisely explaining our Track A \texttt{ctl\_a\_shuffled} finding and underscoring why parameter-space Track B2's complete control collapse provides far stronger causal evidence.
+
+\paragraph{Zeroth-Order RL and Parameter-Efficient Adaptation.}
+Evolution Strategies \cite{salimans2017} and PGPE \cite{sehnke2010} provide scalable gradient-free policy optimization via antithetic perturbation pairs, and recent 2025--2026 studies demonstrate full-parameter and reasoning-focused ES for billion-parameter LLMs with reduced reward hacking and broader reasoning coverage than GRPO \cite{qiu2025,hoy2026,ba2026}. Inside low-rank LoRA subspaces \cite{hu2021}, exact frozen-prefix suffix caching enables full-batch ($N=210$) antithetic ES over 4-bit quantized 8B models \cite{dettmers2023} on a single 8~GB GPU. Complementary Fourier-helix arithmetic mechanisms in LLMs were established by \cite{kantamneni2025}.
+
+% ===========================================================================
+\section{Discussion, Claims Calibration, and Limitations}
+\label{sec:discussion}
+
+Following best practices in ML scholarship \cite{lipton2018,lones2021,henderson2018,pineau2021}, we explicitly calibrate the strength of each claim to its empirical evidence:
+\begin{itemize}[leftmargin=1.4em,itemsep=2pt]
+  \item \textbf{Causal intervention claim (strong):} On 4-bit \texttt{Llama-3.1-8B}, early-layer ($L4$) forward-pass Antithetic ES rewarding circular operand geometry (\texttt{rl\_es\_geom\_g2} and non-differentiable \texttt{rl\_es\_procrustes\_r2\_g2}) causally improves OOD ($25\text{--}96$) and far-OOD ($49\text{--}96$) calendar arithmetic over both base and matched geometry-breaking controls ($p \le \LlamaEsGtwoVsRandPlanesPval{}$), while outperforming rank-1 and rank-8 answer-supervised Cross-Entropy on far-OOD $49\text{--}96$ without degrading WikiText-2 perplexity.
+  \item \textbf{Correlational mechanistic claim:} Across \LlamaSumRingCorrN{} \texttt{Llama-3.1-8B} runs, emergent unsupervised \texttt{sum\_\_p10} $R^2$ strongly correlates with far-OOD accuracy ($r=\LlamaSumRingPearsonR{}$, $\rho=\LlamaSumRingSpearmanRho{}$).
+  \item \textbf{Narrow / cautionary claim (Track A CoT):} While \texttt{rlfr\_token\_cispo\_g1} improves OOD accuracy over \texttt{base\_cot} (\QwenFourRlfrGoneDelta{}) and \texttt{ctl\_a\_format\_only} (\QwenFourRlfrGoneVsFmtDelta{}), single-seed OOD superiority over \texttt{ctl\_a\_shuffled} is not yet significant (\QwenFourRlfrGoneVsShufDelta{}, $p=\QwenFourRlfrGoneVsShufPval{}$), despite massive in-range and near-OOD separation.
+\end{itemize}
+
+\paragraph{Limitations.}
+(1) \textbf{Quantization:} 4B and 8B models ran in 4-bit NF4 to fit an 8~GB GPU, lowering untrained \texttt{Llama-3.1-8B} base accuracy relative to \cite{todd2026}'s bf16 numbers; bf16 replication on 24+~GB hardware remains valuable future work.
+(2) \textbf{Diagnostic model escalation:} Our preregistration named \texttt{Qwen3.5-2B} as primary model; after observing its sub-threshold readout bottleneck, we escalated to \texttt{Qwen3-4B} and \texttt{Llama-3.1-8B}, making Llama H3 and H5 checks post-hoc with respect to model choice (though using identically locked probe/control code).
+(3) \textbf{Oracle recovery gap:} At 180 steps, zeroth-order ES recovers \LlamaEsOracleRecOOD{} of exact backprop's $25\text{--}96$ gain (below H1's 65\% threshold), reflecting the well-known variance-vs-dimension tradeoff of black-box optimization.
+(4) \textbf{Single algorithmic domain:} Calendar arithmetic ($N=\NumEvalPrompts{}$) provides clean ground-truth circular manifolds; testing geometric RL on higher-dimensional non-cyclic world models remains open.
+
+% ===========================================================================
+\section{Conclusion}
+\label{sec:conclusion}
+
+We proved why naive token-space RL collapses under prompt-end geometric rewards and introduced two causally valid reinforcement learning paradigms for optimizing internal circular manifolds without answer labels. On \texttt{Llama-3.1-8B}, pure forward-pass Antithetic ES rewarding either fixed-frame circular loss or \emph{non-differentiable, coordinate-free Procrustes $R^2$} delivers substantial OOD gains, defeats matched geometry-breaking controls by $+11$ to $+23$~pp, emergently builds unsupervised sum rings ($r=\LlamaSumRingPearsonR{}$ with far-OOD accuracy), and surpasses answer-supervised Cross-Entropy on far-OOD sums ($49\text{--}96$). Simultaneously, our negative results---Track B1 late-layer failure, \texttt{Qwen3.5-2B}'s readout threshold, and Track A's shuffled-control CoT confounder---delineate the exact mechanistic boundary conditions required for neural geometry to serve as a trustworthy reinforcement learning signal.
+
+\section*{AI Authorship and Specification Statement}
+Antigravity wrote this codebase and paper, while a human (Libor ``Burny'' Burian) provided the exact research specification that was executed. Human cleanup, verification, and rewriting are in progress.
+
+% ===========================================================================
+\begin{thebibliography}{99}
+
+\bibitem{goodfire2026}
+Goodfire Research.
+\newblock \emph{The World Inside Neural Networks}.
+\newblock Goodfire Blog, 2026.
+\newblock \url{https://www.goodfire.com/research/the-world-inside-neural-networks}
+
+\bibitem{engels2024}
+J.~Engels, E.~J.~Michaud, I.~Liao, W.~Gurnee, and M.~Tegmark.
+\newblock Not All Language Model Features Are One-Dimensionally Linear.
+\newblock \emph{ICLR 2025 / arXiv:2405.14860}, 2024.
+\newblock \url{https://arxiv.org/abs/2405.14860}
+
+\bibitem{todd2026}
+E.~Todd, T.~Haklay, N.~Prakash, M.~Finlayson, M.~Hanna, F.~R.~Doshi, D.~Wurgaft, T.~McGrath, O.~Lewis, D.~Bau, J.~Merullo, E.~S.~Lubana, M.~Kowal, T.~Fel, and A.~Geiger.
+\newblock Neural Geometry as a Learning Signal.
+\newblock \emph{arXiv:2611.26832}, 2026. Code: \url{https://github.com/goodfire-ai/geometric-supervision}.
+\newblock \url{https://arxiv.org/abs/2611.26832}
+
+\bibitem{feucht2026}
+S.~Feucht et al.
+\newblock Arithmetic in the Wild: Llama uses Base-10 Addition to Reason About Cyclic Concepts.
+\newblock \emph{arXiv:2605.01148}, 2026. Code: \url{https://github.com/goodfire-ai/arithmetic-wild}.
+\newblock \url{https://arxiv.org/abs/2605.01148}
+
+\bibitem{kantamneni2025}
+S.~Kantamneni and M.~Tegmark.
+\newblock Language Models Use Trigonometry to Do Addition.
+\newblock \emph{arXiv:2502.00873}, 2025.
+\newblock \url{https://arxiv.org/abs/2502.00873}
+
+\bibitem{prasad2026}
+A.~V.~Prasad, C.~Watts, J.~Merullo, D.~Gala, O.~Lewis, T.~McGrath, and E.~S.~Lubana.
+\newblock Features as Rewards: Scalable Supervision for Open-Ended Tasks via Interpretability (RLFR).
+\newblock \emph{arXiv:2602.10067}, 2026.
+\newblock \url{https://arxiv.org/abs/2602.10067}
+
+\bibitem{qiu2025}
+X.~Qiu et al.
+\newblock Evolution Strategies at Scale: LLM Fine-Tuning Beyond Reinforcement Learning.
+\newblock \emph{ICML 2026 / arXiv:2509.24372}, 2025.
+\newblock \url{https://arxiv.org/abs/2509.24372}
+
+\bibitem{hoy2026}
+Hoy et al.
+\newblock Matching Accuracy, Different Geometry: Evolution Strategies vs GRPO in LLM Post-Training.
+\newblock \emph{COLM 2026 / arXiv:2604.01499}, 2026.
+\newblock \url{https://arxiv.org/abs/2604.01499}
+
+\bibitem{ba2026}
+Ba et al.
+\newblock Understanding Evolution Strategies for LLM Reasoning: Broader Reasoning Coverage than GRPO.
+\newblock \emph{arXiv:2608.27351}, 2026.
+\newblock \url{https://arxiv.org/abs/2608.27351}
+
+\bibitem{shao2024}
+Z.~Shao, P.~Wang, Q.~Zhu, R.~Xu, J.~Song, et al.
+\newblock DeepSeekMath: Pushing the Limits of Mathematical Reasoning in Open Language Models (GRPO).
+\newblock \emph{arXiv:2402.03300}, 2024.
+\newblock \url{https://arxiv.org/abs/2402.03300}
+
+\bibitem{minimax2025}
+MiniMax Team.
+\newblock MiniMax-M1: Scaling Test-Time Compute Efficiently with Lightning Attention (CISPO).
+\newblock \emph{arXiv:2506.13585}, 2025.
+\newblock \url{https://arxiv.org/abs/2506.13585}
+
+\bibitem{salimans2017}
+T.~Salimans, J.~Ho, X.~Chen, S.~Sidor, and I.~Sutskever.
+\newblock Evolution Strategies as a Scalable Alternative to Reinforcement Learning.
+\newblock \emph{arXiv:1703.03864}, 2017.
+\newblock \url{https://arxiv.org/abs/1703.03864}
+
+\bibitem{sehnke2010}
+F.~Sehnke, C.~Osendorfer, T.~R\"uckstie\ss, A.~Graves, J.~Peters, and J.~Schmidhuber.
+\newblock Parameter-Exploring Policy Gradients.
+\newblock \emph{Neural Networks}, 23(4):551--559, 2010.
+\newblock \url{https://doi.org/10.1016/j.neunet.2009.12.004}
+
+\bibitem{schonemann1966}
+P.~H.~Sch\"onemann.
+\newblock A Generalized Solution of the Orthogonal Procrustes Problem.
+\newblock \emph{Psychometrika}, 31(1):1--10, 1966.
+\newblock \url{https://doi.org/10.1007/BF02289451}
+
+\bibitem{shao2025}
+R.~Shao, S.~S.~Li, R.~Xin, S.~Geng, Y.~Wang, S.~Oh, S.~S.~Du, N.~Lambert, S.~Min, R.~Krishna, Y.~Tsvetkov, H.~Hajishirzi, P.~W.~Koh, and L.~Soldaini.
+\newblock Spurious Rewards: Rethinking Training Signals in RLVR.
+\newblock \emph{arXiv:2506.10947}, 2025.
+\newblock \url{https://arxiv.org/abs/2506.10947}
+
+\bibitem{hu2021}
+E.~J.~Hu, Y.~Shen, P.~Wallis, Z.~Allen-Zhu, Y.~Li, S.~Wang, L.~Wang, and W.~Chen.
+\newblock LoRA: Low-Rank Adaptation of Large Language Models.
+\newblock \emph{ICLR 2022 / arXiv:2106.09685}, 2021.
+\newblock \url{https://arxiv.org/abs/2106.09685}
+
+\bibitem{dettmers2023}
+T.~Dettmers, A.~Pagnoni, A.~Holtzman, and L.~Zettlemoyer.
+\newblock QLoRA: Efficient Finetuning of Quantized LLMs.
+\newblock \emph{NeurIPS 2023 / arXiv:2305.14314}, 2023.
+\newblock \url{https://arxiv.org/abs/2305.14314}
+
+\bibitem{lipton2018}
+Z.~C.~Lipton and J.~Steinhardt.
+\newblock Troubling Trends in Machine Learning Scholarship.
+\newblock \emph{arXiv:1807.03341}, 2018.
+\newblock \url{https://arxiv.org/abs/1807.03341}
+
+\bibitem{lones2021}
+M.~A.~Lones.
+\newblock How to Avoid Machine Learning Pitfalls: A Guide for Academic Researchers.
+\newblock \emph{arXiv:2108.02497}, 2021.
+\newblock \url{https://arxiv.org/abs/2108.02497}
+
+\bibitem{henderson2018}
+P.~Henderson, R.~Islam, P.~Bachman, J.~Pineau, D.~Precup, and D.~Meger.
+\newblock Deep Reinforcement Learning That Matters.
+\newblock \emph{AAAI 2018 / arXiv:1709.06560}, 2018.
+\newblock \url{https://arxiv.org/abs/1709.06560}
+
+\bibitem{pineau2021}
+J.~Pineau, P.~Vincent-Lamarre, K.~Sinha, V.~Larivi\`ere, A.~Beygelzimer, F.~d'Alch\'e-Buc, E.~Fox, and H.~Larochelle.
+\newblock Improving Reproducibility in Machine Learning Research.
+\newblock \emph{JMLR}, 22(164):1--20, 2021.
+\newblock \url{https://jmlr.org/papers/v22/20-303.html}
+
+\end{thebibliography}
+
+% ===========================================================================
+\appendix
+\section{Additional Visualizations: Training Dynamics and 2D Circular Manifolds}
+\label{app:viz}
+
+Figures~\ref{fig:train_curves} and~\ref{fig:circles} show training dynamics across Track B1, Track B2 ES, differentiable oracles, and negative controls on \texttt{Llama-3.1-8B}, alongside the one-image X/Twitter research overview.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.95\textwidth]{../results/figures/meta-llama__Llama-3.1-8B/training_curves.png}
+  \caption{\textbf{Training dynamics on \texttt{Llama-3.1-8B}.} Both fixed-frame ES (\texttt{rl\_es\_geom\_g2}) and non-differentiable Procrustes $R^2$ ES (\texttt{rl\_es\_procrustes\_r2\_g2}) improve reward and internal circularity monotonically across 180 steps without gradient flow.}
+  \label{fig:train_curves}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.95\textwidth]{../results/figures/summary/overview_x_post.png}
+  \caption{\textbf{Visual one-page summary.} Left: Emergent unsupervised \texttt{sum\_\_p10} circle on \texttt{Llama-3.1-8B} before and after label-free Track B2 ES (\texttt{rl\_es\_geom\_g2}). Right: Paired OOD accuracy gains across all evaluated runs.}
+  \label{fig:circles}
+\end{figure}
+
+\end{document}

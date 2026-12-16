@@ -24,7 +24,7 @@ import argparse  # noqa: E402
 import sys  # noqa: E402
 from pathlib import Path  # noqa: E402
 
-from rl_neural_geometry import readme_blocks, reporting, summary_figures, viz  # noqa: E402
+from rl_neural_geometry import paper_artifacts, readme_blocks, reporting, summary_figures, viz  # noqa: E402
 from rl_neural_geometry.config import REPO_ROOT, RESULTS_DIR  # noqa: E402
 
 
@@ -53,6 +53,11 @@ def main() -> int:
     ctx = readme_blocks.load_context()  # reload: scoreboards were just rewritten
     for p in summary_figures.build_summary_figures(ctx, RESULTS_DIR / "figures" / "summary"):  # 3. summary graphics
         print(f"[build_reports] wrote {p.relative_to(REPO_ROOT)}", flush=True)
+    for p in paper_artifacts.build_paper_figures(ctx):  # 3b. dedicated NeurIPS paper figures
+        print(f"[build_reports] wrote {p.relative_to(REPO_ROOT)}", flush=True)
+    m_tex = paper_artifacts.write_paper_macros(ctx)  # 3c. LaTeX macros from results/
+    t_tex = paper_artifacts.write_paper_tables(ctx)  # 3d. LaTeX booktabs tables from results/
+    print(f"[build_reports] wrote {m_tex.relative_to(REPO_ROOT)} & {t_tex.relative_to(REPO_ROOT)}", flush=True)
     changed = readme_blocks.update_readme(readme, readme_blocks.build_all_blocks())  # 4. README blocks
     print(f"[build_reports] README.md {'updated' if changed else 'already up to date'}", flush=True)
     loose = readme_blocks.find_hand_typed_numbers(readme.read_text(encoding="utf-8"))

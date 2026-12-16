@@ -24,8 +24,13 @@ build/
 papers/
 cache/
 .cache/
+# Temporary & LaTeX build artifacts
 tmp/
 *.tmp
+reports/*.aux
+reports/*.log
+reports/*.out
+reports/*.toc
 
 # Keep trained lightweight LoRA adapters (<2MB) and JSON/NPZ results tracked selectively
 !results/**/*.json

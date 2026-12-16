@@ -47,6 +47,15 @@
     <div class="card"><div id="curvePlot" style="height:420px;"></div></div>
   </div>
 
+  <div class="grid">
+    <div class="card"><div id="emergentPlot" style="height:400px;"></div></div>
+    <div class="card">
+      <strong>Causal Subspace Activation Patching (H6 · Todd et al. Tables 6–7)</strong>
+      <div style="margin:8px 0;">Donor: <select id="patchSelect"></select></div>
+      <div id="patchPlot" style="height:355px;"></div>
+    </div>
+  </div>
+
   <div class="card" style="margin-bottom:18px;">
     <strong>All Experimental Runs (Positive, Negative, Controls, Baselines &amp; Ablations)</strong>
     <div style="overflow-x:auto; margin-top:10px;">
@@ -170,6 +179,55 @@ async function init() {
   const colors = DATA.runs.map(r => r.uses_output_labels ? '#d29922' : '#58a6ff');
   Plotly.react('barPlot', [{ x: ood, y: labels, type: 'bar', orientation: 'h', marker: { color: colors } }],
     { ...baseLayout('Held-Out OOD Accuracy (Sums 25–96)', 'Accuracy (%)', ''), margin: { t: 42, r: 20, b: 44, l: 190 }, yaxis: { autorange: 'reversed' } });
+
+  // Emergent unsupervised sum__p10 R^2 vs Far-OOD (49-96) scatter
+  const emRuns = DATA.runs.filter(r => r.geometry_summary?.['sum__p10']?.['25-96'] != null && !r.config_id.startsWith('sweep_'));
+  Plotly.react('emergentPlot', [{
+    x: emRuns.map(r => r.geometry_summary['sum__p10']['25-96']),
+    y: emRuns.map(r => 100 * (r.bands?.['49-96']?.accuracy || 0)),
+    text: emRuns.map(r => `${shortModel(r.model_name)} · ${r.config_id} (s${r.seed})`),
+    mode: 'markers',
+    marker: { size: 10, color: emRuns.map(r => r.uses_output_labels ? '#d29922' : (r.family === 'controls' ? '#f85149' : '#3fb950')) },
+    hovertemplate: '%{text}<br>Unsup sum__p10 R²: %{x:.3f}<br>Far-OOD 49–96: %{y:.1f}%<extra></extra>'
+  }], { ...baseLayout('Emergent Unsupervised sum__p10 R² vs. Far-OOD (49–96)', 'Held-Out sum__p10 R² (Never in Reward)', 'Far-OOD 49–96 (%)') });
+
+  // Causal Subspace Patching (H6)
+  const pKeys = Object.keys(DATA.patching || {});
+  const pSel = document.getElementById('patchSelect');
+  function renderPatch() {
+    if (!pKeys.length) {
+      Plotly.react('patchPlot', [], { ...baseLayout('Causal Patching (H6) — Pending Stage 4 Run', '', 'OOD 25–96 (%)') });
+      return;
+    }
+    const pj = DATA.patching[pSel.value || pKeys[0]];
+    const c = pj.conditions || {};
+    const rands = ['base_from_donor_random_s101','base_from_donor_random_s102','base_from_donor_random_s103']
+      .map(k => c[k]?.['25-96']).filter(v => v != null);
+    const randMean = rands.length ? rands.reduce((a,b) => a+b, 0) / rands.length : null;
+    const items = [
+      ['Base', pj.base?.['25-96']],
+      ['Sup Planes', c.base_from_donor_planes?.['25-96']],
+      ['Sum Planes', c.base_from_donor_sum_planes?.['25-96']],
+      ['Random Ctl', randMean],
+      ['Diff k=4', c.base_from_donor_diff_k4?.['25-96']],
+      ['Diff k=16', c.base_from_donor_diff_k16?.['25-96']],
+      ['Syn Sum k=16', c.synthetic_mean_sum_in_diff_k16?.['25-96']],
+      ['Full L18', c.base_from_donor_full_state?.['25-96']],
+      ['Donor', pj.donor?.['25-96']],
+      ['Ablate Sup', c.donor_ablate_planes_to_base?.['25-96']],
+    ].filter(x => x[1] != null);
+    Plotly.react('patchPlot', [{
+      x: items.map(x => x[0]), y: items.map(x => 100 * x[1]), type: 'bar',
+      marker: { color: '#58a6ff' }
+    }], { ...baseLayout(`L${pj.supervise_layer} Patching: ${pj.config_id}`, '', 'OOD 25–96 (%)') });
+  }
+  if (pKeys.length) {
+    pSel.innerHTML = pKeys.map(k => `<option value="${k}">${DATA.patching[k].config_id || k}</option>`).join('');
+    pSel.onchange = renderPatch;
+  } else {
+    pSel.innerHTML = '<option value="">None yet</option>';
+  }
+  renderPatch();
 
   renderSelected();
 }
