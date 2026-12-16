@@ -571,28 +571,31 @@ def hypotheses_block(ctx: Ctx) -> str:
             rows.append(f"| **H5** ES on non-differentiable Procrustes R² gains over base and controls | {short(m)} | {_check_line(checks_h5)} | {_status(checks_h5, r['n_seeds'])} |")
     if not h5_added:
         rows.append("| **H5** ES on non-differentiable Procrustes R² gains over base and controls | all | needs `rl_es_procrustes_r2_g2` | **Pending:** no run yet |")
-    # H6: Causal subspace activation patching (Todd et al. Table 6 replication)
+    # H6: Causal subspace activation patching (Todd et al. Table 6 replication; positive-gain geometric donors only)
     patch_files = sorted(ctx.results_root.rglob("patching*.json"))
-    if patch_files:
-        for pf in patch_files:
-            pj = json.loads(pf.read_text(encoding="utf-8"))
-            rec_sup = pj.get("recovery_25_96", {}).get("base_from_donor_planes")
-            rec_k16 = pj.get("recovery_25_96", {}).get("base_from_donor_diff_k16")
-            if rec_sup is None:
-                base_a, don_a = pj["base"]["25-96"], pj["donor"]["25-96"]
-                sup_a = pj["conditions"]["base_from_donor_planes"]["25-96"]
-                k16_a = pj["conditions"]["base_from_donor_diff_k16"]["25-96"]
-                denom = don_a - base_a
-                rec_sup = (sup_a - base_a) / denom if abs(denom) > 1e-9 else float("nan")
-                rec_k16 = (k16_a - base_a) / denom if abs(denom) > 1e-9 else float("nan")
-            cid = pj.get("config_id", pf.parent.parent.name)
-            mshort = short(pj.get("model_name", pf.parents[2].name.replace("__", "/")))
-            checks_h6 = [
-                (f"`{cid}` supervised planes recover < 40% of gain: {rec_sup:.0%}", rec_sup < 0.40),
-                (f"top-16 SVD diff subspace recovers > supervised planes: {rec_k16:.0%}", rec_k16 > rec_sup),
-            ]
-            rows.append(f"| **H6** Causal subspace patching (`{cid}`) | {mshort} | {_check_line(checks_h6)} | {_status(checks_h6, 1)} |")
-    else:
+    h6_added = False
+    for pf in patch_files:
+        pj = json.loads(pf.read_text(encoding="utf-8"))
+        base_a, don_a = pj["base"]["25-96"], pj["donor"]["25-96"]
+        if don_a <= base_a + 0.02:
+            continue
+        h6_added = True
+        rec_sup = pj.get("recovery_25_96", {}).get("base_from_donor_planes")
+        rec_k16 = pj.get("recovery_25_96", {}).get("base_from_donor_diff_k16")
+        if rec_sup is None:
+            sup_a = pj["conditions"]["base_from_donor_planes"]["25-96"]
+            k16_a = pj["conditions"]["base_from_donor_diff_k16"]["25-96"]
+            denom = don_a - base_a
+            rec_sup = (sup_a - base_a) / denom
+            rec_k16 = (k16_a - base_a) / denom
+        cid = pj.get("config_id", pf.parent.parent.name)
+        mshort = short(pj.get("model_name", pf.parents[2].name.replace("__", "/")))
+        checks_h6 = [
+            (f"`{cid}` supervised planes recover < 40% of gain: {rec_sup:.0%}", rec_sup < 0.40),
+            (f"top-16 SVD diff subspace recovers > supervised planes: {rec_k16:.0%}", rec_k16 > rec_sup),
+        ]
+        rows.append(f"| **H6** Causal subspace patching (`{cid}`) | {mshort} | {_check_line(checks_h6)} | {_status(checks_h6, 1)} |")
+    if not h6_added:
         rows.append("| **H6** Patching only the supervised planes recovers < 40% of the gain | all | needs causal-patching results (`patching*.json`) | **Pending:** no patching results yet |")
     b2 = sorted({short(m) for m in ctx.models for r in ctx.boards[m] if r["family"] == "main_b2"})
     summary = (

@@ -61,7 +61,11 @@
 }
 
 \newcommand{\TableCausalPatchingRows}{%
-\multicolumn{9}{c}{Causal patching pending.} \\
+\texttt{baseline\_task\_ce\_r1} & 18.3\% & 39.9\% & 19.0\% (3\%) & 19.3\% & 19.0\% & 26.0\% (36\%) & 25.9\% & 40.2\% \\
+\texttt{ctl\_b2\_shuffled\_g2} & 18.3\% & 9.6\% & 18.5\% (-3\%) & 18.6\% & 18.7\% & 10.3\% (92\%) & 10.3\% & 9.1\% \\
+\texttt{oracle\_diff\_geom\_g2} & 18.3\% & 48.4\% & 19.1\% (3\%) & 19.0\% & 18.6\% & 32.9\% (48\%) & 32.3\% & 47.3\% \\
+\texttt{rl\_es\_geom\_g2} & 18.3\% & 32.5\% & 18.8\% (3\%) & 18.9\% & 18.7\% & 27.2\% (63\%) & 25.5\% & 32.9\% \\
+\texttt{rl\_es\_procrustes\_r2\_g2} & 18.3\% & 28.9\% & 19.4\% (11\%) & 18.6\% & 18.9\% & 24.2\% (55\%) & 20.8\% & 28.7\% \\
 }
 
 \newcommand{\TableLlamaExamplesRows}{%

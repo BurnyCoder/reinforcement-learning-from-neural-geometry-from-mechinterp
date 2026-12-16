@@ -12,7 +12,7 @@ Language models store the twelve months on a circle inside their activations. Th
 <!-- BEGIN:status -->
 **Status (auto-generated from `results/`):** 36 evaluated runs on 3 models, one seed per run (seed 42 for trained runs, seed 0 for untrained bases). Qwen3.5-2B (bf16, chat prompts): 10 runs; Qwen3-4B (4-bit NF4, chat prompts): 9 runs; Llama-3.1-8B (4-bit NF4, raw prompts): 17 runs.
 
-Configured but not yet run: 97 runs (controls, baselines, ablations, sweeps; see the [to-do list](#to-do)).
+Configured but not yet run: 103 runs (controls, baselines, ablations, sweeps; see the [to-do list](#to-do)).
 <!-- END:status -->
 
 **Contents:**
@@ -232,7 +232,10 @@ Each criterion is checked by code against the thresholds in [reports/preregistra
 | **H4** No spread term (λ = 0) collapses variance and hurts OOD accuracy | all | needs `abl_b2_no_spread_g2` or `abl_b1_no_spread` | **Pending:** no run yet |
 | **H5** ES on non-differentiable Procrustes R² gains over base and controls | Llama-3.1-8B | ✅ `rl_es_procrustes_r2_g2` Δ 25–96 > 0 with Holm p < 0.01: +10.6 pp, CI [+7.4, +13.9], p = 2.1e-09<br>✅ beats matched controls (4/4 run): ctl_b2_shuffled_g2: +19.3 pp (p=1.4e-24); ctl_b2_randomplanes_g2: +11.1 pp (p=3.9e-11); ctl_b2_spanplanes_g2: +12.4 pp (p=1.6e-11); ctl_b2_random_reward: +9.6 pp (p=1.3e-08) | **Met** (single seed) |
 | **H5** ES on non-differentiable Procrustes R² gains over base and controls | Llama-3.1-8B | ❌ `rl_es_procrustes_r2` Δ 25–96 > 0 with Holm p < 0.01: +2.4 pp, CI [+0.0, +4.9], p = 0.416<br>❌ beats matched controls (0/2 run): ctl_b2_spanplanes_g2: +4.2 pp (p=0.010); ctl_b2_random_reward: +1.4 pp (p=0.294) | **Not met** (2 criteria failed) |
-| **H6** Patching only the supervised planes recovers < 40% of the gain | all | needs causal-patching results (`patching*.json`) | **Pending:** no patching results yet |
+| **H6** Causal subspace patching (`baseline_task_ce_r1`) | Llama-3.1-8B | ✅ `baseline_task_ce_r1` supervised planes recover < 40% of gain: 3%<br>✅ top-16 SVD diff subspace recovers > supervised planes: 36% | **Met** (single seed) |
+| **H6** Causal subspace patching (`oracle_diff_geom_g2`) | Llama-3.1-8B | ✅ `oracle_diff_geom_g2` supervised planes recover < 40% of gain: 3%<br>✅ top-16 SVD diff subspace recovers > supervised planes: 48% | **Met** (single seed) |
+| **H6** Causal subspace patching (`rl_es_geom_g2`) | Llama-3.1-8B | ✅ `rl_es_geom_g2` supervised planes recover < 40% of gain: 3%<br>✅ top-16 SVD diff subspace recovers > supervised planes: 63% | **Met** (single seed) |
+| **H6** Causal subspace patching (`rl_es_procrustes_r2_g2`) | Llama-3.1-8B | ✅ `rl_es_procrustes_r2_g2` supervised planes recover < 40% of gain: 11%<br>✅ top-16 SVD diff subspace recovers > supervised planes: 55% | **Met** (single seed) |
 
 **H1 falsification check:** the preregistered falsification condition (no Track B run beats base by ≥ +8 pp) holds on the available single-seed runs for Qwen3.5-2B; Track B2 (ES) has finished runs only on Llama-3.1-8B, Qwen3.5-2B.
 
@@ -1172,13 +1175,13 @@ Further caveats:
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | Qwen3.5-2B | · | · | 2 | 2 | 2 | 8 | 9 | 8 | **31** |
 | Qwen3-4B | · | 3 | 4 | · | 5 | 10 | 7 | 8 | **37** |
-| Llama-3.1-8B | 1 | · | · | 2 | 1 | 8 | 9 | 8 | **29** |
+| Llama-3.1-8B | 1 | · | · | 2 | 1 | 8 | 9 | 14 | **35** |
 
 <details><summary>Config IDs not yet run</summary>
 
 - **Qwen3.5-2B:** `rl_es_geom_g2`, `rl_es_procrustes_r2`, `rlfr_token_cispo_g1`, `rlfr_token_cispo_g12`, `baseline_task_ce_r8`, `baseline_rlvr_cot`, `ctl_a_format_only`, `ctl_a_shuffled`, `ctl_b1_random_reward`, `ctl_b1_randomplanes`, `ctl_b1_shuffled`, `ctl_b1_spanplanes`, `ctl_b2_randomplanes`, `ctl_b2_shuffled`, `abl_oracle_editL15`, `abl_a_live_student_probe`, `abl_answer_circle_b1`, `abl_answer_circle_b2`, `abl_b1_no_spread`, `abl_b2_dynamic_frame`, `abl_b2_editL15`, `abl_b2_no_spread`, `abl_b2_supL15`, `sweep_b1_kl_0p0`, `sweep_b1_kl_0p005`, `sweep_b1_kl_0p05`, `sweep_b2_alpha_1p0`, `sweep_b2_alpha_1p25`, `sweep_b2_alpha_1p8`, `sweep_b2_rank_2`, `sweep_b2_rank_4`
 - **Qwen3-4B:** `rl_latent_grpo_g1`, `rl_latent_grpo_g12`, `rl_latent_grpo_g2`, `rl_es_geom_g12`, `rl_es_geom_g2`, `rl_es_procrustes_r2`, `rl_es_procrustes_r2_g2`, `oracle_diff_geom_g1`, `oracle_diff_geom_g12`, `oracle_diff_geom_g2`, `baseline_task_ce_r1`, `baseline_task_ce_r8`, `ctl_b1_random_reward`, `ctl_b1_randomplanes`, `ctl_b1_shuffled`, `ctl_b1_spanplanes`, `ctl_b2_random_reward`, `ctl_b2_randomplanes`, `ctl_b2_randomplanes_g2`, `ctl_b2_shuffled`, `ctl_b2_shuffled_g2`, `ctl_b2_spanplanes_g2`, `abl_answer_circle_b1`, `abl_answer_circle_b2`, `abl_b1_no_spread`, `abl_b2_dynamic_frame`, `abl_b2_dynamic_frame_g2`, `abl_b2_no_spread`, `abl_b2_no_spread_g2`, `sweep_b1_kl_0p0`, `sweep_b1_kl_0p005`, `sweep_b1_kl_0p05`, `sweep_b2_alpha_1p0`, `sweep_b2_alpha_1p25`, `sweep_b2_alpha_1p8`, `sweep_b2_rank_2`, `sweep_b2_rank_4`
-- **Llama-3.1-8B:** `base_cot`, `rlfr_token_cispo_g1`, `rlfr_token_cispo_g12`, `baseline_rlvr_cot`, `ctl_a_format_only`, `ctl_a_shuffled`, `ctl_b1_random_reward`, `ctl_b1_randomplanes`, `ctl_b1_shuffled`, `ctl_b1_spanplanes`, `ctl_b2_randomplanes`, `ctl_b2_shuffled`, `abl_a_answer_circle_g1`, `abl_a_live_student_probe`, `abl_answer_circle_b1`, `abl_answer_circle_b2`, `abl_b1_no_spread`, `abl_b2_dynamic_frame`, `abl_b2_dynamic_frame_g2`, `abl_b2_no_spread`, `abl_b2_no_spread_g2`, `sweep_b1_kl_0p0`, `sweep_b1_kl_0p005`, `sweep_b1_kl_0p05`, `sweep_b2_alpha_1p0`, `sweep_b2_alpha_1p25`, `sweep_b2_alpha_1p8`, `sweep_b2_rank_2`, `sweep_b2_rank_4`
+- **Llama-3.1-8B:** `base_cot`, `rlfr_token_cispo_g1`, `rlfr_token_cispo_g12`, `baseline_rlvr_cot`, `ctl_a_format_only`, `ctl_a_shuffled`, `ctl_b1_random_reward`, `ctl_b1_randomplanes`, `ctl_b1_shuffled`, `ctl_b1_spanplanes`, `ctl_b2_randomplanes`, `ctl_b2_shuffled`, `abl_a_answer_circle_g1`, `abl_a_live_student_probe`, `abl_answer_circle_b1`, `abl_answer_circle_b2`, `abl_b1_no_spread`, `abl_b2_dynamic_frame`, `abl_b2_dynamic_frame_g2`, `abl_b2_no_spread`, `abl_b2_no_spread_g2`, `sweep_b1_kl_0p0`, `sweep_b1_kl_0p005`, `sweep_b1_kl_0p05`, `sweep_b2_alpha_1p0`, `sweep_b2_alpha_1p0_g2`, `sweep_b2_alpha_1p25`, `sweep_b2_alpha_1p8`, `sweep_b2_alpha_1p8_g2`, `sweep_b2_rank_2`, `sweep_b2_rank_2_g2`, `sweep_b2_rank_4`, `sweep_b2_sigma_0p002_g2`, `sweep_b2_sigma_0p008_g2`, `sweep_b2_steps_360_g2`
 
 </details>
 <!-- END:planned -->

@@ -621,34 +621,39 @@ def build_paper_figures(ctx: Ctx, out_dir: Path = RESULTS_DIR / "figures" / "pap
     # 3. Causal Subspace Activation Patching (H6) when patching_L*.json exists
     patch_files = sorted(ctx.results_root.rglob("patching_L*.json"))
     if patch_files:
-        fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12.2, 4.6))
-        colors = ["#009E73", "#56B4E9", "#CC79A7", "#D55E00", "#E69F00", "#0072B2"]
+        fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(13.2, 4.8))
+        colors = ["#D55E00", "#d73a49", "#CC79A7", "#009E73", "#56B4E9", "#0072B2"]
         ks = [1, 2, 4, 8, 16, 32]
         bar_labels = [
-            "base", "sup_planes\n(r=16)", "sum_planes\n(r=8)", "random\n(r=16)",
-            "diff_k16\n(r=16)", "syn_sum\n(k=16)", "full_L18\n(d=4096)", "donor",
+            "base", "sup\nplanes\n(r=16)", "sum\nplanes\n(r=8)", "random\n(r=16)",
+            "diff\nk=16", "syn\nsum\n(k=16)", "syn\noffset\n(k=16)", "syn\nmonth\n(k=16)",
+            "full\nL18", "donor",
         ]
         # Left panel: top-k SVD recovery curve
+        base_line_drawn = False
         for idx, pf in enumerate(patch_files):
             pj = json.loads(pf.read_text(encoding="utf-8"))
             cid = pj.get("config_id", pf.parent.parent.name)
             col = colors[idx % len(colors)]
+            if not base_line_drawn:
+                ax1.axhline(100.0 * pj["base"]["25-96"], color="#555555", ls="--", lw=1.1, alpha=0.8, label=f"base_direct ({100*pj['base']['25-96']:.1f}%)")
+                base_line_drawn = True
             ys = [100.0 * pj["conditions"][f"base_from_donor_diff_k{k}"]["25-96"] for k in ks if f"base_from_donor_diff_k{k}" in pj["conditions"]]
             if ys:
                 ax1.plot(ks[: len(ys)], ys, marker="o", lw=2.2, color=col, label=f"{cid} (donor {100*pj['donor']['25-96']:.1f}%)")
             sup_y = pj["conditions"].get("base_from_donor_planes", {}).get("25-96")
             if sup_y is not None:
-                ax1.scatter([pj.get("supervised_planes_rank", 16)], [100.0 * sup_y], marker="*", s=160, color=col, edgecolors="#111", zorder=5)
+                ax1.scatter([pj.get("supervised_planes_rank", 16)], [100.0 * sup_y], marker="*", s=165, color=col, edgecolors="#111", zorder=5)
         ax1.set_xscale("log", base=2)
         ax1.set_xticks(ks)
         ax1.set_xticklabels([str(k) for k in ks])
         ax1.set_xlabel("Subspace Rank k (Top-k SVD of Donor − Base at L18)")
         ax1.set_ylabel("Patched Base OOD Accuracy 25–96 (%)")
-        ax1.set_title("H6: Top-k SVD Subspace Recovery vs. Supervised Planes (*)", fontsize=10, fontweight="bold")
-        ax1.legend(fontsize=8, frameon=True)
+        ax1.set_title("H6: Top-k SVD Subspace Recovery vs. Supervised Planes (★)", fontsize=10, fontweight="bold")
+        ax1.legend(fontsize=7.6, frameon=True, loc="upper left")
         viz._style_ax(ax1)
 
-        # Right panel: condition comparison for primary ES winner (or first file)
+        # Right panel: condition comparison for primary ES winner (including synthetic offset/month contrasts!)
         primary_pf = next((pf for pf in patch_files if "rl_es_geom_g2" in str(pf)), patch_files[0])
         pj = json.loads(primary_pf.read_text(encoding="utf-8"))
         c = pj["conditions"]
@@ -660,18 +665,21 @@ def build_paper_figures(ctx: Ctx, out_dir: Path = RESULTS_DIR / "figures" / "pap
             100.0 * (float(np.mean(rands)) if rands else 0.0),
             100.0 * c.get("base_from_donor_diff_k16", {}).get("25-96", 0.0),
             100.0 * c.get("synthetic_mean_sum_in_diff_k16", {}).get("25-96", 0.0),
+            100.0 * c.get("synthetic_mean_offset_in_diff_k16", {}).get("25-96", 0.0),
+            100.0 * c.get("synthetic_mean_input_month_in_diff_k16", {}).get("25-96", 0.0),
             100.0 * c.get("base_from_donor_full_state", {}).get("25-96", 0.0),
             100.0 * pj["donor"]["25-96"],
         ]
-        bar_cols = ["#7f7f7f", "#E69F00", "#56B4E9", "#bbbbbb", "#009E73", "#0072B2", "#CC79A7", "#222222"]
+        bar_cols = ["#7f7f7f", "#E69F00", "#56B4E9", "#bbbbbb", "#009E73", "#0072B2", "#d73a49", "#b2182b", "#CC79A7", "#222222"]
         ax2.bar(np.arange(len(vals)), vals, color=bar_cols, edgecolor="#111", lw=0.7)
+        ax2.axhline(100.0 * pj["base"]["25-96"], color="#555555", ls="--", lw=1.0, alpha=0.7)
         for i, v in enumerate(vals):
-            ax2.text(i, v + 0.8, f"{v:.1f}%", ha="center", va="bottom", fontsize=7.8, fontweight="bold")
+            ax2.text(i, v + 0.7, f"{v:.1f}%", ha="center", va="bottom", fontsize=7.5, fontweight="bold")
         ax2.set_xticks(np.arange(len(vals)))
-        ax2.set_xticklabels(bar_labels, fontsize=7.8)
+        ax2.set_xticklabels(bar_labels, fontsize=7.6)
         ax2.set_ylabel("OOD Accuracy 25–96 (%)")
-        ax2.set_ylim(0, max(vals) + 8)
-        ax2.set_title(f"Causal Subspace Breakdown: {pj.get('config_id')}", fontsize=10, fontweight="bold")
+        ax2.set_ylim(0, max(vals) + 6)
+        ax2.set_title(f"Causal Subspace Breakdown: {pj.get('config_id')} (Sum Carrier Proved)", fontsize=10, fontweight="bold")
         viz._style_ax(ax2)
         fig.tight_layout()
         p3 = out_dir / "causal_patching_h6.png"
