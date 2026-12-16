@@ -143,7 +143,7 @@
         "b_only_correct": 110,
         "p_value": 4.2914386087077836e-10,
         "cohen_h": 0.26476522886430565,
-        "p_holm": 9.870308800027902e-09
+        "p_holm": 1.0299452660898682e-08
       },
       "base_ref": "base_cot",
       "delta_vs_base_ci": {
@@ -204,7 +204,7 @@
         "b_only_correct": 168,
         "p_value": 0.00012328100272344749,
         "cohen_h": 0.18355947219409408,
-        "p_holm": 0.0024656200544689497
+        "p_holm": 0.0025889010571923973
       },
       "base_ref": "base_cot",
       "delta_vs_base_ci": {
@@ -265,7 +265,7 @@
         "b_only_correct": 61,
         "p_value": 2.3058074425204957e-50,
         "cohen_h": 0.6947331143679718,
-        "p_holm": 6.917422327561488e-49
+        "p_holm": 7.609164560317635e-49
       },
       "base_ref": "base_cot",
       "delta_vs_base_ci": {
@@ -387,7 +387,7 @@
         "b_only_correct": 133,
         "p_value": 2.1266452043713407e-06,
         "cohen_h": 0.2090395327748269,
-        "p_holm": 4.465954929179816e-05
+        "p_holm": 4.67861944961695e-05
       },
       "base_ref": "base_cot",
       "delta_vs_base_ci": {
@@ -1382,7 +1382,7 @@
         "b_only_correct": 35,
         "p_value": 5.799424766851348e-11,
         "cohen_h": 0.21872881829487423,
-        "p_holm": 1.4498561917128369e-09
+        "p_holm": 1.5078504393813504e-09
       },
       "base_ref": "base_direct",
       "delta_vs_base_ci": {
@@ -1443,7 +1443,7 @@
         "b_only_correct": 22,
         "p_value": 2.0890323117801408e-23,
         "cohen_h": 0.32997309829889543,
-        "p_holm": 5.640387241806381e-22
+        "p_holm": 6.267096935340423e-22
       },
       "base_ref": "base_direct",
       "delta_vs_base_ci": {
@@ -1565,7 +1565,7 @@
         "b_only_correct": 60,
         "p_value": 2.1491034866238915e-10,
         "cohen_h": 0.2521758441291674,
-        "p_holm": 5.15784836789734e-09
+        "p_holm": 5.372758716559729e-09
       },
       "base_ref": "base_direct",
       "delta_vs_base_ci": {
@@ -1687,7 +1687,7 @@
         "b_only_correct": 32,
         "p_value": 3.591567044728953e-36,
         "cohen_h": 0.49135897198468814,
-        "p_holm": 1.0415544429713965e-34
+        "p_holm": 1.149301454313265e-34
       },
       "base_ref": "base_direct",
       "delta_vs_base_ci": {
@@ -1748,7 +1748,7 @@
         "b_only_correct": 38,
         "p_value": 3.5612335708652274e-51,
         "cohen_h": 0.6546369421670414,
-        "p_holm": 1.1039824069682205e-49
+        "p_holm": 1.2108194140941773e-49
       },
       "base_ref": "base_direct",
       "delta_vs_base_ci": {
@@ -1809,7 +1809,7 @@
         "b_only_correct": 85,
         "p_value": 6.1374751027498766e-24,
         "cohen_h": 0.48427436965657467,
-        "p_holm": 1.7184930287699654e-22
+        "p_holm": 1.9026172818524618e-22
       },
       "base_ref": "base_direct",
       "delta_vs_base_ci": {
@@ -1870,7 +1870,7 @@
         "b_only_correct": 94,
         "p_value": 5.384691376608965e-14,
         "cohen_h": 0.3570172082916533,
-        "p_holm": 1.400019757918331e-12
+        "p_holm": 1.4538666716844206e-12
       },
       "base_ref": "base_direct",
       "delta_vs_base_ci": {
@@ -2053,7 +2053,7 @@
         "b_only_correct": 145,
         "p_value": 3.4543299978384695e-07,
         "cohen_h": -0.25347962858461637,
-        "p_holm": 7.599525995244633e-06
+        "p_holm": 7.94495899502848e-06
       },
       "base_ref": "base_direct",
       "delta_vs_base_ci": {
@@ -2125,6 +2125,189 @@
       },
       "r2_month_p12_ood": 0.22973230485780627,
       "ppl_mean": 13.799839940182567,
+      "cot_format_rate": null
+    },
+    {
+      "config_id": "abl_answer_circle_b2",
+      "family": "ablations",
+      "method": "es",
+      "model_name": "meta-llama/Llama-3.1-8B",
+      "uses_output_labels": true,
+      "n_seeds": 1,
+      "seeds": [
+        42
+      ],
+      "acc_2_24": {
+        "mean": 0.15714285714285714,
+        "std": 0.0
+      },
+      "acc_25_48": {
+        "mean": 0.1388888888888889,
+        "std": 0.0
+      },
+      "acc_49_96": {
+        "mean": 0.11631944444444445,
+        "std": 0.0
+      },
+      "acc_25_96": {
+        "mean": 0.12384259259259259,
+        "std": 0.0
+      },
+      "acc_37_96": {
+        "mean": 0.11805555555555555,
+        "std": 0.0
+      },
+      "acc_2_96": {
+        "mean": 0.1303538175046555,
+        "std": 0.0
+      },
+      "pooled_ood_ci": {
+        "mean": 0.12384259259259259,
+        "ci_low": 0.10300925925925926,
+        "ci_high": 0.14583333333333334,
+        "n": 864
+      },
+      "mcnemar_vs_base": {
+        "acc_a": 0.12384259259259259,
+        "acc_b": 0.18287037037037038,
+        "delta": -0.05902777777777779,
+        "a_only_correct": 64,
+        "b_only_correct": 115,
+        "p_value": 0.00016964521038310472,
+        "cohen_h": -0.16451870387001988,
+        "p_holm": 0.0033929042076620945
+      },
+      "base_ref": "base_direct",
+      "delta_vs_base_ci": {
+        "delta": -0.059027777777777776,
+        "ci_low": -0.08912037037037036,
+        "ci_high": -0.028935185185185185,
+        "n": 864
+      },
+      "r2_month_p12_ood": 0.2240278284754671,
+      "ppl_mean": 13.798528774898541,
+      "cot_format_rate": null
+    },
+    {
+      "config_id": "abl_b2_dynamic_frame_g2",
+      "family": "ablations",
+      "method": "es",
+      "model_name": "meta-llama/Llama-3.1-8B",
+      "uses_output_labels": false,
+      "n_seeds": 1,
+      "seeds": [
+        42
+      ],
+      "acc_2_24": {
+        "mean": 0.8809523809523809,
+        "std": 0.0
+      },
+      "acc_25_48": {
+        "mean": 0.28125,
+        "std": 0.0
+      },
+      "acc_49_96": {
+        "mean": 0.3472222222222222,
+        "std": 0.0
+      },
+      "acc_25_96": {
+        "mean": 0.32523148148148145,
+        "std": 0.0
+      },
+      "acc_37_96": {
+        "mean": 0.3194444444444444,
+        "std": 0.0
+      },
+      "acc_2_96": {
+        "mean": 0.4338919925512104,
+        "std": 0.0
+      },
+      "pooled_ood_ci": {
+        "mean": 0.32523148148148145,
+        "ci_low": 0.29398148148148145,
+        "ci_high": 0.35648148148148145,
+        "n": 864
+      },
+      "mcnemar_vs_base": {
+        "acc_a": 0.32523148148148145,
+        "acc_b": 0.18287037037037038,
+        "delta": 0.14236111111111108,
+        "a_only_correct": 163,
+        "b_only_correct": 40,
+        "p_value": 8.152870731215334e-19,
+        "cohen_h": 0.32997309829889543,
+        "p_holm": 2.2828038047402934e-17
+      },
+      "base_ref": "base_direct",
+      "delta_vs_base_ci": {
+        "delta": 0.1423611111111111,
+        "ci_low": 0.1111111111111111,
+        "ci_high": 0.1736111111111111,
+        "n": 864
+      },
+      "r2_month_p12_ood": 0.14758151909490969,
+      "ppl_mean": 13.776059937222865,
+      "cot_format_rate": null
+    },
+    {
+      "config_id": "abl_b2_no_spread_g2",
+      "family": "ablations",
+      "method": "es",
+      "model_name": "meta-llama/Llama-3.1-8B",
+      "uses_output_labels": false,
+      "n_seeds": 1,
+      "seeds": [
+        42
+      ],
+      "acc_2_24": {
+        "mean": 0.861904761904762,
+        "std": 0.0
+      },
+      "acc_25_48": {
+        "mean": 0.2708333333333333,
+        "std": 0.0
+      },
+      "acc_49_96": {
+        "mean": 0.3628472222222222,
+        "std": 0.0
+      },
+      "acc_25_96": {
+        "mean": 0.33217592592592593,
+        "std": 0.0
+      },
+      "acc_37_96": {
+        "mean": 0.3263888888888889,
+        "std": 0.0
+      },
+      "acc_2_96": {
+        "mean": 0.43575418994413406,
+        "std": 0.0
+      },
+      "pooled_ood_ci": {
+        "mean": 0.33217592592592593,
+        "ci_low": 0.30092592592592593,
+        "ci_high": 0.36342592592592593,
+        "n": 864
+      },
+      "mcnemar_vs_base": {
+        "acc_a": 0.33217592592592593,
+        "acc_b": 0.18287037037037038,
+        "delta": 0.14930555555555555,
+        "a_only_correct": 156,
+        "b_only_correct": 27,
+        "p_value": 2.9276273562579607e-23,
+        "cohen_h": 0.3447568144802212,
+        "p_holm": 8.490119333148087e-22
+      },
+      "base_ref": "base_direct",
+      "delta_vs_base_ci": {
+        "delta": 0.14930555555555555,
+        "ci_low": 0.12037037037037036,
+        "ci_high": 0.17824074074074073,
+        "n": 864
+      },
+      "r2_month_p12_ood": 0.14984044842178135,
+      "ppl_mean": 13.799240371089498,
       "cot_format_rate": null
     }
   ]
