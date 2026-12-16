@@ -182,7 +182,12 @@ def draw_architecture(ax: plt.Axes, fs: float = 9.0) -> None:
         ax.plot([x_from, x_from], [y, yy], color=col, lw=1.8)
         ax.plot([x_from, x_to], [yy, yy], color=col, lw=1.8)
         _arrow(ax, (x_to, yy), (x_to, y), color=col)
-        ax.text((xs[2] + xs[7]) / 2 + w / 2, yy + 0.008, text, ha="center", va="bottom", fontsize=fs - 0.5, color=col, fontweight="bold")
+        ax.text(
+            (xs[2] + xs[7]) / 2 + w / 2, yy + 0.008, text,
+            ha="center", va="bottom", fontsize=fs - 0.5, color=col, fontweight="bold",
+            bbox=dict(boxstyle="round,pad=0.14", fc="white", ec="none", alpha=0.92),
+            zorder=5,
+        )
     # Evaluation branch.
     _box(ax, xs[3], 0.04, 2 * w + 0.013, 0.17, "Evaluation: remaining layers → LM head\ndirect: argmax over 12 month tokens\nCoT: parse final \"Answer: <Month>\"", ev, fs)
     _box(ax, xs[5] + 0.01, 0.04, 2 * w + 0.11, 0.17, "Exact-month accuracy on held-out sums 25–96\npercentile bootstrap 95% CI, exact paired McNemar\nvs. matched base, Holm-Bonferroni", ev, fs)
@@ -222,7 +227,19 @@ def takeaways(ctx: Ctx) -> list[str]:
             parts.append(f"best oracle run {o['config_id']}: {pp(delta(o))} pp ({verdict(o)[2:]})")
         lines.append(f"{ctx.title(m)}: " + "; ".join(parts))
     max_seeds = max(r["n_seeds"] for rows in ctx.boards.values() for r in rows)
-    lines.append(f"Every run: {max_seeds} seed{'s' if max_seeds != 1 else ''}; negative controls not yet run. Treat gains as existence results.")
+    ctls = [(m, r) for m in ctx.models for r in ctx.boards[m] if r["family"] == "controls" and r.get("mcnemar_vs_base")]
+    if not ctls:
+        ctl_note = "negative controls not yet run"
+    else:
+        b2_ctls = [r for _, r in ctls if r["config_id"].startswith("ctl_b2_")]
+        b2_str = (
+            f"; Llama B2 controls max Δ = {pp(max(delta(r) for r in b2_ctls))} pp"
+            if b2_ctls
+            else ""
+        )
+        ctl_note = f"{len(ctls)} negative controls evaluated{b2_str}"
+    seed_note = f"up to {max_seeds} seed{'s' if max_seeds != 1 else ''}/config"
+    lines.append(f"Evidence: {seed_note}; {ctl_note}.")
     return lines
 
 
@@ -244,26 +261,42 @@ def accuracy_by_sum_panels(ctx: Ctx, axes, fontsize: float = 12.0) -> None:
         ax.set_title(short(m), fontsize=fontsize + 2, fontweight="bold")
         ax.tick_params(labelsize=fontsize - 1)
         ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.2), ncol=1, fontsize=fontsize - 1, frameon=False)
-    caption = ("Accuracy by sum. Shown per model: the matched base(s) and the best label-free RL, oracle and label-using run by Δ on sums 25–96. "
-               "Lines: 5-point moving average; dots: per-sum accuracy; shaded: training sums; red dashed: chance.")
-    axes[0].text(0.0, 1.12, textwrap.fill(caption, 105), transform=axes[0].transAxes, va="bottom", fontsize=fontsize - 1, color="#555")
+    caption = ("Accuracy by sum. Shown per model: matched base(s) and best label-free RL, oracle & label-using runs (by Δ on 25–96). "
+               "Lines: 5-pt moving avg; dots: per-sum acc; shaded: training 2–24; red dashed: chance (8.3%).")
+    axes[0].text(0.0, 1.18, textwrap.fill(caption, 92), transform=axes[0].transAxes, va="bottom", fontsize=fontsize - 1.5, color="#555")
 
 
 def _circle_pair(ctx: Ctx, axes) -> None:
-    """Base vs. the output-free run with the largest significant gain (selection rule stated in the panel)."""
-    cands = [(m, r) for m in ctx.models for r in ctx.boards[m] if r.get("mcnemar_vs_base") and not r["uses_output_labels"] and verdict(r).startswith("▲")]
+    """Base vs. the output-free RL run with the largest significant gain (on emergent sum__p10 if G2, else input-month__p12)."""
+    rl_cands = [
+        (m, r)
+        for m in ctx.models
+        for r in ctx.boards[m]
+        if r["family"].startswith("main") and r.get("mcnemar_vs_base") and not r["uses_output_labels"] and verdict(r).startswith("▲")
+    ]
+    cands = rl_cands or [
+        (m, r) for m in ctx.models for r in ctx.boards[m] if r.get("mcnemar_vs_base") and not r["uses_output_labels"] and verdict(r).startswith("▲")
+    ]
     if not cands:
         for ax in axes:
             ax.axis("off")
         return
-    m, best = max(cands, key=lambda t: delta(t[1]))
+    # Prefer direct-prompt Track B RL when available so the 2D circle plane matches the exact forward-pass manifold.
+    direct_rl = [t for t in cands if t[1]["family"] in ("main_b1", "main_b2")]
+    m, best = max(direct_rl or cands, key=lambda t: delta(t[1]))
+    plane_key = "sum__p10" if best["config_id"].endswith("_g2") else "input-month__p12"
+    best_run = ctx.run(m, best["config_id"])
+    if best_run and month_circle_panel(best_run, plane_key=plane_key) is None:
+        plane_key = "input-month__p12"
     for ax, cid in zip(axes, (best["base_ref"], best["config_id"])):
         run = ctx.run(m, cid)
-        panel = month_circle_panel(run) if run else None
+        panel = month_circle_panel(run, plane_key=plane_key) if run else None
         if panel:
-            viz._draw_month_circle(ax, panel)
-            ax.set_title(f"{short(m)} · {cid}\nOOD acc {pct(panel['acc_ood'])}", fontsize=10, fontweight="bold")
-    axes[0].text(0.0, -0.2, "Shown: the output-free run with the largest significant gain and its base.", transform=axes[0].transAxes, fontsize=8, color="#555")
+            viz._draw_month_circle(ax, panel, plane_key=plane_key)
+            r2_str = f" · R²={panel['r2_ood']:.3f}" if panel.get("r2_ood") is not None else ""
+            ax.set_title(f"{short(m)} · {cid}\nOOD acc {pct(panel['acc_ood'])}{r2_str}", fontsize=9.5, fontweight="bold")
+    plane_desc = "emergent unsupervised sum mod-10 circle (never in reward!)" if plane_key == "sum__p10" else "input-month period-12 circle"
+    axes[0].text(0.0, -0.22, f"Shown: best label-free RL run vs. base on {plane_desc}.", transform=axes[0].transAxes, fontsize=8, color="#555")
 
 
 def overview_x_post(ctx: Ctx, out_png: Path) -> Path:
@@ -286,48 +319,48 @@ def overview_x_post(ctx: Ctx, out_png: Path) -> Path:
 
 def poster(ctx: Ctx, out_png: Path) -> Path:
     """Landscape poster: header, full-width method diagram, then motivation | results | hypotheses columns."""
-    fig = plt.figure(figsize=(36, 27))
-    gs = fig.add_gridspec(3, 1, height_ratios=[0.07, 0.33, 0.60], hspace=0.05)
+    fig = plt.figure(figsize=(38, 29))
+    gs = fig.add_gridspec(3, 1, height_ratios=[0.065, 0.30, 0.635], hspace=0.11)
     head = fig.add_subplot(gs[0])
     head.axis("off")
     head.text(0.5, 0.72, TITLE, ha="center", fontsize=36, fontweight="bold")
     head.text(0.5, 0.12, f"{AUTHOR} · {date.today().isoformat()} · {REPO_URL}", ha="center", fontsize=19, color="#444")
-    draw_architecture(fig.add_subplot(gs[1]), fs=15.5)
+    draw_architecture(fig.add_subplot(gs[1]), fs=15.0)
 
-    def text_panel(ax, title, lines, fs=16, width=66):
+    def text_panel(ax, title, lines, fs=14.5, width=54):
         ax.axis("off")
         body = "\n".join(textwrap.fill(_plain(x), width, subsequent_indent="   ") for x in lines)
-        ax.text(0, 1, title, va="top", fontsize=fs + 7, fontweight="bold", color="#0b3d91", transform=ax.transAxes)
-        ax.text(0, 0.90, body, va="top", fontsize=fs, linespacing=1.4, transform=ax.transAxes)
+        ax.text(0, 1.0, title, va="top", fontsize=fs + 6.5, fontweight="bold", color="#0b3d91", transform=ax.transAxes)
+        ax.text(0, 0.89, body, va="top", fontsize=fs, linespacing=1.32, transform=ax.transAxes)
 
-    cols = gs[2].subgridspec(1, 3, width_ratios=[1.0, 1.25, 1.05], wspace=0.30)
-    left = cols[0].subgridspec(3, 1, height_ratios=[1.0, 0.8, 1.0], hspace=0.15)
+    cols = gs[2].subgridspec(1, 3, width_ratios=[0.96, 1.32, 1.08], wspace=0.42)
+    left = cols[0].subgridspec(3, 1, height_ratios=[0.95, 0.85, 1.05], hspace=0.18)
     text_panel(fig.add_subplot(left[0]), "Motivation", [
         "• LLMs store months on a circle in activation space (Engels et al., 2024; Goodfire).",
         "• Pulling that circle toward an ideal ring with exact gradients fixes calendar errors without answer labels (Todd et al., 2026).",
         "• Interpretability features can serve as RL rewards (Prasad et al., 2026, RLFR).",
         "• Question: can RL alone, rewarded only by the circle's shape, teach arithmetic that transfers to unseen sums?",
-    ])
+    ], fs=14.5, width=52)
     text_panel(fig.add_subplot(left[1]), "Setup", [
         "• Task: \"Q: What month is <offset in words> months after <month>?\"; train on sums 2–24, test on sums 25–96.",
         "• Models: " + ", ".join(ctx.title(m) for m in ctx.models) + ".",
         "• Targets: G1 period-12 month circle, G2 base-10 Fourier rings, G1+G2; probes fit on prompts that never ask the task.",
-    ])
-    pair = left[2].subgridspec(1, 2, wspace=0.3)
+    ], fs=14.5, width=52)
+    pair = left[2].subgridspec(1, 2, wspace=0.32)
     _circle_pair(ctx, [fig.add_subplot(pair[0]), fig.add_subplot(pair[1])])
-    mid = cols[1].subgridspec(2, 1, height_ratios=[1.55, 1.0], hspace=0.30)
-    draw_delta_dotplot(fig.add_subplot(mid[0]), ctx, fontsize=14)
-    acc = mid[1].subgridspec(1, len(ctx.models), wspace=0.45)
-    accuracy_by_sum_panels(ctx, [fig.add_subplot(acc[i]) for i in range(len(ctx.models))], fontsize=12)
-    right = cols[2].subgridspec(3, 1, height_ratios=[0.75, 1.15, 0.95], hspace=0.12)
-    text_panel(fig.add_subplot(right[0]), "Key results (auto-generated)", ["• " + t for t in takeaways(ctx)], fs=15, width=70)
+    mid = cols[1].subgridspec(2, 1, height_ratios=[1.62, 1.0], hspace=0.40)
+    draw_delta_dotplot(fig.add_subplot(mid[0]), ctx, fontsize=13)
+    acc = mid[1].subgridspec(1, len(ctx.models), wspace=0.42)
+    accuracy_by_sum_panels(ctx, [fig.add_subplot(acc[i]) for i in range(len(ctx.models))], fontsize=11.5)
+    right = cols[2].subgridspec(3, 1, height_ratios=[0.66, 1.32, 1.22], hspace=0.22)
+    text_panel(fig.add_subplot(right[0]), "Key results (auto-generated)", ["• " + t for t in takeaways(ctx)], fs=13.5, width=64)
     hyp = []
     for line in hypotheses_block(ctx).splitlines()[2:]:
         cells = [c.strip() for c in line.strip("|").split("|")]
         if len(cells) == 4:
             hyp.append(f"• {_plain(cells[0]).split(' ')[0]} ({cells[1]}): {_plain(cells[3])}")
-    text_panel(fig.add_subplot(right[1]), "Preregistered hypotheses (auto-checked)", hyp, fs=14, width=76)
-    text_panel(fig.add_subplot(right[2]), "Limitations and deviations", [_plain(x) for x in deviations_block(ctx).splitlines()], fs=14, width=76)
+    text_panel(fig.add_subplot(right[1]), "Preregistered hypotheses (auto-checked)", hyp, fs=12.5, width=70)
+    text_panel(fig.add_subplot(right[2]), "Limitations and deviations", [_plain(x) for x in deviations_block(ctx).splitlines()], fs=12.5, width=70)
     out_png.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(out_png, dpi=72, bbox_inches="tight")
     plt.close(fig)

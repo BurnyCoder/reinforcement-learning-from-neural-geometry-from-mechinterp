@@ -27,8 +27,10 @@ from .reporting import _load_ood_hits, load_all_results, run_sort_key
 
 ALPHA = 0.01  # preregistered Holm-Bonferroni significance level (reports/preregistration.md §5)
 COT_METHODS = ("base_cot", "token_rlfr")  # methods scored by parsing "Answer: <Month>" from generated text
-H1_CONTROLS = ("ctl_b1_shuffled", "ctl_b1_randomplanes", "ctl_b1_spanplanes", "ctl_b1_random_reward")
-H2_CONTROLS = ("ctl_a_shuffled", "ctl_a_random_reward")
+H1_CONTROLS_B1 = ("ctl_b1_shuffled", "ctl_b1_randomplanes", "ctl_b1_spanplanes", "ctl_b1_random_reward")
+H1_CONTROLS_B2_G2 = ("ctl_b2_shuffled_g2", "ctl_b2_randomplanes_g2", "ctl_b2_spanplanes_g2", "ctl_b2_random_reward")
+H1_CONTROLS_B2_G12 = ("ctl_b2_shuffled", "ctl_b2_randomplanes", "ctl_b2_spanplanes_g2", "ctl_b2_random_reward")
+H2_CONTROLS = ("ctl_a_format_only", "ctl_a_shuffled")
 # Preregistered hyperparameters (reports/planned-runs.md, Stage 1 and Stage 3 tables) used to list deviations.
 PREREG = {
     "latent_action_grpo": {"group_size": 8, "steps": 250, "kl_beta": 0.02},
@@ -375,11 +377,21 @@ def highlights_block(ctx: Ctx) -> str:
             f"\n**Geometry improved without a behavioural gain** in {len(gaps)} runs: the input-month circle R² on sums 25–96 rose by at least 0.05 "
             "while accuracy did not rise significantly. Largest first: " + "; ".join(t for _, t in gaps) + "."
         )
-    strength = "one seed" if max_seeds == 1 else f"at most {max_seeds} seeds"
+    strength = "one seed" if max_seeds == 1 else f"up to {max_seeds} seeds"
+    n_ctl_done = sum(r["family"] == "controls" for rows in ctx.boards.values() for r in rows)
+    ctl_clause = (
+        "negative controls are still pending"
+        if n_ctl_done == 0
+        else f"{n_ctl_done} negative control runs are evaluated alongside the main methods"
+    )
+    seed_clause = (
+        "single-seed existence evidence (multi-seed replication still in progress)"
+        if max_seeds < 3
+        else f"multi-seed evidence (up to {max_seeds} seeds)"
+    )
     out.append(
-        f"\n**Strength of evidence:** every number comes from {strength} per configuration. A significant row is an existence result "
-        "(this training intervention changed held-out accuracy at least once), not yet a systematic claim; the preregistered "
-        "multi-seed runs and negative controls are still pending (see [hypotheses](#preregistered-hypotheses-auto-checked))."
+        f"\n**Strength of evidence:** {strength} per configuration ({seed_clause}); {ctl_clause} "
+        "(see [hypotheses](#preregistered-hypotheses-auto-checked))."
     )
     return "\n".join(out)
 
@@ -418,18 +430,56 @@ def hypotheses_block(ctx: Ctx) -> str:
         geom = best["config_id"].rsplit("_", 1)[-1]
         oracle = ctx.row(m, f"oracle_diff_geom_{geom}")
         d_or = delta(oracle) if oracle and verdict(oracle).startswith("▲") else None  # recovery only defined vs. a significant oracle gain
-        n_ctl = sum(ctx.row(m, c) is not None for c in H1_CONTROLS)
+    def _beats_controls(m: str, cid: str, is_cot: bool, ctls: tuple[str, ...]) -> tuple[int, int, str]:
+        """Paired exact McNemar of `cid` vs each finished negative control in `ctls` (seed 42)."""
+        run_a = ctx.run(m, cid)
+        if not run_a:
+            return 0, 0, "run missing"
+        hits_a = _load_ood_hits(Path(run_a["_run_dir"]), is_cot)
+        if hits_a is None:
+            return 0, 0, "predictions missing"
+        n_run, n_beat, bits = 0, 0, []
+        for c in ctls:
+            run_c = ctx.run(m, c)
+            if not run_c:
+                continue
+            hits_c = _load_ood_hits(Path(run_c["_run_dir"]), is_cot)
+            if hits_c is None or len(hits_c) != len(hits_a):
+                continue
+            n_run += 1
+            t = evaluate.paired_mcnemar_test(hits_a, hits_c)
+            ok_c = t["delta"] > 0 and t["p_value"] < ALPHA
+            if ok_c:
+                n_beat += 1
+            bits.append(f"{c}: {pp(t['delta'])} pp (p={fmt_p(t['p_value'])})")
+        return n_run, n_beat, "; ".join(bits) if bits else "none run yet"
+
+    # H1: best Track B run per model vs. +8 pp, significance, seeds, matched controls, oracle recovery.
+    for m in ctx.models:
+        b_rows = [r for r in ctx.boards[m] if r["family"] in ("main_b1", "main_b2") and r.get("mcnemar_vs_base")]
+        if not b_rows:
+            continue
+        best = max(b_rows, key=delta)
+        d, ci = delta(best), best.get("delta_vs_base_ci") or {"ci_low": float("nan")}
+        geom = best["config_id"].rsplit("_", 1)[-1]
+        oracle = ctx.row(m, f"oracle_diff_geom_{geom}")
+        d_or = delta(oracle) if oracle and verdict(oracle).startswith("▲") else None  # recovery only defined vs. a significant oracle gain
+        ctls = H1_CONTROLS_B2_G2 if (best["family"] == "main_b2" and geom == "g2") else (
+            H1_CONTROLS_B2_G12 if best["family"] == "main_b2" else H1_CONTROLS_B1
+        )
+        n_ctl, n_beat, ctl_detail = _beats_controls(m, best["config_id"], False, ctls)
+        ctl_ok: bool | None = (False if n_beat < n_ctl else (True if n_ctl == len(ctls) else None))
         checks = [
             (f"Δ 25–96 ≥ +8.0 pp: best run `{best['config_id']}` has {pp(d)} pp", d >= 0.08),
             (f"Holm p < {ALPHA} and CI > 0: p = {fmt_p(best['mcnemar_vs_base']['p_holm'])}, CI {ci_pp(ci)}", best["mcnemar_vs_base"]["p_holm"] < ALPHA and ci["ci_low"] > 0),
             (f"seeds: {best['n_seeds']}/3", True if best["n_seeds"] >= 3 else None),
-            (f"negative controls run: {n_ctl}/4", True if n_ctl == 4 else None),
+            (f"beats matched controls ({n_beat}/{n_ctl} run, target {len(ctls)}): {ctl_detail}", ctl_ok),
             (f"≥ 65% of the oracle gain: {d / d_or:.0%} of `oracle_diff_geom_{geom}`" if d_or else f"≥ 65% of the oracle gain: `oracle_diff_geom_{geom}` has no significant gain to compare against", (d / d_or >= 0.65) if d_or else None),
         ]
         rows.append(f"| **H1** Track B (no answers, no backprop through geometry) gains ≥ +8 pp | {short(m)} | {_check_line(checks)} | {_status(checks, best['n_seeds'])} |")
         if d < 0.08:
             h1_fail.append(short(m))
-    # H2a / H2b: Track A vs. base_cot.
+    # H2a / H2b: Track A vs. base_cot and matched CoT controls.
     for m in ctx.models:
         base = ctx.row(m, "base_cot")
         for r in [x for x in ctx.boards[m] if x["family"] == "main_a" and x.get("mcnemar_vs_base")]:
@@ -438,12 +488,13 @@ def hypotheses_block(ctx: Ctx) -> str:
             d, ci = delta(r), r.get("delta_vs_base_ci") or {"ci_low": float("nan")}
             r2g = (r["r2_month_p12_ood"] or 0) - (base["r2_month_p12_ood"] or 0)
             ppl_inc = r["ppl_mean"] / base["ppl_mean"] - 1 if r["ppl_mean"] and base["ppl_mean"] else None
-            n_ctl = sum(ctx.row(m, c) is not None for c in H2_CONTROLS)
+            n_ctl, n_beat, ctl_detail = _beats_controls(m, r["config_id"], True, H2_CONTROLS)
+            ctl_ok = False if n_beat < n_ctl else (True if n_ctl == len(H2_CONTROLS) else None)
             checks = [
                 (f"Δ 25–96 ≥ +5.0 pp with CI > 0: {pp(d)} pp, CI {ci_pp(ci)}", d >= 0.05 and ci["ci_low"] > 0),
                 (f"pre-answer input-month period-12 R² (sums 25–96) gain ≥ +0.05: {r2g:+.3f}", r2g >= 0.05),
                 (f"WikiText-2 perplexity increase < 5%: {ppl_inc:+.2%}" if ppl_inc is not None else "perplexity not measured", (ppl_inc < 0.05) if ppl_inc is not None else None),
-                (f"beats `ctl_a_shuffled` and `ctl_a_random_reward`: {n_ctl}/2 run", True if n_ctl == 2 else None),
+                (f"beats CoT controls ({n_beat}/{n_ctl} run): {ctl_detail}", ctl_ok),
             ]
             rows.append(f"| **H2a** Track A transfers (`{r['config_id']}`) | {short(m)} | {_check_line(checks)} | {_status(checks, r['n_seeds'])} |")
             hist = run["history"] if run else []
@@ -483,17 +534,66 @@ def hypotheses_block(ctx: Ctx) -> str:
                 line += f"; G1+G2 {'beats' if a12 > best1 else 'does not beat'} both ({pct(a12)} vs. best single {pct(best1)})"
             tag = "" if m == "Qwen/Qwen3.5-2B" else " *[post-hoc: H3 was preregistered for Qwen3.5-2B]*"
             rows.append(f"| **H3** G1 month circle vs. G2 base-10 rings | {short(m)} | {line}{tag} | {outcome} |")
-    # H4-H6: testable only once their dedicated runs exist.
-    have = {r["config_id"] for rows_ in ctx.boards.values() for r in rows_}
-    patch_files = list(ctx.results_root.rglob("patching*.json"))
-    for h, desc, need in (
-        ("H4", "No spread term (λ = 0) collapses variance and hurts OOD accuracy", [c for c in ("abl_b1_no_spread", "abl_b2_no_spread")]),
-        ("H5", "ES on non-differentiable Procrustes R² gains over base and controls", ["rl_es_procrustes_r2", "rl_es_procrustes_r2_g2"]),
-    ):
-        found = [c for c in need if c in have]
-        status = "**Pending:** no run yet" if not found else f"runs present: {', '.join(found)} (analysis not automated yet)"
-        rows.append(f"| **{h}** {desc} | all | needs {' or '.join(f'`{c}`' for c in need)} | {status} |")
-    rows.append(f"| **H6** Patching only the supervised planes recovers < 40% of the gain | all | needs causal-patching results (`patching*.json`) | {'**Pending:** no patching results yet' if not patch_files else 'results present'} |")
+    # H4: Spread-collapse ablation (lambda = 0 vs lambda = 0.01)
+    h4_pairs = [("abl_b2_no_spread_g2", "rl_es_geom_g2"), ("abl_b2_no_spread", "rl_es_geom_g12"), ("abl_b1_no_spread", "rl_latent_grpo_g12")]
+    h4_added = False
+    for m in ctx.models:
+        for abl_id, ref_id in h4_pairs:
+            abl_r, ref_r = ctx.run(m, abl_id), ctx.run(m, ref_id)
+            if not (abl_r and ref_r):
+                continue
+            h4_added = True
+            ha = _load_ood_hits(Path(abl_r["_run_dir"]), False)
+            hr = _load_ood_hits(Path(ref_r["_run_dir"]), False)
+            t = evaluate.paired_mcnemar_test(ha, hr)
+            checks_h4 = [
+                (f"`{abl_id}` ({pct(t['acc_a'])}) vs `{ref_id}` ({pct(t['acc_b'])}): Δ = {pp(t['delta'])} pp (p = {fmt_p(t['p_value'])})", t["delta"] <= -0.02 and t["p_value"] < ALPHA),
+            ]
+            rows.append(f"| **H4** No spread term (λ = 0) hurts OOD accuracy | {short(m)} | {_check_line(checks_h4)} | {_status(checks_h4, 1)} |")
+    if not h4_added:
+        rows.append("| **H4** No spread term (λ = 0) collapses variance and hurts OOD accuracy | all | needs `abl_b2_no_spread_g2` or `abl_b1_no_spread` | **Pending:** no run yet |")
+    # H5: Non-differentiable scale/rotation-invariant Procrustes R² ES
+    h5_added = False
+    for m in ctx.models:
+        for cid in ("rl_es_procrustes_r2_g2", "rl_es_procrustes_r2"):
+            r = ctx.row(m, cid)
+            if not r or not r.get("mcnemar_vs_base"):
+                continue
+            h5_added = True
+            d, ci = delta(r), r.get("delta_vs_base_ci") or {"ci_low": float("nan")}
+            ctls = H1_CONTROLS_B2_G2 if cid.endswith("_g2") else H1_CONTROLS_B2_G12
+            n_ctl, n_beat, ctl_detail = _beats_controls(m, cid, False, ctls)
+            ctl_ok = False if n_beat < n_ctl else (True if n_ctl == len(ctls) else None)
+            checks_h5 = [
+                (f"`{cid}` Δ 25–96 > 0 with Holm p < {ALPHA}: {pp(d)} pp, CI {ci_pp(ci)}, p = {fmt_p(r['mcnemar_vs_base']['p_holm'])}", d > 0 and r["mcnemar_vs_base"]["p_holm"] < ALPHA and ci["ci_low"] > 0),
+                (f"beats matched controls ({n_beat}/{n_ctl} run): {ctl_detail}", ctl_ok),
+            ]
+            rows.append(f"| **H5** ES on non-differentiable Procrustes R² gains over base and controls | {short(m)} | {_check_line(checks_h5)} | {_status(checks_h5, r['n_seeds'])} |")
+    if not h5_added:
+        rows.append("| **H5** ES on non-differentiable Procrustes R² gains over base and controls | all | needs `rl_es_procrustes_r2_g2` | **Pending:** no run yet |")
+    # H6: Causal subspace activation patching (Todd et al. Table 6 replication)
+    patch_files = sorted(ctx.results_root.rglob("patching*.json"))
+    if patch_files:
+        for pf in patch_files:
+            pj = json.loads(pf.read_text(encoding="utf-8"))
+            rec_sup = pj.get("recovery_25_96", {}).get("base_from_donor_planes")
+            rec_k16 = pj.get("recovery_25_96", {}).get("base_from_donor_diff_k16")
+            if rec_sup is None:
+                base_a, don_a = pj["base"]["25-96"], pj["donor"]["25-96"]
+                sup_a = pj["conditions"]["base_from_donor_planes"]["25-96"]
+                k16_a = pj["conditions"]["base_from_donor_diff_k16"]["25-96"]
+                denom = don_a - base_a
+                rec_sup = (sup_a - base_a) / denom if abs(denom) > 1e-9 else float("nan")
+                rec_k16 = (k16_a - base_a) / denom if abs(denom) > 1e-9 else float("nan")
+            cid = pj.get("config_id", pf.parent.parent.name)
+            mshort = short(pj.get("model_name", pf.parents[2].name.replace("__", "/")))
+            checks_h6 = [
+                (f"`{cid}` supervised planes recover < 40% of gain: {rec_sup:.0%}", rec_sup < 0.40),
+                (f"top-16 SVD diff subspace recovers > supervised planes: {rec_k16:.0%}", rec_k16 > rec_sup),
+            ]
+            rows.append(f"| **H6** Causal subspace patching (`{cid}`) | {mshort} | {_check_line(checks_h6)} | {_status(checks_h6, 1)} |")
+    else:
+        rows.append("| **H6** Patching only the supervised planes recovers < 40% of the gain | all | needs causal-patching results (`patching*.json`) | **Pending:** no patching results yet |")
     b2 = sorted({short(m) for m in ctx.models for r in ctx.boards[m] if r["family"] == "main_b2"})
     summary = (
         f"\n\n**H1 falsification check:** the preregistered falsification condition (no Track B run beats base by ≥ +8 pp) holds on the "
@@ -588,7 +688,11 @@ def deviations_block(ctx: Ctx) -> str:
         if diffs:
             out.append(f"- **{METHOD_LABEL[method]} hyperparameters** (preregistered → used): " + "; ".join(diffs) + ".")
     n_ctl = sum(r["family"] == "controls" for rows in ctx.boards.values() for r in rows)
-    out.append(f"- **Negative controls run:** {n_ctl}. Every preregistered control (shuffled targets, random planes, span-scrambled planes, random reward, format-only) is still pending.")
+    ctl_names = sorted({r["config_id"] for rows in ctx.boards.values() for r in rows if r["family"] == "controls"})
+    if n_ctl == 0:
+        out.append("- **Negative controls run:** 0 (all preregistered controls still pending).")
+    else:
+        out.append(f"- **Negative controls run:** {n_ctl} ({', '.join(f'`{c}`' for c in ctl_names)}).")
     return "\n".join(out)
 
 

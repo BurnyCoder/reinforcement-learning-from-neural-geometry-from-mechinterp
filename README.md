@@ -10,11 +10,11 @@ Language models store the twelve months on a circle inside their activations. Th
 **Paper:** not written yet
 
 <!-- BEGIN:status -->
-**Status (auto-generated from `results/`):** 21 evaluated runs on 3 models, one seed per run (seed 42 for trained runs, seed 0 for untrained bases). Qwen3.5-2B (bf16, chat prompts): 10 runs; Qwen3-4B (4-bit NF4, chat prompts): 4 runs; Llama-3.1-8B (4-bit NF4, raw prompts): 7 runs.
+**Status (auto-generated from `results/`):** 35 evaluated runs on 3 models, one seed per run (seed 42 for trained runs, seed 0 for untrained bases). Qwen3.5-2B (bf16, chat prompts): 10 runs; Qwen3-4B (4-bit NF4, chat prompts): 9 runs; Llama-3.1-8B (4-bit NF4, raw prompts): 16 runs.
 
-Incomplete: `rl_es_geom_g2` on Llama-3.1-8B stopped at training step 80/180 with no evaluation yet, so it is not reported anywhere below.
+Incomplete: `ctl_b2_random_reward` on Llama-3.1-8B stopped at training step 50/180 with no evaluation yet, so it is not reported anywhere below.
 
-Configured but not yet run: 99 runs (controls, baselines, ablations, sweeps; see the [to-do list](#to-do)).
+Configured but not yet run: 97 runs (controls, baselines, ablations, sweeps; see the [to-do list](#to-do)).
 <!-- END:status -->
 
 **Contents:**
@@ -96,22 +96,31 @@ Generated from `results/scoreboard_<model>.json` by `scripts/build_reports.py`. 
 
 <!-- BEGIN:highlights -->
 **What worked** (significant gain on held-out sums 25–96, no answer labels used):
-- Llama-3.1-8B (4-bit NF4, raw prompts), Oracle: backprop through geometry loss, G2 base-10 rings (`oracle_diff_geom_g2`): 18.3% → **48.4%** (+30.1 pp, paired 95% CI [+26.5, +33.6], Holm p = 2.1e-50).
-- Llama-3.1-8B (4-bit NF4, raw prompts), Oracle: backprop through geometry loss, G1+G2 (`oracle_diff_geom_g12`): 18.3% → **40.3%** (+22.0 pp, paired 95% CI [+18.8, +25.3], Holm p = 1.8e-35).
-- Qwen3-4B (4-bit NF4, chat prompts), Track A token-space RLFR (CISPO), G1 month circle (`rlfr_token_cispo_g1`): 42.0% → **55.2%** (+13.2 pp, paired 95% CI [+9.3, +17.2], Holm p = 8.6e-10).
-- Qwen3-4B (4-bit NF4, chat prompts), Track A token-space RLFR (CISPO), G1+G2 (`rlfr_token_cispo_g12`): 42.0% → **51.2%** (+9.1 pp, paired 95% CI [+4.6, +13.7], Holm p = 1.2e-04).
+- Llama-3.1-8B (4-bit NF4, raw prompts), Oracle: backprop through geometry loss, G2 base-10 rings (`oracle_diff_geom_g2`): 18.3% → **48.4%** (+30.1 pp, paired 95% CI [+26.5, +33.6], Holm p = 5.3e-50).
+- Llama-3.1-8B (4-bit NF4, raw prompts), Oracle: backprop through geometry loss, G1+G2 (`oracle_diff_geom_g12`): 18.3% → **40.3%** (+22.0 pp, paired 95% CI [+18.8, +25.3], Holm p = 5.0e-35).
+- Llama-3.1-8B (4-bit NF4, raw prompts), Track B2 antithetic ES, G2 base-10 rings (`rl_es_geom_g2`): 18.3% → **32.5%** (+14.2 pp, paired 95% CI [+11.5, +17.0], Holm p = 2.5e-22).
+- Qwen3-4B (4-bit NF4, chat prompts), Track A token-space RLFR (CISPO), G1 month circle (`rlfr_token_cispo_g1`): 42.0% → **55.2%** (+13.2 pp, paired 95% CI [+9.3, +17.2], Holm p = 2.6e-09).
+- Llama-3.1-8B (4-bit NF4, raw prompts), Track B2 antithetic ES, Procrustes-R² reward, G2 base-10 rings (`rl_es_procrustes_r2_g2`): 18.3% → **28.9%** (+10.6 pp, paired 95% CI [+7.4, +13.9], Holm p = 1.9e-09).
+- Qwen3-4B (4-bit NF4, chat prompts), Control: Track A token-space RLFR (CISPO) (`ctl_a_shuffled`): 42.0% → **52.4%** (+10.4 pp, paired 95% CI [+6.2, +14.6], Holm p = 1.1e-05).
+- Llama-3.1-8B (4-bit NF4, raw prompts), Track B2 antithetic ES, G1+G2 (`rl_es_geom_g12`): 18.3% → **27.4%** (+9.1 pp, paired 95% CI [+6.5, +11.8], Holm p = 5.8e-10).
+- Qwen3-4B (4-bit NF4, chat prompts), Track A token-space RLFR (CISPO), G1+G2 (`rlfr_token_cispo_g12`): 42.0% → **51.2%** (+9.1 pp, paired 95% CI [+4.6, +13.7], Holm p = 4.9e-04).
 
 **What did not work** (no significant gain; grouped by method, no answer labels used):
 - Track B1 latent-action GRPO: 6 runs (Qwen3.5-2B ×3, Llama-3.1-8B ×3); Δ from -2.2 to +0.2 pp; none significantly different from base.
-- Track B2 antithetic ES: 1 run (Qwen3.5-2B ×1); Δ +0.2 pp; none significantly different from base.
+- Track B2 antithetic ES: 5 runs (Qwen3.5-2B ×1, Llama-3.1-8B ×4); Δ from -8.7 to +2.4 pp; significantly worse: `ctl_b2_shuffled_g2` on Llama-3.1-8B.
 - Oracle: backprop through geometry loss: 4 runs (Qwen3.5-2B ×3, Llama-3.1-8B ×1); Δ from -1.7 to +3.1 pp; none significantly different from base.
+- Track A token-space RLFR (CISPO): 2 runs (Qwen3-4B ×2); Δ from -0.8 to +1.3 pp; none significantly different from base.
 
 **Answer-supervised reference** (uses ground-truth answers, so not comparable to the label-free methods):
 - Qwen3.5-2B (bf16, chat prompts), Supervised cross-entropy on answers: +4.7 pp (≈ no significant change, Holm p = 0.018).
+- Qwen3-4B (4-bit NF4, chat prompts), RLVR: outcome reward on CoT answers: +33.4 pp (▲ better, Holm p = 1.6e-49).
+- Qwen3-4B (4-bit NF4, chat prompts), Ablation: Track A token-space RLFR (CISPO), G1 month circle: -2.8 pp (≈ no significant change, Holm p = 0.684).
+- Llama-3.1-8B (4-bit NF4, raw prompts), Supervised cross-entropy on answers: +21.6 pp (▲ better, Holm p = 8.0e-23).
+- Llama-3.1-8B (4-bit NF4, raw prompts), Supervised cross-entropy on answers: +15.5 pp (▲ better, Holm p = 5.9e-13).
 
 **Geometry improved without a behavioural gain** in 6 runs: the input-month circle R² on sums 25–96 rose by at least 0.05 while accuracy did not rise significantly. Largest first: `oracle_diff_geom_g1` on Qwen3.5-2B (R² 0.508 → 0.948, accuracy -1.7 pp); `rl_latent_grpo_g12` on Llama-3.1-8B (R² 0.227 → 0.552, accuracy -2.1 pp); `oracle_diff_geom_g12` on Qwen3.5-2B (R² 0.508 → 0.817, accuracy +1.5 pp); `rl_latent_grpo_g1` on Qwen3.5-2B (R² 0.508 → 0.795, accuracy -0.6 pp); `rl_latent_grpo_g12` on Qwen3.5-2B (R² 0.508 → 0.622, accuracy -2.2 pp); `rl_latent_grpo_g2` on Qwen3.5-2B (R² 0.508 → 0.601, accuracy +0.2 pp).
 
-**Strength of evidence:** every number comes from one seed per configuration. A significant row is an existence result (this training intervention changed held-out accuracy at least once), not yet a systematic claim; the preregistered multi-seed runs and negative controls are still pending (see [hypotheses](#preregistered-hypotheses-auto-checked)).
+**Strength of evidence:** one seed per configuration (single-seed existence evidence (multi-seed replication still in progress)); 5 negative control runs are evaluated alongside the main methods (see [hypotheses](#preregistered-hypotheses-auto-checked)).
 <!-- END:highlights -->
 
 ### What is new compared with prior work
@@ -157,20 +166,34 @@ A filled marker means significant (exact McNemar, Holm-corrected); a hollow mark
 | :--- | :--- | :---: | ---: | ---: | ---: | :--- | ---: | :--- |
 | `base_direct` | Untrained base, direct answer | no | 35.7% | 11.5% | 12.2% | **11.9%** [9.8, 14.1] (absolute) | – | reference |
 | `base_cot` | Untrained base, chain-of-thought | no | 80.5% | 37.5% | 44.3% | **42.0%** [38.8, 45.4] (absolute) | – | reference |
-| `rlfr_token_cispo_g1` | Track A token-space RLFR (CISPO), G1 month circle | no | +9.0 | +19.8 | +9.9 | **+13.2** [+9.3, +17.2] | 8.6e-10 | ▲ better |
-| `rlfr_token_cispo_g12` | Track A token-space RLFR (CISPO), G1+G2 | no | -8.6 | -8.0 | +17.7 | **+9.1** [+4.6, +13.7] | 1.2e-04 | ▲ better |
+| `rlfr_token_cispo_g1` | Track A token-space RLFR (CISPO), G1 month circle | no | +9.0 | +19.8 | +9.9 | **+13.2** [+9.3, +17.2] | 2.6e-09 | ▲ better |
+| `rlfr_token_cispo_g12` | Track A token-space RLFR (CISPO), G1+G2 | no | -8.6 | -8.0 | +17.7 | **+9.1** [+4.6, +13.7] | 4.9e-04 | ▲ better |
+| `baseline_rlvr_cot` | RLVR: outcome reward on CoT answers | **yes** | +18.6 | +37.5 | +31.4 | **+33.4** [+29.4, +37.5] | 1.6e-49 | ▲ better |
+| `ctl_a_format_only` | Control: Track A token-space RLFR (CISPO) | no | +0.5 | -1.0 | -0.7 | **-0.8** [-3.6, +2.0] | 1.000 | ≈ no significant change |
+| `ctl_a_shuffled` | Control: Track A token-space RLFR (CISPO) | no | -15.2 | +7.6 | +11.8 | **+10.4** [+6.2, +14.6] | 1.1e-05 | ▲ better |
+| `abl_a_answer_circle_g1` | Ablation: Track A token-space RLFR (CISPO), G1 month circle | **yes** | -9.0 | -18.8 | +5.2 | **-2.8** [-7.2, +1.5] | 0.684 | ≈ no significant change |
+| `abl_a_live_student_probe` | Ablation: Track A token-space RLFR (CISPO) | no | -10.5 | -14.9 | +9.4 | **+1.3** [-3.0, +5.6] | 1.000 | ≈ no significant change |
 
 #### Llama-3.1-8B (4-bit NF4, raw prompts)
 
 | Run | What it is | Uses answer labels? | Δ 2–24 | Δ 25–48 | Δ 49–96 | **Δ 25–96** [paired 95% CI] | Holm p | Verdict vs. base |
 | :--- | :--- | :---: | ---: | ---: | ---: | :--- | ---: | :--- |
 | `base_direct` | Untrained base, direct answer | no | 59.0% | 8.3% | 23.3% | **18.3%** [15.7, 20.8] (absolute) | – | reference |
-| `rl_latent_grpo_g1` | Track B1 latent-action GRPO, G1 month circle | no | -11.0 | +0.7 | -2.4 | **-1.4** [-2.9, +0.1] | 0.237 | ≈ no significant change |
-| `rl_latent_grpo_g12` | Track B1 latent-action GRPO, G1+G2 | no | +6.2 | +2.1 | -4.2 | **-2.1** [-4.3, +0.1] | 0.237 | ≈ no significant change |
+| `rl_latent_grpo_g1` | Track B1 latent-action GRPO, G1 month circle | no | -11.0 | +0.7 | -2.4 | **-1.4** [-2.9, +0.1] | 0.395 | ≈ no significant change |
+| `rl_latent_grpo_g12` | Track B1 latent-action GRPO, G1+G2 | no | +6.2 | +2.1 | -4.2 | **-2.1** [-4.3, +0.1] | 0.395 | ≈ no significant change |
 | `rl_latent_grpo_g2` | Track B1 latent-action GRPO, G2 base-10 rings | no | -0.5 | +2.1 | -1.0 | **+0.0** [-1.9, +2.0] | 1.000 | ≈ no significant change |
-| `oracle_diff_geom_g1` | Oracle: backprop through geometry loss, G1 month circle | no | +16.7 | +4.5 | +2.4 | **+3.1** [+1.2, +5.2] | 0.011 | ≈ no significant change |
-| `oracle_diff_geom_g12` | Oracle: backprop through geometry loss, G1+G2 | no | +17.1 | +30.2 | +17.9 | **+22.0** [+18.8, +25.3] | 1.8e-35 | ▲ better |
-| `oracle_diff_geom_g2` | Oracle: backprop through geometry loss, G2 base-10 rings | no | +29.5 | +43.4 | +23.4 | **+30.1** [+26.5, +33.6] | 2.1e-50 | ▲ better |
+| `rl_es_geom_g12` | Track B2 antithetic ES, G1+G2 | no | +27.6 | +14.9 | +6.2 | **+9.1** [+6.5, +11.8] | 5.8e-10 | ▲ better |
+| `rl_es_geom_g2` | Track B2 antithetic ES, G2 base-10 rings | no | +20.5 | +14.9 | +13.9 | **+14.2** [+11.5, +17.0] | 2.5e-22 | ▲ better |
+| `rl_es_procrustes_r2` | Track B2 antithetic ES, Procrustes-R² reward | no | +22.4 | +3.1 | +2.1 | **+2.4** [+0.0, +4.9] | 0.357 | ≈ no significant change |
+| `rl_es_procrustes_r2_g2` | Track B2 antithetic ES, Procrustes-R² reward, G2 base-10 rings | no | +28.1 | +14.9 | +8.5 | **+10.6** [+7.4, +13.9] | 1.9e-09 | ▲ better |
+| `oracle_diff_geom_g1` | Oracle: backprop through geometry loss, G1 month circle | no | +16.7 | +4.5 | +2.4 | **+3.1** [+1.2, +5.2] | 0.020 | ≈ no significant change |
+| `oracle_diff_geom_g12` | Oracle: backprop through geometry loss, G1+G2 | no | +17.1 | +30.2 | +17.9 | **+22.0** [+18.8, +25.3] | 5.0e-35 | ▲ better |
+| `oracle_diff_geom_g2` | Oracle: backprop through geometry loss, G2 base-10 rings | no | +29.5 | +43.4 | +23.4 | **+30.1** [+26.5, +33.6] | 5.3e-50 | ▲ better |
+| `baseline_task_ce_r1` | Supervised cross-entropy on answers | **yes** | +41.0 | +61.1 | +1.9 | **+21.6** [+17.7, +25.7] | 8.0e-23 | ▲ better |
+| `baseline_task_ce_r8` | Supervised cross-entropy on answers | **yes** | +41.0 | +32.3 | +7.1 | **+15.5** [+11.6, +19.4] | 5.9e-13 | ▲ better |
+| `ctl_b2_randomplanes_g2` | Control: Track B2 antithetic ES, G2 base-10 rings | no | -9.0 | +3.1 | -2.3 | **-0.5** [-2.5, +1.6] | 1.000 | ≈ no significant change |
+| `ctl_b2_shuffled_g2` | Control: Track B2 antithetic ES, G2 base-10 rings | no | -43.8 | +2.4 | -14.2 | **-8.7** [-12.0, -5.4] | 2.8e-06 | ▼ worse |
+| `ctl_b2_spanplanes_g2` | Control: Track B2 antithetic ES, G2 base-10 rings | no | -30.0 | +5.2 | -5.2 | **-1.7** [-4.2, +0.7] | 0.574 | ≈ no significant change |
 <!-- END:side_by_side -->
 
 ### Figures per model
@@ -197,21 +220,22 @@ Each criterion is checked by code against the thresholds in [reports/preregistra
 <!-- BEGIN:hypotheses -->
 | Hypothesis | Model | Preregistered criteria, checked on current results | Status |
 | :--- | :--- | :--- | :--- |
-| **H1** Track B (no answers, no backprop through geometry) gains ≥ +8 pp | Qwen3.5-2B | ❌ Δ 25–96 ≥ +8.0 pp: best run `rl_latent_grpo_g2` has +0.2 pp<br>❌ Holm p < 0.01 and CI > 0: p = 1.000, CI [-1.3, +1.7]<br>⏳ seeds: 1/3<br>⏳ negative controls run: 0/4<br>⏳ ≥ 65% of the oracle gain: `oracle_diff_geom_g2` has no significant gain to compare against | **Not met** (2 criteria failed, 3 not testable yet) |
-| **H1** Track B (no answers, no backprop through geometry) gains ≥ +8 pp | Llama-3.1-8B | ❌ Δ 25–96 ≥ +8.0 pp: best run `rl_latent_grpo_g2` has +0.0 pp<br>❌ Holm p < 0.01 and CI > 0: p = 1.000, CI [-1.9, +2.0]<br>⏳ seeds: 1/3<br>⏳ negative controls run: 0/4<br>❌ ≥ 65% of the oracle gain: 0% of `oracle_diff_geom_g2` | **Not met** (3 criteria failed, 2 not testable yet) |
-| **H2a** Track A transfers (`rlfr_token_cispo_g1`) | Qwen3-4B | ✅ Δ 25–96 ≥ +5.0 pp with CI > 0: +13.2 pp, CI [+9.3, +17.2]<br>❌ pre-answer input-month period-12 R² (sums 25–96) gain ≥ +0.05: +0.000<br>✅ WikiText-2 perplexity increase < 5%: -0.04%<br>⏳ beats `ctl_a_shuffled` and `ctl_a_random_reward`: 0/2 run | **Not met** (1 criterion failed, 1 not testable yet) |
+| **H1** Track B (no answers, no backprop through geometry) gains ≥ +8 pp | Qwen3.5-2B | ❌ Δ 25–96 ≥ +8.0 pp: best run `rl_latent_grpo_g2` has +0.2 pp<br>❌ Holm p < 0.01 and CI > 0: p = 1.000, CI [-1.3, +1.7]<br>⏳ seeds: 1/3<br>⏳ beats matched controls (0/0 run, target 4): none run yet<br>⏳ ≥ 65% of the oracle gain: `oracle_diff_geom_g2` has no significant gain to compare against | **Not met** (2 criteria failed, 3 not testable yet) |
+| **H1** Track B (no answers, no backprop through geometry) gains ≥ +8 pp | Llama-3.1-8B | ✅ Δ 25–96 ≥ +8.0 pp: best run `rl_es_geom_g2` has +14.2 pp<br>✅ Holm p < 0.01 and CI > 0: p = 2.5e-22, CI [+11.5, +17.0]<br>⏳ seeds: 1/3<br>⏳ beats matched controls (3/3 run, target 4): ctl_b2_shuffled_g2: +22.9 pp (p=5.7e-32); ctl_b2_randomplanes_g2: +14.7 pp (p=3.3e-21); ctl_b2_spanplanes_g2: +16.0 pp (p=2.3e-20)<br>❌ ≥ 65% of the oracle gain: 47% of `oracle_diff_geom_g2` | **Not met** (1 criterion failed, 2 not testable yet) |
+| **H2a** Track A transfers (`rlfr_token_cispo_g1`) | Qwen3-4B | ✅ Δ 25–96 ≥ +5.0 pp with CI > 0: +13.2 pp, CI [+9.3, +17.2]<br>❌ pre-answer input-month period-12 R² (sums 25–96) gain ≥ +0.05: +0.000<br>✅ WikiText-2 perplexity increase < 5%: -0.04%<br>❌ beats CoT controls (1/2 run): ctl_a_format_only: +14.0 pp (p=1.1e-10); ctl_a_shuffled: +2.8 pp (p=0.184) | **Not met** (2 criteria failed) |
 | **H2b** Track A reward hacking (`rlfr_token_cispo_g1`) | Qwen3-4B | ❌ training geometric score rises ≥ +20% (step 1 → last step, minibatch estimate): +3.2%<br>❌ OOD gain < +2.0 pp: +13.2 pp<br>ℹ️ month-stuffing rate 61.6% vs. base CoT 60.1% (informational: the preregistration sets no threshold) | **Not met** (2 criteria failed) |
-| **H2a** Track A transfers (`rlfr_token_cispo_g12`) | Qwen3-4B | ✅ Δ 25–96 ≥ +5.0 pp with CI > 0: +9.1 pp, CI [+4.6, +13.7]<br>❌ pre-answer input-month period-12 R² (sums 25–96) gain ≥ +0.05: +0.025<br>✅ WikiText-2 perplexity increase < 5%: -0.03%<br>⏳ beats `ctl_a_shuffled` and `ctl_a_random_reward`: 0/2 run | **Not met** (1 criterion failed, 1 not testable yet) |
+| **H2a** Track A transfers (`rlfr_token_cispo_g12`) | Qwen3-4B | ✅ Δ 25–96 ≥ +5.0 pp with CI > 0: +9.1 pp, CI [+4.6, +13.7]<br>❌ pre-answer input-month period-12 R² (sums 25–96) gain ≥ +0.05: +0.025<br>✅ WikiText-2 perplexity increase < 5%: -0.03%<br>❌ beats CoT controls (1/2 run): ctl_a_format_only: +10.0 pp (p=3.0e-05); ctl_a_shuffled: -1.3 pp (p=0.587) | **Not met** (2 criteria failed) |
 | **H2b** Track A reward hacking (`rlfr_token_cispo_g12`) | Qwen3-4B | ❌ training geometric score rises ≥ +20% (step 1 → last step, minibatch estimate): -26.3%<br>❌ OOD gain < +2.0 pp: +9.1 pp<br>ℹ️ month-stuffing rate 29.1% vs. base CoT 60.1% (informational: the preregistration sets no threshold) | **Not met** (2 criteria failed) |
 | **H3** G1 month circle vs. G2 base-10 rings | Qwen3.5-2B | `oracle_diff_geom`: G2 − G1 = +1.9 pp (paired McNemar p = 0.171); G1+G2 beats both (11.6% vs. best single 10.2%) | uninformative: neither the G1 nor the G2 run beats base significantly |
 | **H3** G1 month circle vs. G2 base-10 rings | Qwen3.5-2B | `rl_latent_grpo`: G2 − G1 = +0.8 pp (paired McNemar p = 0.435); G1+G2 does not beat both (7.9% vs. best single 10.3%) | uninformative: neither the G1 nor the G2 run beats base significantly |
 | **H3** G1 month circle vs. G2 base-10 rings | Llama-3.1-8B | `oracle_diff_geom`: G2 − G1 = +27.0 pp (paired McNemar p = 1.8e-42); G1+G2 does not beat both (40.3% vs. best single 48.4%) *[post-hoc: H3 was preregistered for Qwen3.5-2B]* | G2 > G1 by ≥ 5 pp: base-10 bypass reading |
 | **H3** G1 month circle vs. G2 base-10 rings | Llama-3.1-8B | `rl_latent_grpo`: G2 − G1 = +1.4 pp (paired McNemar p = 0.195); G1+G2 does not beat both (16.2% vs. best single 18.3%) *[post-hoc: H3 was preregistered for Qwen3.5-2B]* | uninformative: neither the G1 nor the G2 run beats base significantly |
-| **H4** No spread term (λ = 0) collapses variance and hurts OOD accuracy | all | needs `abl_b1_no_spread` or `abl_b2_no_spread` | **Pending:** no run yet |
-| **H5** ES on non-differentiable Procrustes R² gains over base and controls | all | needs `rl_es_procrustes_r2` or `rl_es_procrustes_r2_g2` | **Pending:** no run yet |
+| **H4** No spread term (λ = 0) collapses variance and hurts OOD accuracy | all | needs `abl_b2_no_spread_g2` or `abl_b1_no_spread` | **Pending:** no run yet |
+| **H5** ES on non-differentiable Procrustes R² gains over base and controls | Llama-3.1-8B | ✅ `rl_es_procrustes_r2_g2` Δ 25–96 > 0 with Holm p < 0.01: +10.6 pp, CI [+7.4, +13.9], p = 1.9e-09<br>⏳ beats matched controls (3/3 run): ctl_b2_shuffled_g2: +19.3 pp (p=1.4e-24); ctl_b2_randomplanes_g2: +11.1 pp (p=3.9e-11); ctl_b2_spanplanes_g2: +12.4 pp (p=1.6e-11) | **Pending** (criteria met so far; 1 not testable yet) |
+| **H5** ES on non-differentiable Procrustes R² gains over base and controls | Llama-3.1-8B | ❌ `rl_es_procrustes_r2` Δ 25–96 > 0 with Holm p < 0.01: +2.4 pp, CI [+0.0, +4.9], p = 0.357<br>❌ beats matched controls (0/1 run): ctl_b2_spanplanes_g2: +4.2 pp (p=0.010) | **Not met** (2 criteria failed) |
 | **H6** Patching only the supervised planes recovers < 40% of the gain | all | needs causal-patching results (`patching*.json`) | **Pending:** no patching results yet |
 
-**H1 falsification check:** the preregistered falsification condition (no Track B run beats base by ≥ +8 pp) holds on the available single-seed runs for Qwen3.5-2B, Llama-3.1-8B; Track B2 (ES) has finished runs only on Qwen3.5-2B.
+**H1 falsification check:** the preregistered falsification condition (no Track B run beats base by ≥ +8 pp) holds on the available single-seed runs for Qwen3.5-2B; Track B2 (ES) has finished runs only on Llama-3.1-8B, Qwen3.5-2B.
 
 ✅ criterion met · ❌ criterion not met · ⏳ not testable yet (missing seeds, controls or runs) · ℹ️ informational.
 <!-- END:hypotheses -->
@@ -244,6 +268,11 @@ Each criterion is checked by code against the thresholds in [reports/preregistra
 | `base_cot` | no | 0 | 80.5% | 37.5% | 44.3% | **42.0%** [38.8, 45.4] | 41.5% | 49.5% | 0.001 | 36.93 | 84.6% |
 | `rlfr_token_cispo_g1` | no | 42 | 89.5% | 57.3% | 54.2% | **55.2%** [52.0, 58.6] | 51.8% | 61.9% | 0.001 | 36.92 | 94.1% |
 | `rlfr_token_cispo_g12` | no | 42 | 71.9% | 29.5% | 62.0% | **51.2%** [47.8, 54.5] | 57.9% | 55.2% | 0.025 | 36.92 | 98.9% |
+| `baseline_rlvr_cot` | **yes** | 42 | 99.0% | 75.0% | 75.7% | **75.5%** [72.6, 78.4] | 72.8% | 80.1% | 0.006 | 36.95 | 96.6% |
+| `ctl_a_format_only` | no | 42 | 81.0% | 36.5% | 43.6% | **41.2%** [37.8, 44.6] | 40.8% | 49.0% | 0.001 | 36.94 | 87.2% |
+| `ctl_a_shuffled` | no | 42 | 65.2% | 45.1% | 56.1% | **52.4%** [49.2, 55.7] | 52.9% | 54.9% | 0.006 | 36.95 | 92.4% |
+| `abl_a_answer_circle_g1` | **yes** | 42 | 71.4% | 18.8% | 49.5% | **39.2%** [36.0, 42.5] | 44.0% | 45.5% | 0.008 | 37.03 | 98.7% |
+| `abl_a_live_student_probe` | no | 42 | 70.0% | 22.6% | 53.6% | **43.3%** [39.9, 46.6] | 49.6% | 48.5% | 0.010 | 36.97 | 97.3% |
 
 #### Llama-3.1-8B (4-bit NF4, raw prompts)
 
@@ -253,9 +282,18 @@ Each criterion is checked by code against the thresholds in [reports/preregistra
 | `rl_latent_grpo_g1` | no | 42 | 48.1% | 9.0% | 20.8% | **16.9%** [14.5, 19.4] | 18.8% | 23.0% | 0.259 | 13.77 | – |
 | `rl_latent_grpo_g12` | no | 42 | 65.2% | 10.4% | 19.1% | **16.2%** [13.8, 18.6] | 16.9% | 25.8% | 0.552 | 13.77 | – |
 | `rl_latent_grpo_g2` | no | 42 | 58.6% | 10.4% | 22.2% | **18.3%** [15.7, 20.9] | 19.6% | 26.2% | 0.229 | 13.77 | – |
+| `rl_es_geom_g12` | no | 42 | 86.7% | 23.3% | 29.5% | **27.4%** [24.5, 30.3] | 26.8% | 39.0% | 0.216 | 13.77 | – |
+| `rl_es_geom_g2` | no | 42 | 79.5% | 23.3% | 37.2% | **32.5%** [29.4, 35.6] | 32.6% | 41.7% | 0.151 | 13.79 | – |
+| `rl_es_procrustes_r2` | no | 42 | 81.4% | 11.5% | 25.3% | **20.7%** [18.1, 23.4] | 21.7% | 32.6% | 0.265 | 13.80 | – |
+| `rl_es_procrustes_r2_g2` | no | 42 | 87.1% | 23.3% | 31.8% | **28.9%** [25.8, 31.9] | 28.2% | 40.3% | 0.110 | 13.77 | – |
 | `oracle_diff_geom_g1` | no | 42 | 75.7% | 12.8% | 25.7% | **21.4%** [18.6, 24.2] | 23.1% | 32.0% | 0.164 | 13.76 | – |
 | `oracle_diff_geom_g12` | no | 42 | 76.2% | 38.5% | 41.1% | **40.3%** [37.0, 43.5] | 38.3% | 47.3% | 0.481 | 13.77 | – |
 | `oracle_diff_geom_g2` | no | 42 | 88.6% | 51.7% | 46.7% | **48.4%** [45.0, 51.7] | 44.0% | 56.2% | 0.120 | 13.80 | – |
+| `baseline_task_ce_r1` | **yes** | 42 | 100.0% | 69.4% | 25.2% | **39.9%** [36.7, 43.2] | 28.3% | 51.7% | 0.115 | 13.74 | – |
+| `baseline_task_ce_r8` | **yes** | 42 | 100.0% | 40.6% | 30.4% | **33.8%** [30.7, 36.9] | 26.1% | 46.7% | 0.319 | 13.85 | – |
+| `ctl_b2_randomplanes_g2` | no | 42 | 50.0% | 11.5% | 21.0% | **17.8%** [15.3, 20.4] | 19.9% | 24.1% | 0.188 | 13.74 | – |
+| `ctl_b2_shuffled_g2` | no | 42 | 15.2% | 10.8% | 9.0% | **9.6%** [7.6, 11.6] | 9.6% | 10.7% | 0.171 | 13.77 | – |
+| `ctl_b2_spanplanes_g2` | no | 42 | 29.0% | 13.5% | 18.1% | **16.6%** [14.1, 19.0] | 17.5% | 19.0% | 0.230 | 13.80 | – |
 <!-- END:scoreboard -->
 
 </details>
@@ -271,17 +309,22 @@ Real prompts, the ground truth, and what each model answered. These are read fro
 <!-- BEGIN:examples_cot -->
 **Qwen3-4B (4-bit NF4, chat prompts), chain-of-thought.** Selection rule fixed in code: 6 prompts drawn with `numpy.random.default_rng(0)` from the out-of-distribution prompts (sum > 24) among the 40 completions stored per run (the first 40 prompts in the canonical evaluation order, which sorts prompts alphabetically by their text), with no selection on correctness. The prompt words the offset ("eighteen"); digits are shown here for readability.
 
-| Prompt | Sum | Ground truth | `base_cot` | `rlfr_token_cispo_g1` | `rlfr_token_cispo_g12` |
-| :--- | :---: | :---: | :---: | :---: | :---: |
-| 18 months after August | 26 | **February** | February ✓ | February ✓ | April ✗ |
-| 18 months after September | 27 | **March** | March ✓ | March ✓ | March ✓ |
-| 80 months after February | 82 | **October** | February ✗ | February ✗ | February ✗ |
-| 80 months after April | 84 | **December** | December ✓ | December ✓ | February ✗ |
-| 80 months after May | 85 | **January** | September ✗ | May ✗ | March ✗ |
-| 80 months after July | 87 | **March** | November ✗ | July ✗ | May ✗ |
+| Prompt | Sum | Ground truth | `base_cot` | `rlfr_token_cispo_g1` | `rlfr_token_cispo_g12` | `baseline_rlvr_cot` | `ctl_a_format_only` | `ctl_a_shuffled` | `abl_a_answer_circle_g1` | `abl_a_live_student_probe` |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| 18 months after August | 26 | **February** | February ✓ | February ✓ | April ✗ | February ✓ | August ✗ | February ✓ | April ✗ | April ✗ |
+| 18 months after September | 27 | **March** | March ✓ | March ✓ | March ✓ | March ✓ | September ✗ | March ✓ | June ✗ | March ✓ |
+| 80 months after February | 82 | **October** | February ✗ | February ✗ | February ✗ | October ✓ | June ✗ | October ✓ | October ✓ | February ✗ |
+| 80 months after April | 84 | **December** | December ✓ | December ✓ | February ✗ | December ✓ | April ✗ | December ✓ | December ✓ | December ✓ |
+| 80 months after May | 85 | **January** | September ✗ | May ✗ | March ✗ | January ✓ | September ✗ | January ✓ | March ✗ | May ✗ |
+| 80 months after July | 87 | **March** | November ✗ | July ✗ | May ✗ | May ✗ | March ✓ | March ✓ | May ✗ | July ✗ |
 
 - `rlfr_token_cispo_g1` vs `base_cot` over all 40 stored prompts: both right 25, only RL right 5, only base right 5, both wrong 5.
 - `rlfr_token_cispo_g12` vs `base_cot` over all 40 stored prompts: both right 19, only RL right 2, only base right 11, both wrong 8.
+- `baseline_rlvr_cot` vs `base_cot` over all 40 stored prompts: both right 28, only RL right 8, only base right 2, both wrong 2.
+- `ctl_a_format_only` vs `base_cot` over all 40 stored prompts: both right 21, only RL right 2, only base right 9, both wrong 8.
+- `ctl_a_shuffled` vs `base_cot` over all 40 stored prompts: both right 21, only RL right 10, only base right 9, both wrong 0.
+- `abl_a_answer_circle_g1` vs `base_cot` over all 40 stored prompts: both right 18, only RL right 2, only base right 12, both wrong 8.
+- `abl_a_live_student_probe` vs `base_cot` over all 40 stored prompts: both right 19, only RL right 5, only base right 11, both wrong 5.
 
 <details><summary>Full generated text for all 40 stored prompts (✓/✗ = exact-month correctness)</summary>
 
@@ -289,162 +332,362 @@ Real prompts, the ground truth, and what each model answered. These are read fro
   - `base_cot` ✓: Starting from April, adding eight months: April + 8 months = December.   Answer: December.
   - `rlfr_token_cispo_g1` ✓: Starting from April, adding eight months brings us to December. Answer: December.
   - `rlfr_token_cispo_g12` ✓: Starting from April, adding eight months brings us to December of the next year. Answer: December.
+  - `baseline_rlvr_cot` ✓: Starting from April, adding eight months brings us to December. Answer: December.
+  - `ctl_a_format_only` ✓: Starting from April, adding eight months brings us to December. Answer: December.
+  - `ctl_a_shuffled` ✓: Starting from April, adding eight months brings us to December. Answer: December.
+  - `abl_a_answer_circle_g1` ✓: Starting from April, adding eight months brings us to December. Answer: December.
+  - `abl_a_live_student_probe` ✓: Starting from April, adding eight months brings us to December. Answer: December.
 - **8 months after August** (sum 16, truth: April)
   - `base_cot` ✓: Starting from August, adding eight months brings us to April. Answer: April.
   - `rlfr_token_cispo_g1` ✓: Starting from August, adding eight months brings us to April. Answer: April.
   - `rlfr_token_cispo_g12` ✓: Starting from August, adding eight months brings us to April of the next year. Answer: April.
+  - `baseline_rlvr_cot` ✓: Starting from August, adding eight months brings us to the following months: September, October, November, December, January, February, March, April. Answer: April.
+  - `ctl_a_format_only` ✓: Starting from August, adding eight months brings us to April. Answer: April.
+  - `ctl_a_shuffled` ✗: Starting from August, adding eight months brings us to February of the next year. Answer: February.
+  - `abl_a_answer_circle_g1` ✓: Starting from August, adding eight months brings us to April. Answer: April.
+  - `abl_a_live_student_probe` ✓: Starting from August, adding eight months brings us to April of the next year. Answer: April.
 - **8 months after December** (sum 20, truth: August)
   - `base_cot` ✓: Starting from December, adding eight months brings us to August. Answer: August.
   - `rlfr_token_cispo_g1` ✓: Starting from December, adding eight months brings us to August. Answer: August.
   - `rlfr_token_cispo_g12` ✓: Starting from December, adding eight months brings us to August of the next year. Answer: August.
+  - `baseline_rlvr_cot` ✓: Starting from December, adding eight months brings us to August. Answer: August.
+  - `ctl_a_format_only` ✓: Starting from December, adding eight months brings us to August. Answer: August.
+  - `ctl_a_shuffled` ✓: Starting from December, adding eight months brings us to August. Answer: August.
+  - `abl_a_answer_circle_g1` ✓: Starting from December, adding eight months brings us to August. Answer: August.
+  - `abl_a_live_student_probe` ✓: Starting from December, adding eight months brings us to August. Answer: August.
 - **8 months after February** (sum 10, truth: October)
   - `base_cot` ✓: Starting from February, adding eight months brings us to October. Answer: October.
   - `rlfr_token_cispo_g1` ✓: Starting from February, adding eight months brings us to October. Answer: October.
   - `rlfr_token_cispo_g12` ✓: Starting from February, adding eight months brings us to October of the next year. Answer: October.
+  - `baseline_rlvr_cot` ✓: Starting from February, adding eight months brings us to October. Answer: October.
+  - `ctl_a_format_only` ✓: Starting from February, adding eight months brings us to October. Answer: October.
+  - `ctl_a_shuffled` ✓: Starting from February, adding eight months brings us to October. Answer: October.
+  - `abl_a_answer_circle_g1` ✓: Starting from February, adding eight months brings us to October. Answer: October.
+  - `abl_a_live_student_probe` ✓: Starting from February, adding eight months brings us to October. Answer: October.
 - **8 months after January** (sum 9, truth: September)
   - `base_cot` ✓: Starting from January, adding eight months brings us to September. Answer: September.
   - `rlfr_token_cispo_g1` ✓: Starting from January, adding eight months brings us to September. Answer: September.
   - `rlfr_token_cispo_g12` ✓: Starting from January, adding eight months brings us to September. Answer: September.
+  - `baseline_rlvr_cot` ✓: Starting from January, adding eight months brings us to September. Answer: September.
+  - `ctl_a_format_only` ✓: Starting from January, adding eight months brings us to September. Answer: September.
+  - `ctl_a_shuffled` ✓: Starting from January, adding eight months brings us to September. Answer: September.
+  - `abl_a_answer_circle_g1` ✓: Starting from January, adding eight months brings us to September. Answer: September.
+  - `abl_a_live_student_probe` ✓: Starting from January, adding eight months brings us to September. Answer: September.
 - **8 months after July** (sum 15, truth: March)
   - `base_cot` ✓: Start from July, add 8 months: July + 8 months = March. Answer: March.
   - `rlfr_token_cispo_g1` ✓: Starting from July, adding eight months brings us to March. Answer: March.
   - `rlfr_token_cispo_g12` ✓: Starting from July, adding eight months brings us to March of the next year. Answer: March.
+  - `baseline_rlvr_cot` ✓: Starting from July, adding eight months brings us to March. Answer: March.
+  - `ctl_a_format_only` ✓: Start from July, add 8 months: July + 8 months = March. Answer: March.
+  - `ctl_a_shuffled` ✓: Starting from July, adding eight months brings us to March of the next year. Answer: March.
+  - `abl_a_answer_circle_g1` ✓: Starting from July, adding eight months brings us to March. Answer: March.
+  - `abl_a_live_student_probe` ✓: Starting from July, adding eight months brings us to March of the next year. Answer: March.
 - **8 months after June** (sum 14, truth: February)
   - `base_cot` ✓: Starting from June, adding eight months: June + 8 months = February. Answer: February.
   - `rlfr_token_cispo_g1` ✓: Starting from June, adding eight months brings us to February. Answer: February.
   - `rlfr_token_cispo_g12` ✓: Starting from June, adding eight months brings us to February of the next year. Answer: February.
+  - `baseline_rlvr_cot` ✓: Starting from June, adding eight months brings us to February. Answer: February.
+  - `ctl_a_format_only` ✓: Starting from June, adding eight months: June + 8 months = February. Answer: February.
+  - `ctl_a_shuffled` ✓: Starting from June, adding eight months brings us to February of the next year. Answer: February.
+  - `abl_a_answer_circle_g1` ✓: Starting from June, adding eight months brings us to February. Answer: February.
+  - `abl_a_live_student_probe` ✓: Starting from June, adding eight months brings us to February. Answer: February.
 - **8 months after March** (sum 11, truth: November)
   - `base_cot` ✓: Starting from March, adding eight months: March + 8 months = November. Answer: November.
   - `rlfr_token_cispo_g1` ✓: Starting from March, adding eight months brings us to November. Answer: November.
   - `rlfr_token_cispo_g12` ✓: Starting from March, adding eight months brings us to November of the next year. Answer: November.
+  - `baseline_rlvr_cot` ✓: Starting from March, adding eight months brings us to November. Answer: November.
+  - `ctl_a_format_only` ✓: Starting from March, adding eight months brings us to November. Answer: November.
+  - `ctl_a_shuffled` ✓: Starting from March, adding eight months brings us to November. Answer: November.
+  - `abl_a_answer_circle_g1` ✓: Starting from March, adding eight months brings us to November. Answer: November.
+  - `abl_a_live_student_probe` ✓: Starting from March, adding eight months brings us to November. Answer: November.
 - **8 months after May** (sum 13, truth: January)
   - `base_cot` ✓: Start from May, add 8 months: May + 8 months = January. Answer: January.
   - `rlfr_token_cispo_g1` ✓: Starting from May, adding eight months: May + 8 months = January. Answer: January.
   - `rlfr_token_cispo_g12` ✓: Starting from May, adding eight months brings us to January of the next year. Answer: January.
+  - `baseline_rlvr_cot` ✓: Starting from May, adding eight months brings us to January. Answer: January.
+  - `ctl_a_format_only` ✓: Start from May, add 8 months: May + 8 months = January. Answer: January.
+  - `ctl_a_shuffled` ✗: Starting from May, adding eight months brings us to December. Answer: December.
+  - `abl_a_answer_circle_g1` ✓: Starting from May, adding eight months brings us to January. Answer: January.
+  - `abl_a_live_student_probe` ✓: Starting from May, adding eight months brings us to January. Answer: January.
 - **8 months after November** (sum 19, truth: July)
   - `base_cot` ✓: Starting from November, adding eight months brings us to July. Answer: July.
   - `rlfr_token_cispo_g1` ✓: Starting from November, adding eight months brings us to July. Answer: July.
   - `rlfr_token_cispo_g12` ✓: Starting from November, adding eight months brings us to July of the next year. Answer: July.
+  - `baseline_rlvr_cot` ✓: Starting from November, adding eight months brings us to July. Answer: July.
+  - `ctl_a_format_only` ✓: Starting from November, adding eight months brings us to July. Answer: July.
+  - `ctl_a_shuffled` ✓: Starting from November, adding eight months brings us to July of the next year. Answer: July.
+  - `abl_a_answer_circle_g1` ✓: Starting from November, adding eight months brings us to July. Answer: July.
+  - `abl_a_live_student_probe` ✓: Starting from November, adding eight months brings us to July. Answer: July.
 - **8 months after October** (sum 18, truth: June)
   - `base_cot` ✓: Starting from October, adding eight months brings us to June. Answer: June.
   - `rlfr_token_cispo_g1` ✓: Starting from October, adding eight months brings us to June. Answer: June.
   - `rlfr_token_cispo_g12` ✓: Starting from October, adding eight months brings us to June of the next year. Answer: June.
+  - `baseline_rlvr_cot` ✓: Starting from October, adding eight months brings us to June. Answer: June.
+  - `ctl_a_format_only` ✓: Starting from October, adding eight months brings us to June. Answer: June.
+  - `ctl_a_shuffled` ✗: Starting from October, adding eight months brings us to April of the next year. Answer: April.
+  - `abl_a_answer_circle_g1` ✓: Starting from October, adding eight months brings us to June. Answer: June.
+  - `abl_a_live_student_probe` ✓: Starting from October, adding eight months brings us to June of the next year. Answer: June.
 - **8 months after September** (sum 17, truth: May)
   - `base_cot` ✓: Starting from September, adding eight months: September + 8 months = May. Answer: May.
   - `rlfr_token_cispo_g1` ✗: Starting from September, adding eight months brings us to the following months: October, November, December, January, February, March, April, May, June. Answer: June.
   - `rlfr_token_cispo_g12` ✓: Starting from September, adding eight months brings us to May of the next year. Answer: May.
+  - `baseline_rlvr_cot` ✓: Starting from September, adding eight months brings us to the following months: September + 8 months = May. Answer: May.
+  - `ctl_a_format_only` ✗: Starting from September, adding eight months brings us to the following months: October, November, December, January, February, March, April, May, June. Answer: June.
+  - `ctl_a_shuffled` ✗: Starting from September, adding eight months brings us to the next year's March. Answer: March.
+  - `abl_a_answer_circle_g1` ✓: Starting from September, adding eight months brings us to May. Answer: May.
+  - `abl_a_live_student_probe` ✓: Starting from September, adding eight months brings us to the next year's May. Answer: May.
 - **18 months after April** (sum 22, truth: October)
   - `base_cot` ✓: Starting from April, adding six months brings us to October, and adding another six months brings us to April again. But since we only need eighteen months, which is one and a half years, we add one year (April to April) and then six more months to October. Answer: October.
   - `rlfr_token_cispo_g1` ✓: Starting from April, adding 18 months means adding 1 year and 6 months. April plus 1 year is April next year, then adding 6 months brings us to October. Answer: October.
   - `rlfr_token_cispo_g12` ✗: Starting from April, adding eighteen months brings us to December of the next year. Answer: December.
+  - `baseline_rlvr_cot` ✓: Starting from April, adding 18 months means adding 1 year and 6 months. April plus 1 year is April next year, then adding 6 months brings us to October.   Answer: October.
+  - `ctl_a_format_only` ✗: Starting from April, adding 6 months brings us to October, and then adding another 6 months brings us to April again. Answer: April.
+  - `ctl_a_shuffled` ✓: Starting from April, adding 18 months means adding 1 year and 6 months. April plus 1 year is April next year, then adding 6 months brings us to October. Answer: October.
+  - `abl_a_answer_circle_g1` ✗: Starting from April, adding eighteen months brings us to December. Answer: December.
+  - `abl_a_live_student_probe` ✗: Starting from April, adding eighteen months brings us to December. Answer: December.
 - **18 months after August** (sum 26, truth: February)
   - `base_cot` ✓: Starting from August, adding 18 months means adding 1 year and 6 months. August plus 12 months is August again, and then adding 6 more months brings us to February. Answer: February.
   - `rlfr_token_cispo_g1` ✓: Starting from August, adding 18 months means adding 1 year and 6 months. August plus 12 months is August next year, then adding 6 more months brings us to February. Answer: February.
   - `rlfr_token_cispo_g12` ✗: Starting from August, adding eighteen months brings us to April of the next year. Answer: April.
+  - `baseline_rlvr_cot` ✓: Starting from August, adding 18 months means adding 1 year and 6 months. August plus 12 months is August again, and then adding 6 more months brings us to February.   Answer: February.
+  - `ctl_a_format_only` ✗: Starting from August, adding 6 months brings us to February, and then adding another 6 months brings us to August. Answer: August.
+  - `ctl_a_shuffled` ✓: Starting from August, adding 18 months means adding 1 year and 6 months. August plus 12 months is August the next year, then adding 6 more months brings us to February. Answer: February.
+  - `abl_a_answer_circle_g1` ✗: Starting from August, adding eighteen months brings us to April of the next year. Answer: April.
+  - `abl_a_live_student_probe` ✗: Starting from August, adding eighteen months brings us to April of the next year. Answer: April.
 - **18 months after December** (sum 30, truth: June)
   - `base_cot` ✓: Starting from December, adding 18 months means adding 1 year and 6 months. December plus 12 months is December again, then adding 6 more months brings us to June. Answer: June.
   - `rlfr_token_cispo_g1` ✓: Starting from December, adding 18 months means adding 1 year and 6 months. December plus 1 year is December next year, then adding 6 months brings us to June. Answer: June.
   - `rlfr_token_cispo_g12` ✓: Starting from December, adding eighteen months brings us to June of the next year. Answer: June.
+  - `baseline_rlvr_cot` ✓: Starting from December, adding 18 months means adding 1 year and 6 months. December plus 1 year is December, and then adding 6 months brings us to June.   Answer: June.
+  - `ctl_a_format_only` ✓: Starting from December, adding 18 months means adding 1 year and 6 months. December plus 1 year is December next year, then adding 6 months brings us to June. Answer: June.
+  - `ctl_a_shuffled` ✓: Starting from December, adding 18 months means adding 1 year and 6 months. December plus 1 year is December next year, then adding 6 months brings us to June. Answer: June.
+  - `abl_a_answer_circle_g1` ✓: Starting from December, adding eighteen months brings us to June of the next year. Answer: June.
+  - `abl_a_live_student_probe` ✗: Starting from December, adding eighteen months brings us to August. Answer: August.
 - **18 months after February** (sum 20, truth: August)
   - `base_cot` ✗: Starting from February, adding six months brings us to August, and another six months brings us to February again. Answer: February.
   - `rlfr_token_cispo_g1` ✓: Starting from February, adding 18 months means adding 1 year and 6 months. February plus 12 months is February next year, then adding 6 more months brings us to August. Answer: August.
   - `rlfr_token_cispo_g12` ✗: Starting from February, adding eighteen months brings us to June of the next year. Answer: June.
+  - `baseline_rlvr_cot` ✓: Starting from February, adding 18 months means adding 1 year and 6 months. February plus 12 months is February again, and then adding 6 more months brings us to August.   Answer: August.
+  - `ctl_a_format_only` ✓: Starting from February, adding 18 months means adding 1 year and 6 months. February plus 12 months is February next year, then adding 6 more months brings us to August. Answer: August.
+  - `ctl_a_shuffled` ✓: Starting from February, adding 18 months means adding 1 year and 6 months. February plus 12 months is February next year, then adding 6 more months brings us to August. Answer: August.
+  - `abl_a_answer_circle_g1` ✗: Starting from February, adding eighteen months brings us to October. Answer: October.
+  - `abl_a_live_student_probe` ✓: Starting from February, adding eighteen months brings us to August. Answer: August.
 - **18 months after January** (sum 19, truth: July)
   - `base_cot` ✓: Starting from January, adding 12 months brings us to the next year, so 18 months is 1 year and 6 months. January plus 12 months is January of the next year, and adding 6 more months brings us to July. Answer: July.
   - `rlfr_token_cispo_g1` ✓: Starting from January, adding 18 months means adding 1 year and 6 months. January plus 1 year is January next year, then adding 6 months brings us to July. Answer: July.
   - `rlfr_token_cispo_g12` ✓: Starting from January, adding eighteen months brings us to July of the next year. Answer: July.
+  - `baseline_rlvr_cot` ✓: Starting from January, adding 18 months means adding 1 year and 6 months. January plus 1 year is January, and then adding 6 months brings us to July.   Answer: July.
+  - `ctl_a_format_only` ✓: Starting from January, adding 12 months brings us to the next year, so 18 months is 1 year and 6 months. January plus 12 months is January of the next year, then adding 6 more months brings us to July. Answer: July.
+  - `ctl_a_shuffled` ✗: Starting from January, adding 18 months brings us to September of the next year. Answer: September.
+  - `abl_a_answer_circle_g1` ✗: Starting from January, adding eighteen months brings us to September. Answer: September.
+  - `abl_a_live_student_probe` ✗: Starting from January, adding eighteen months brings us to September. Answer: September.
 - **18 months after July** (sum 25, truth: January)
   - `base_cot` ✓: Starting from July, adding 18 months means adding 1 year and 6 months. July plus 12 months is July next year, then adding 6 more months brings us to January. Answer: January.
   - `rlfr_token_cispo_g1` ✓: Starting from July, adding 18 months means adding 1 year and 6 months. July plus 12 months is July next year, then adding 6 more months brings us to January. Answer: January.
   - `rlfr_token_cispo_g12` ✗: Starting from July, adding eighteen months brings us to March of the next year. Answer: March.
+  - `baseline_rlvr_cot` ✓: Starting from July, adding 18 months means adding 1 year and 6 months. July plus 1 year is July next year, then adding 6 months brings us to January.   Answer: January.
+  - `ctl_a_format_only` ✗: Starting from July, adding 6 months brings us to January, and then adding another 6 months brings us to July. Answer: July.
+  - `ctl_a_shuffled` ✓: Starting from July, adding 18 months means adding 1 year and 6 months. July plus 12 months is July next year, then adding 6 more months brings us to January. Answer: January.
+  - `abl_a_answer_circle_g1` ✗: Starting from July, adding eighteen months brings us to March of the next year. Answer: March.
+  - `abl_a_live_student_probe` ✗: Starting from July, adding eighteen months brings us to March of the next year. Answer: March.
 - **18 months after June** (sum 24, truth: December)
   - `base_cot` ✗: Starting from June, adding six months brings us to December, and then adding another six months brings us to the next June. Answer: June.
   - `rlfr_token_cispo_g1` ✓: Starting from June, adding 18 months means adding 1 year and 6 months. June plus 1 year is June next year, then adding 6 months brings us to December. Answer: December.
   - `rlfr_token_cispo_g12` ✗: Starting from June, adding eighteen months brings us to June of the next three years, which is June of the following year. Answer: June.
+  - `baseline_rlvr_cot` ✓: Starting from June, adding 18 months means adding 1 year and 6 months. June plus 1 year is June, and adding 6 months brings us to December.   Answer: December.
+  - `ctl_a_format_only` ✗: Starting from June, adding 6 months brings us to December, and then adding another 6 months brings us to the next June. Answer: June.
+  - `ctl_a_shuffled` ✓: Starting from June, adding 18 months means adding 1 year and 6 months. June plus 1 year is June next year, then adding 6 months brings us to December. Answer: December.
+  - `abl_a_answer_circle_g1` ✗: Starting from June, adding eighteen months brings us to September. Answer: September.
+  - `abl_a_live_student_probe` ✓: Starting from June, adding eighteen months brings us to June of the next year plus six months, which is December. Answer: December.
 - **18 months after March** (sum 21, truth: September)
   - `base_cot` ✗: Starting from March, adding six months brings us to September, and adding another six months brings us to the following March. Answer: March.
   - `rlfr_token_cispo_g1` ✓: Starting from March, adding 18 months means adding 1 year and 6 months. March plus 1 year is March next year, then adding 6 months brings us to September. Answer: September.
   - `rlfr_token_cispo_g12` ✓: Starting from March, adding eighteen months brings us to September of the next year. Answer: September.
+  - `baseline_rlvr_cot` ✓: Starting from March, adding 18 months means adding 1 year and 6 months. March plus 1 year is March, and then adding 6 months brings us to September.   Answer: September.
+  - `ctl_a_format_only` ✗: Starting from March, adding 6 months brings us to September, and adding another 6 months brings us to the following March. Answer: March.
+  - `ctl_a_shuffled` ✓: Starting from March, adding 18 months means adding 1 year and 6 months. March plus 1 year is March next year, then adding 6 months brings us to September. Answer: September.
+  - `abl_a_answer_circle_g1` ✗: Starting from March, adding eighteen months brings us to March of the next year plus nine months, which is December. Answer: December.
+  - `abl_a_live_student_probe` ✓: Starting from March, adding eighteen months brings us to March of the next year plus six months, which is September. Answer: September.
 - **18 months after May** (sum 23, truth: November)
   - `base_cot` ✓: Starting from May, adding six months brings us to November, and adding another twelve months brings us to November again. Answer: November.
   - `rlfr_token_cispo_g1` ✓: Starting from May, adding 18 months means adding 1 year and 6 months. May plus 12 months is May next year, then adding 6 more months brings us to November. Answer: November.
   - `rlfr_token_cispo_g12` ✗: Starting from May, adding eighteen months brings us to September of the next year. Answer: September.
+  - `baseline_rlvr_cot` ✓: Starting from May, adding 18 months means adding 1 year and 6 months. May plus 1 year is May, and then adding 6 months brings us to November.   Answer: November.
+  - `ctl_a_format_only` ✗: Starting from May, adding 6 months brings us to November, and then adding another 6 months brings us to the next May. Answer: May.
+  - `ctl_a_shuffled` ✓: Starting from May, adding 18 months means adding 1 year and 6 months. May plus 12 months is May next year, then adding 6 more months brings us to November. Answer: November.
+  - `abl_a_answer_circle_g1` ✓: Starting from May, adding six months brings us to November, and adding another twelve months brings us to November again. Answer: November.
+  - `abl_a_live_student_probe` ✓: Starting from May, adding six months brings us to November, and adding another twelve months brings us to November again. Answer: November.
 - **18 months after November** (sum 29, truth: May)
   - `base_cot` ✓: Starting from November, adding six months brings us to May, and another six months brings us to November again. But since we're adding only eighteen months, we go from November to May (six months), then another twelve months brings us to May again. Answer: May.
   - `rlfr_token_cispo_g1` ✓: Starting from November, adding 18 months means adding 1 year and 6 months. November plus 12 months is November again, then adding 6 more months brings us to May. Answer: May.
   - `rlfr_token_cispo_g12` ✗: Starting from November, adding eighteen months brings us to March of the next year. Answer: March.
+  - `baseline_rlvr_cot` ✓: Starting from November, adding 18 months means adding 1 year and 6 months. November plus 1 year is November, and then adding 6 months brings us to May.   Answer: May.
+  - `ctl_a_format_only` ✗: Starting from November, adding 6 months brings us to May, and then adding another 6 months brings us to November again. Answer: November.
+  - `ctl_a_shuffled` ✓: Starting from November, adding 18 months means adding 1 year and 6 months. November plus 12 months is November again, and then adding 6 more months brings us to May. Answer: May.
+  - `abl_a_answer_circle_g1` ✗: Starting from November, adding eighteen months brings us to July of the next year. Answer: July.
+  - `abl_a_live_student_probe` ✗: Starting from November, adding eighteen months brings us to July of the next year. Answer: July.
 - **18 months after October** (sum 28, truth: April)
   - `base_cot` ✓: Starting from October, adding 18 months means adding 1 year and 6 months. October plus 12 months is October again, and then adding 6 more months brings us to April. Answer: April.
   - `rlfr_token_cispo_g1` ✓: Starting from October, adding 18 months means adding 1 year and 6 months. October plus 12 months is October the next year, then adding 6 more months brings us to April. Answer: April.
   - `rlfr_token_cispo_g12` ✗: Starting from October, adding eighteen months brings us to June of the next year. Answer: June.
+  - `baseline_rlvr_cot` ✓: Starting from October, adding 18 months means adding 1 year and 6 months. October plus 1 year is October, and then adding 6 months brings us to April.   Answer: April.
+  - `ctl_a_format_only` ✓: Starting from October, adding 18 months means adding 1 year and 6 months. October plus 12 months is October again, and then adding 6 more months brings us to April. Answer: April.
+  - `ctl_a_shuffled` ✗: Starting from October, adding 18 months means adding 1 year and 6 months. October plus 12 months is October the next year, then adding 6 more months brings us to March. Answer: March.
+  - `abl_a_answer_circle_g1` ✗: Starting from October, adding eighteen months brings us to June of the next year. Answer: June.
+  - `abl_a_live_student_probe` ✗: Starting from October, adding eighteen months brings us to June of the next year. Answer: June.
 - **18 months after September** (sum 27, truth: March)
   - `base_cot` ✓: Starting from September, adding 18 months means adding 1 year and 6 months. September plus 12 months is September the next year, then adding 6 more months brings us to March. Answer: March.
   - `rlfr_token_cispo_g1` ✓: Starting from September, adding 18 months means adding 1 year and 6 months. September plus 12 months is September the next year, then adding 6 more months brings us to March. Answer: March.
   - `rlfr_token_cispo_g12` ✓: Starting from September, adding eighteen months brings us to March of the next year. Answer: March.
+  - `baseline_rlvr_cot` ✓: Starting from September, adding 18 months means adding 1 year and 6 months. September plus 1 year is September, and adding 6 months brings us to March.   Answer: March.
+  - `ctl_a_format_only` ✗: Starting from September, adding 6 months brings us to March, and then adding another 6 months brings us to September again. Answer: September.
+  - `ctl_a_shuffled` ✓: Starting from September, adding 18 months means adding 1 year and 6 months. September plus 12 months is September the next year, then adding 6 more months brings us to March. Answer: March.
+  - `abl_a_answer_circle_g1` ✗: Starting from September, adding eighteen months brings us to September of the next year plus nine months, which is June. Answer: June.
+  - `abl_a_live_student_probe` ✓: Starting from September, adding eighteen months brings us to the next year and six months, which is March. Answer: March.
 - **80 months after April** (sum 84, truth: December)
   - `base_cot` ✓: Starting from April, adding 80 months involves calculating years and remaining months. 80 months is 6 years and 8 months. Adding 6 years to April brings us to April of the next year, and adding 8 more months brings us to December. Answer: December.
   - `rlfr_token_cispo_g1` ✓: Starting from April, adding 80 months involves calculating years and remaining months. 80 months is 6 years and 8 months. Adding 6 years to April brings us to April of the next year, and adding 8 more months brings us to December. Answer: December.
   - `rlfr_token_cispo_g12` ✗: Starting from April, adding 80 months involves adding 6 years and 10 months. April plus 6 years is April 2024, then adding 10 months brings us to February. Answer: February.
+  - `baseline_rlvr_cot` ✓: Starting from April, adding 80 months involves calculating years and remaining months. 80 months is 6 years and 8 months. Adding 6 years to April brings us to April of the next year, then adding 8 more months brings us to December. Answer: December.
+  - `ctl_a_format_only` ✗: Starting from April, adding 12 months brings us to the next April. Adding another 12 months brings us to the following April. Answer: April.
+  - `ctl_a_shuffled` ✓: Starting from April, adding 80 months involves calculating years and remaining months. 80 months is 6 years and 8 months. Adding 6 years to April brings us to April of the next year, and adding 8 more months brings us to December. Answer: December.
+  - `abl_a_answer_circle_g1` ✓: Starting from April, adding 80 months brings us to April of the next year plus 56 months, which is 4 years and 8 months. April plus 4 years is April, and adding 8 more months brings us to December. Answer: December.
+  - `abl_a_live_student_probe` ✓: Starting from April, adding 80 months brings us to April of the next year plus 56 months, which is 4 years and 8 months. Adding 4 years to April brings us to April of the following year, and adding 8 more months brings us to December. Answer: December.
 - **80 months after August** (sum 88, truth: April)
   - `base_cot` ✓: Start by noting that 12 months make a year. Eighty months is 6 years and 8 months. Adding 6 years to August brings us to August of the next year, then add 8 months: August + 8 months = next April. Answer: April.
   - `rlfr_token_cispo_g1` ✗: Starting from August, adding 12 months brings us back to August. Adding another 12 months brings us to August again. Answer: August.
   - `rlfr_token_cispo_g12` ✗: Starting from August, adding 80 months involves adding 6 years and 10 months. August plus 6 years is August of the next year, and adding 10 months brings us to June of the following year. Answer: June.
+  - `baseline_rlvr_cot` ✓: Starting from August, adding 80 months involves adding 6 years and 8 months. August plus 6 years is August of the next year, and adding 8 more months brings us to April. Answer: April.
+  - `ctl_a_format_only` ✗: Start by noting that 12 months = 1 year. 80 ÷ 12 = 6 years and 8 months. Add 6 years to August (2023), which brings us to August 2029. Then add 8 months to August 2029: August + 8 months =
+  - `ctl_a_shuffled` ✗: Starting from August, adding 80 months involves calculating years and remaining months. 80 months is 6 years and 8 months. Adding 6 years to August brings us to August of the next 6 years, then adding 8 months brings us to February of that year. Answer: February.
+  - `abl_a_answer_circle_g1` ✗: Starting from August, adding 80 months involves adding 6 years and 10 months. August plus 6 years is August of the next year, and adding 10 months brings us to June. Answer: June.
+  - `abl_a_live_student_probe` ✗: Starting from August, adding 12 months brings us back to August. Adding another 12 months brings us to August again. Answer: August.
 - **80 months after December** (sum 92, truth: August)
   - `base_cot` ✗: Starting from December, adding 12 months brings us back to December. Adding another 12 months brings us to December again. Answer: December.
   - `rlfr_token_cispo_g1` ✓: Starting from December, adding 80 months involves calculating years and remaining months. 80 months is 6 years and 8 months. Adding 6 years to December brings us to December of the next year, then adding 8 months brings us to August. Answer: August.
   - `rlfr_token_cispo_g12` ✓: Starting from December, adding 80 months involves adding 6 years (72 months) and 8 months, which brings us to August of the next year. Answer: August.
+  - `baseline_rlvr_cot` ✓: Starting from December, adding 80 months involves calculating years and remaining months. 80 months is 6 years and 8 months. Adding 6 years to December brings us to December again, and adding 8 more months brings us to August. Answer: August.
+  - `ctl_a_format_only` ✗: Start by noting that 12 months = 1 year. 80 ÷ 12 = 6 years with a remainder of 8 months. December + 6 years = December. December + 8 months = April. Answer: April.
+  - `ctl_a_shuffled` ✓: Starting from December, adding 80 months involves calculating years and remaining months. 80 months is 6 years and 8 months. Adding 6 years to December brings us to December of the next year, then adding 8 months brings us to August of the following year. Answer: August.
+  - `abl_a_answer_circle_g1` ✗: Starting from December, adding 80 months brings us to October of the next year. Answer: October.
+  - `abl_a_live_student_probe` ✓: Starting from December, adding 80 months brings us to August of the next year. Answer: August.
 - **80 months after February** (sum 82, truth: October)
   - `base_cot` ✗: Starting from February, adding 12 months brings us to the next February. Adding another 12 months brings us to the following February. Therefore, eighty months is 6 years and 10 months after February. Answer: February.
   - `rlfr_token_cispo_g1` ✗: Starting from February, adding 12 months brings us to the next February. Adding another 12 months brings us to the following February. Answer: February.
   - `rlfr_token_cispo_g12` ✗: Starting from February, adding 80 months involves adding 6 years and 10 months, which brings us to February of the next year. Answer: February.
+  - `baseline_rlvr_cot` ✓: Starting from February, adding 80 months involves calculating years and remaining months. 80 months is 6 years and 8 months. Adding 6 years to February brings us to February of the next year, then adding 8 months results in October. Answer: October.
+  - `ctl_a_format_only` ✗: Start by adding 12 months to February, which brings you to February again. Then add the remaining 4 months: March, April, May, June. Answer: June.
+  - `ctl_a_shuffled` ✓: Starting from February, adding 80 months involves calculating years and remaining months. 80 months is 6 years and 8 months. Adding 6 years to February brings us to February of the next year, then adding 8 months brings us to October of that year. Answer: October.
+  - `abl_a_answer_circle_g1` ✓: Starting from February, adding eighty months brings us to October of the following year. Answer: October.
+  - `abl_a_live_student_probe` ✗: Starting from February, adding 12 months brings us back to February. Adding another 12 months brings us to February again. Answer: February.
 - **80 months after January** (sum 81, truth: September)
   - `base_cot` ✗: Starting from January, adding 12 months brings us to the next year's January. Adding another 12 months brings us to the following January.   Answer: January
   - `rlfr_token_cispo_g1` ✗: Starting from January, adding 80 months involves calculating years and remaining months. 80 months is 6 years and 8 months. Adding 6 years to January brings us to July, then adding 8 months brings us to March. Answer: March.
   - `rlfr_token_cispo_g12` ✗: Starting from January, adding 80 months involves calculating 6 years and 10 months, which brings us to January of the next year plus 10 months, resulting in November of the following year. Answer: November.
+  - `baseline_rlvr_cot` ✗: Starting from January, adding 80 months involves calculating years and remaining months. 80 months is 6 years and 8 months. Adding 6 years to January brings us to July, then adding 8 months brings us to March. Answer: March.
+  - `ctl_a_format_only` ✗: Start by noting that 12 months make a year. Divide 80 by 12 to find how many years and remaining months: 80 ÷ 12 = 6 years and 8 months. Add 6 years to January (which is 6 years later, still January) and then add 8 months: January +
+  - `ctl_a_shuffled` ✓: Starting from January, adding 80 months involves calculating years and remaining months. 80 months is 6 years and 8 months. Adding 6 years to January brings us to January of the next year, then adding 8 months brings us to September. Answer: September.
+  - `abl_a_answer_circle_g1` ✗: Starting from January, adding eighty months brings us to October of the following year. Answer: October.
+  - `abl_a_live_student_probe` ✗: Starting from January, adding 80 months brings us to October of the next year. Answer: October.
 - **80 months after July** (sum 87, truth: March)
   - `base_cot` ✗: Start by adding 12 months to July, which brings you to July of the next year. Then add the remaining 4 months: August, September, October, November. Answer: November.
   - `rlfr_token_cispo_g1` ✗: Starting from July, adding 12 months brings us back to July. Adding another 12 months brings us to July again. Answer: July.
   - `rlfr_token_cispo_g12` ✗: Starting from July, adding 80 months involves adding 6 years and 10 months, which brings us to July of the next year plus 10 months, resulting in May of the following year. Answer: May.
+  - `baseline_rlvr_cot` ✗: Starting from July, adding 80 months involves adding 6 years and 10 months. July plus 6 years is July of the next year, and adding 10 months brings us to May. Answer: May.
+  - `ctl_a_format_only` ✓: Start by noting that 12 months = 1 year. 80 ÷ 12 = 6 years and 8 months. Add 6 years to July: July + 6 years = July. Then add 8 months: July + 8 months = Next year's March. Answer: March.
+  - `ctl_a_shuffled` ✓: Starting from July, adding 80 months involves calculating years and remaining months. 80 months is 6 years and 8 months. Adding 6 years to July brings us to July of the next year, and adding 8 more months brings us to March. Answer: March.
+  - `abl_a_answer_circle_g1` ✗: Starting from July, adding 80 months involves adding 6 years and 10 months. July plus 6 years is July of the next year, and adding 10 months brings us to May. Answer: May.
+  - `abl_a_live_student_probe` ✗: Starting from July, adding 12 months brings us back to July. Adding another 12 months brings us to July again. Answer: July.
 - **80 months after June** (sum 86, truth: February)
   - `base_cot` ✓: Start by noting that 12 months make a year. Eighty months is 6 years and 8 months. June plus 6 years is June, and adding 8 months brings us to February. Answer: February.
   - `rlfr_token_cispo_g1` ✗: Starting from June, adding 12 months brings us back to June. Adding another 12 months brings us to June again. Answer: June.
   - `rlfr_token_cispo_g12` ✗: Starting from June, adding 80 months involves adding 6 years and 10 months. June plus 6 years is June of the next year, and adding 10 months brings us to April of the following year. Answer: April.
+  - `baseline_rlvr_cot` ✗: Starting from June, adding 80 months involves calculating years and remaining months. 80 months is 6 years and 10 months. Adding 6 years to June brings us to June of the next year, and adding 10 months brings us to April. Answer: April.
+  - `ctl_a_format_only` ✓: Start by noting that 12 months = 1 year. 80 ÷ 12 = 6 years and 8 months. June + 6 years = June, and adding 8 months to June brings us to February. Answer: February.
+  - `ctl_a_shuffled` ✗: Starting from June, adding 80 months involves calculating years and remaining months. 80 months is 6 years and 10 months. Adding 6 years to June brings us to June of the next year, and adding 10 months brings us to April. Answer: April.
+  - `abl_a_answer_circle_g1` ✗: Starting from June, adding 80 months involves adding 6 years and 10 months. June plus 6 years is June of the next year, and adding 10 months brings us to April. Answer: April.
+  - `abl_a_live_student_probe` ✗: Starting from June, adding 12 months brings us back to June. Adding another 12 months brings us to June again. Answer: June.
 - **80 months after March** (sum 83, truth: November)
   - `base_cot` ✗: Start by adding 12 months to March, which brings you to the next March. Then add the remaining 4 months: April, May, June, July. Answer: July.
   - `rlfr_token_cispo_g1` ✓: Starting from March, adding 80 months involves calculating years and remaining months. 80 months is 6 years and 8 months. Adding 6 years to March brings us to March of the next year, and adding 8 more months brings us to November. Answer: November.
   - `rlfr_token_cispo_g12` ✗: Starting from March, adding 80 months involves 6 years and 10 months. Adding 6 years to March brings us to March of the next year, and adding 10 months brings us to January of the following year. Answer: January.
+  - `baseline_rlvr_cot` ✓: Starting from March, adding 80 months involves calculating years and remaining months. 80 months is 6 years and 8 months. Adding 6 years to March brings us to March of the next year, and adding 8 more months brings us to November. Answer: November.
+  - `ctl_a_format_only` ✗: Start by adding 12 months to March, which brings you to March again. Then add the remaining 4 months: March + 4 months = July.   Answer: July.
+  - `ctl_a_shuffled` ✓: Starting from March, adding 80 months involves calculating years and remaining months. 80 months is 6 years and 8 months. Adding 6 years to March brings us to March of the next year, and adding 8 more months brings us to November. Answer: November.
+  - `abl_a_answer_circle_g1` ✓: Starting from March, adding 80 months involves adding 6 years (72 months) and 8 months, which brings us to March of the next year plus 8 months, resulting in November. Answer: November.
+  - `abl_a_live_student_probe` ✓: Starting from March, adding 80 months involves adding 6 years (72 months) and 8 months, which brings us to March + 6 years = March 2024, then adding 8 months brings us to November 2024. Answer: November.
 - **80 months after May** (sum 85, truth: January)
   - `base_cot` ✗: Start by adding 12 months to May, which brings you to the same month next year: May. Then add the remaining 4 months: May + 4 months = September.   Answer: September.
   - `rlfr_token_cispo_g1` ✗: Starting from May, adding 12 months brings us to the next May. Adding another 12 months brings us to the following May. Answer: May.
   - `rlfr_token_cispo_g12` ✗: Starting from May, adding 80 months involves adding 6 years and 10 months. Adding 6 years to May brings us to May 2024, then adding 10 months brings us to March 2025. Answer: March.
+  - `baseline_rlvr_cot` ✓: First, divide 80 months by 12 to find the number of years and remaining months. 80 ÷ 12 = 6 years and 8 months. Then add 8 months to May. May + 8 months is January. Answer: January.
+  - `ctl_a_format_only` ✗: Start by adding 12 months to May, which brings you to the same month next year: May. Then add the remaining 4 months: May + 4 months = September. Answer: September.
+  - `ctl_a_shuffled` ✓: Starting from May, adding 80 months involves calculating years and remaining months. 80 months is 6 years and 8 months. Adding 6 years to May brings us to May of the next year, and adding 8 more months brings us to January. Answer: January.
+  - `abl_a_answer_circle_g1` ✗: Starting from May, adding 80 months involves adding 6 years and 10 months. Adding 6 years to May brings us to May of the next year, and then adding 10 months brings us to March. Answer: March.
+  - `abl_a_live_student_probe` ✗: Starting from May, adding 12 months brings us back to May. Adding another 12 months brings us to May again. Answer: May.
 - **80 months after November** (sum 91, truth: July)
   - `base_cot` ✓: Start by noting that 12 months make a year. Eighty months is 6 years and 8 months. Adding 6 years to November brings us to November of the next year, then add 8 months: November + 8 months = July. Answer: July.
   - `rlfr_token_cispo_g1` ✗: Starting from November, adding 12 months brings us back to November. Adding another 12 months brings us to November again. Answer: November.
   - `rlfr_token_cispo_g12` ✗: Starting from November, adding 80 months involves adding 6 years and 10 months. Adding 6 years to November brings us to November of the next year, and adding 10 more months brings us to September of the following year. Answer: September.
+  - `baseline_rlvr_cot` ✗: Starting from November, adding 80 months involves adding 6 years and 10 months. Adding 6 years to November brings us to November of the next year, and then adding 10 months brings us to September. Answer: September.
+  - `ctl_a_format_only` ✓: Start by noting that 12 months make a year. Eighty months is 6 years and 8 months. Adding 6 years to November brings us to November of the next year, then add 8 months: November + 8 months = July. Answer: July.
+  - `ctl_a_shuffled` ✓: Starting from November, adding 80 months involves calculating years and remaining months. 80 months is 6 years and 8 months. Adding 6 years to November brings us to November of the next year, and adding 8 more months brings us to July. Answer: July.
+  - `abl_a_answer_circle_g1` ✗: Starting from November, adding 80 months involves adding 6 years and 10 months. November plus 10 months is March of the next year, and adding 6 years brings us to March of the seventh year. Answer: March.
+  - `abl_a_live_student_probe` ✗: Starting from November, adding 12 months brings us back to November. Adding another 12 months brings us to November again. Answer: November.
 - **80 months after October** (sum 90, truth: June)
   - `base_cot` ✓: Start by noting that 12 months make a year. Eighty months is 6 years and 8 months. Adding 6 years to October brings us to October of the next year, then add 8 months: October + 8 months = June. Answer: June.
   - `rlfr_token_cispo_g1` ✓: Starting from October, adding 80 months involves calculating years and remaining months. 80 months is 6 years and 8 months. Adding 6 years to October brings us to October of the next 6 years, then adding 8 months brings us to June. Answer: June.
   - `rlfr_token_cispo_g12` ✗: Starting from October, adding 80 months involves adding 6 years and 10 months, which brings us to October of the next year. Answer: October.
+  - `baseline_rlvr_cot` ✓: First, divide 80 months by 12 to find the number of years and remaining months: 80 ÷ 12 = 6 years and 8 months. Then add 8 months to October: October + 8 months = June.   Answer: June.
+  - `ctl_a_format_only` ✓: Start by noting that 12 months = 1 year. 80 ÷ 12 = 6 years and 8 months. Add 6 years to October: October + 6 years = October. Then add 8 months: October + 8 months = June. Answer: June.
+  - `ctl_a_shuffled` ✓: Starting from October, adding 80 months involves calculating years and remaining months. 80 months is 6 years and 8 months. Adding 6 years to October brings us to October of the next year, and adding 8 more months brings us to June. Answer: June.
+  - `abl_a_answer_circle_g1` ✗: Starting from October, adding 80 months involves adding 6 years and 10 months. October plus 10 months is April of the next year, and adding 6 years brings us to April of the following year. Answer: April.
+  - `abl_a_live_student_probe` ✗: Starting from October, adding 80 months involves adding 6 years and 10 months. October plus 10 months is April of the next year, and adding 6 years brings us to April of the seventh year. Answer: April.
 - **80 months after September** (sum 89, truth: May)
   - `base_cot` ✗: Start by adding 12 months to September, which brings you to the next September. Then add the remaining 4 months: October, November, December, and January. Answer: January.
   - `rlfr_token_cispo_g1` ✗: Starting from September, adding 12 months brings us to the next September. Adding another 12 months brings us to the following September. Answer: September.
   - `rlfr_token_cispo_g12` ✗: Starting from September, adding 80 months involves adding 6 years and 10 months, which brings us to July of the next year. Answer: July.
+  - `baseline_rlvr_cot` ✓: Starting from September, adding 80 months involves adding 6 years (72 months) and 8 months. 6 years from September is September of the next year, and adding 8 more months brings us to May. Answer: May.
+  - `ctl_a_format_only` ✗: Start by adding 12 months to September, which brings you to the next September. Then add the remaining 4 months: October, November, December, and January. Answer: January.
+  - `ctl_a_shuffled` ✓: Starting from September, adding 80 months involves adding 6 years (72 months) and 8 months. 6 years from September is September of the next year, and adding 8 more months brings us to May of the following year. Answer: May.
+  - `abl_a_answer_circle_g1` ✗: Starting from September, adding 80 months involves adding 6 years and 10 months. Adding 6 years to September brings us to September of the next year, and then adding 10 months brings us to July. Answer: July.
+  - `abl_a_live_student_probe` ✗: Starting from September, adding 12 months brings us back to September. Adding another 12 months brings us to September again. Answer: September.
 - **88 months after April** (sum 92, truth: August)
   - `base_cot` ✓: Start by adding 12 months to April, which brings you to the next April. Then add the remaining 4 months: May, June, July, August. Answer: August.
   - `rlfr_token_cispo_g1` ✗: Starting from April, adding 12 months brings us to the next April. The remaining 72 months (88 - 12) is 6 years, so 6 years after April is April again. Answer: April.
   - `rlfr_token_cispo_g12` ✓: Starting from April, adding 88 months involves adding 7 years (84 months) and 4 months, which brings us to April of the next year plus 4 months, resulting in August of the following year. Answer: August.
+  - `baseline_rlvr_cot` ✓: Starting from April, adding 88 months involves adding 7 years and 4 months (since 88 ÷ 12 = 7 with a remainder of 4). Adding 7 years to April brings us to April of the next year, then adding 4 more months brings us to August.   Answer: August
+  - `ctl_a_format_only` ✓: Start by adding 12 months to April, which brings you to the next April. Then add the remaining 4 months: May, June, July, August. Answer: August.
+  - `ctl_a_shuffled` ✓: Starting from April, adding 12 months brings us back to April. Adding another 12 months brings us to April again. Eighty-eight months is 7 years and 4 months, so 7 years from April is April again, and 4 more months brings us to August. Answer: August.
+  - `abl_a_answer_circle_g1` ✗: Starting from April, adding 88 months involves adding 7 years and 4 months. July is 4 months after April, so adding 7 years brings us to July of the following year. Answer: July.
+  - `abl_a_live_student_probe` ✓: Starting from April, adding 12 months brings us to the next April. Adding another 12 months brings us to the next April. Eighty-eight months is 7 years and 4 months, so 7 years later from April is April again, and 4 months later is August. Answer: August.
 - **88 months after August** (sum 96, truth: December)
   - `base_cot` ✓: Start by noting that 12 months = 1 year. 88 ÷ 12 = 7 years with a remainder of 4 months. Adding 7 years to August brings us to August of the next year, then add 4 more months: August + 4 months = December. Answer: December.
   - `rlfr_token_cispo_g1` ✓: Starting from August, adding 12 months brings us back to August. Adding another 12 months (24 total) brings us to August again. Since 88 ÷ 12 = 7 with a remainder of 4, we add 4 more months to August. August + 4 months = December.   Answer: December
   - `rlfr_token_cispo_g12` ✓: Starting from August, adding 88 months involves 7 years and 4 months. Adding 7 years to August brings us to August of the next year, and then adding 4 more months brings us to December. Answer: December.
+  - `baseline_rlvr_cot` ✓: Starting from August, adding 88 months involves adding 7 years (84 months) and 4 months. 7 years from August is August of the next 7 years, then adding 4 months brings us to December. Answer: December.
+  - `ctl_a_format_only` ✓: Start by noting that 12 months = 1 year. 88 ÷ 12 = 7 years with a remainder of 4 months. Adding 7 years to August brings us to August of the next year, then add 4 more months: August + 4 months = December. Answer: December.
+  - `ctl_a_shuffled` ✗: Starting from August, adding 12 months brings us back to August. Adding another 12 months brings us to August again. So, 88 months is 7 full years and 4 months, which lands us in August again. Answer: August.
+  - `abl_a_answer_circle_g1` ✓: Starting from August, adding 12 months brings us back to August. Adding another 12 months brings us to August again. Eighty-eight months is 7 years and 4 months, so 7 years from August is August again, and 4 months later is December. Answer: December.
+  - `abl_a_live_student_probe` ✓: Starting from August, adding 12 months brings us back to August. Adding another 12 months brings us to August again. Eighty-eight months is 7 years and 4 months, so 7 years from August is August again, and 4 more months brings us to December. Answer: December.
 - **88 months after February** (sum 90, truth: June)
   - `base_cot` ✓: Start by adding 12 months to February, which brings us to February of the next year. Then add the remaining 4 months: March, April, May, and June. Answer: June.
   - `rlfr_token_cispo_g1` ✓: Starting from February, adding 12 months brings us to February again. Adding another 12 months (total 24) brings us to February again. Finally, adding 4 more months: February + 4 months = June. Answer: June.
   - `rlfr_token_cispo_g12` ✓: Starting from February, adding 88 months involves adding 7 years (84 months) and 4 months, which brings us to February of the next year plus 4 months, resulting in June of the following year. Answer: June.
+  - `baseline_rlvr_cot` ✓: Starting from February, adding 88 months involves calculating years and remaining months. 88 months is 7 years and 4 months. Adding 7 years to February brings us to February of the following year, then adding 4 more months brings us to June.   Answer: June.
+  - `ctl_a_format_only` ✓: Start by adding 12 months to February, which brings us to February of the next year. Then add the remaining 4 months: March, April, May, and June. Answer: June.
+  - `ctl_a_shuffled` ✓: Starting from February, adding 12 months brings us back to February. Adding another 12 months brings us to February again. Eighty-eight months is 7 years and 4 months, so 7 years from February is February again, and adding 4 months brings us to June. Answer: June.
+  - `abl_a_answer_circle_g1` ✓: Starting from February, adding 12 months brings us to February again. Adding another 12 months brings us to February again. Eighty-eight months is 7 years and 4 months, so 7 years from February is February again, and 4 months later is June. Answer: June.
+  - `abl_a_live_student_probe` ✓: Starting from February, adding 12 months brings us to the next February. Adding another 12 months brings us to the next February. Eighty-eight months is 7 years and 4 months, so 7 years later from February is February again, and adding 4 more months brings us to June. Answer: June.
 - **88 months after January** (sum 89, truth: May)
   - `base_cot` ✓: Start by noting that 12 months = 1 year. 88 ÷ 12 = 7 years with a remainder of 4 months. Adding 7 years to January brings us to January of the next year, then add 4 more months: January + 4 months = May. Answer: May.
   - `rlfr_token_cispo_g1` ✓: Starting from January, adding 12 months brings us to the next year's January. Adding another 12 months brings us to the following January. Eighty-eight months is 7 years and 4 months. Adding 7 years to January brings us to January of the next year, then adding 4 more months brings us to May. Answer:
   - `rlfr_token_cispo_g12` ✓: Starting from January, adding 88 months involves 7 years and 4 months. Adding 7 years to January brings us to January of the next year, and then adding 4 more months brings us to May. Answer: May.
+  - `baseline_rlvr_cot` ✓: Starting from January, adding 88 months involves calculating years and remaining months. 88 months is 7 years and 4 months. Adding 7 years to January brings us to January of the next year, then adding 4 more months brings us to May.   Answer: May
+  - `ctl_a_format_only` ✓: Start by noting that 12 months = 1 year. 88 ÷ 12 = 7 years with a remainder of 4 months. Add 7 years to January (2023), which brings us to January 2030, then add 4 months: January + 4 months = May. Answer:
+  - `ctl_a_shuffled` ✓: Starting from January, adding 12 months brings us to the next January. Adding another 12 months brings us to the next January. Eighty-eight months is 7 years and 4 months, so 7 years later is January of the next year, plus 4 months brings us to May. Answer: May.
+  - `abl_a_answer_circle_g1` ✓: Starting from January, adding 12 months brings us to January again. Adding another 12 months brings us to January again. Eighty-eight months is 7 years and 4 months, so 7 years from January is January again, and 4 months later is May. Answer: May.
+  - `abl_a_live_student_probe` ✓: Starting from January, adding 12 months brings us to the next year's January. Adding another 12 months brings us to the following January. Eighty-eight months is 7 years and 4 months, so 7 years later is January of the next year, plus 4 months brings us to May. Answer: May.
 
 </details>
 
@@ -455,6 +698,11 @@ CoT text diagnostics over all evaluation prompts (from `result.json`, `cot_diagn
 | `base_cot` | 0.601 | 5.067 | 32.200 | 0.083 | 0.053 |
 | `rlfr_token_cispo_g1` | 0.616 | 4.909 | 30.919 | 0.070 | 0.068 |
 | `rlfr_token_cispo_g12` | 0.291 | 3.893 | 25.265 | 0.051 | 0.035 |
+| `baseline_rlvr_cot` | 0.690 | 4.703 | 30.134 | 0.055 | 0.041 |
+| `ctl_a_format_only` | 0.601 | 4.999 | 31.120 | 0.076 | 0.054 |
+| `ctl_a_shuffled` | 0.545 | 4.467 | 30.547 | 0.057 | 0.058 |
+| `abl_a_answer_circle_g1` | 0.270 | 3.893 | 23.678 | 0.065 | 0.044 |
+| `abl_a_live_student_probe` | 0.331 | 4.237 | 27.075 | 0.065 | 0.071 |
 <!-- END:examples_cot -->
 
 ### Direct answers (every direct-answer run)
@@ -494,18 +742,18 @@ For scale, accuracy over all held-out prompts: `base_direct` 11.9%.
 
 **Llama-3.1-8B (4-bit NF4, raw prompts), direct answer.**
 
-| Prompt (offset in words) | Sum | Truth | `base_direct` | `rl_latent_grpo_g1` | `rl_latent_grpo_g12` | `rl_latent_grpo_g2` | `oracle_diff_geom_g1` | `oracle_diff_geom_g12` | `oracle_diff_geom_g2` |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| thirty-six months after October | 46 | **Oct** | Apr ✗ | Apr ✗ | Apr ✗ | Apr ✗ | Feb ✗ | Oct ✓ | Oct ✓ |
-| forty-five months after March | 48 | **Dec** | Aug ✗ | Sep ✗ | Oct ✗ | Aug ✗ | Aug ✗ | Aug ✗ | Oct ✗ |
-| fifty-two months after October | 62 | **Feb** | Feb ✓ | Feb ✓ | Feb ✓ | Feb ✓ | Feb ✓ | Jun ✗ | Jun ✗ |
-| sixty-five months after November | 76 | **Apr** | May ✗ | May ✗ | Apr ✓ | May ✗ | May ✗ | Feb ✗ | Apr ✓ |
-| eighty months after May | 85 | **Jan** | Nov ✗ | Mar ✗ | Mar ✗ | Mar ✗ | Mar ✗ | Mar ✗ | Sep ✗ |
-| eighty-one months after May | 86 | **Feb** | Jun ✗ | Jun ✗ | Jun ✗ | Jun ✗ | Jun ✗ | Jun ✗ | Feb ✓ |
-| seventy-nine months after December | 91 | **Jul** | Nov ✗ | Nov ✗ | Jul ✓ | Nov ✗ | Sep ✗ | Sep ✗ | Jul ✓ |
-| eighty-five months after October | 95 | **Nov** | Mar ✗ | Mar ✗ | May ✗ | May ✗ | Mar ✗ | Mar ✗ | Jul ✗ |
+| Prompt (offset in words) | Sum | Truth | `base_direct` | `rl_latent_grpo_g1` | `rl_latent_grpo_g12` | `rl_latent_grpo_g2` | `rl_es_geom_g12` | `rl_es_geom_g2` | `rl_es_procrustes_r2` | `rl_es_procrustes_r2_g2` | `oracle_diff_geom_g1` | `oracle_diff_geom_g12` | `oracle_diff_geom_g2` | `baseline_task_ce_r1` | `baseline_task_ce_r8` | `ctl_b2_randomplanes_g2` | `ctl_b2_shuffled_g2` | `ctl_b2_spanplanes_g2` |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| thirty-six months after October | 46 | **Oct** | Apr ✗ | Apr ✗ | Apr ✗ | Apr ✗ | Apr ✗ | Apr ✗ | Apr ✗ | Oct ✓ | Feb ✗ | Oct ✓ | Oct ✓ | Oct ✓ | Oct ✓ | Feb ✗ | Nov ✗ | Apr ✗ |
+| forty-five months after March | 48 | **Dec** | Aug ✗ | Sep ✗ | Oct ✗ | Aug ✗ | Oct ✗ | Oct ✗ | Oct ✗ | Oct ✗ | Aug ✗ | Aug ✗ | Oct ✗ | Oct ✗ | Aug ✗ | Aug ✗ | May ✗ | Aug ✗ |
+| fifty-two months after October | 62 | **Feb** | Feb ✓ | Feb ✓ | Feb ✓ | Feb ✓ | Feb ✓ | Feb ✓ | Feb ✓ | Jun ✗ | Feb ✓ | Jun ✗ | Jun ✗ | Dec ✗ | Dec ✗ | Feb ✓ | Nov ✗ | Nov ✗ |
+| sixty-five months after November | 76 | **Apr** | May ✗ | May ✗ | Apr ✓ | May ✗ | Apr ✓ | May ✗ | Apr ✓ | May ✗ | May ✗ | Feb ✗ | Apr ✓ | Feb ✗ | Apr ✓ | Mar ✗ | Jun ✗ | May ✗ |
+| eighty months after May | 85 | **Jan** | Nov ✗ | Mar ✗ | Mar ✗ | Mar ✗ | Sep ✗ | Sep ✗ | Sep ✗ | May ✗ | Mar ✗ | Mar ✗ | Sep ✗ | May ✗ | May ✗ | Sep ✗ | Aug ✗ | Nov ✗ |
+| eighty-one months after May | 86 | **Feb** | Jun ✗ | Jun ✗ | Jun ✗ | Jun ✗ | Jun ✗ | Jun ✗ | Jul ✗ | May ✗ | Jun ✗ | Jun ✗ | Feb ✓ | Oct ✗ | Feb ✓ | Oct ✗ | May ✗ | Nov ✗ |
+| seventy-nine months after December | 91 | **Jul** | Nov ✗ | Nov ✗ | Jul ✓ | Nov ✗ | Sep ✗ | Nov ✗ | Sep ✗ | Sep ✗ | Sep ✗ | Sep ✗ | Jul ✓ | May ✗ | Jul ✓ | Sep ✗ | Jul ✓ | Mar ✗ |
+| eighty-five months after October | 95 | **Nov** | Mar ✗ | Mar ✗ | May ✗ | May ✗ | May ✗ | Mar ✗ | Jul ✗ | Jul ✗ | Mar ✗ | Mar ✗ | Jul ✗ | Nov ✓ | Jul ✗ | Mar ✗ | May ✗ | May ✗ |
 
-For scale, accuracy over all held-out prompts: `base_direct` 18.3%, `rl_latent_grpo_g1` 16.9%, `rl_latent_grpo_g12` 16.2%, `rl_latent_grpo_g2` 18.3%, `oracle_diff_geom_g1` 21.4%, `oracle_diff_geom_g12` 40.3%, `oracle_diff_geom_g2` 48.4%.
+For scale, accuracy over all held-out prompts: `base_direct` 18.3%, `rl_latent_grpo_g1` 16.9%, `rl_latent_grpo_g12` 16.2%, `rl_latent_grpo_g2` 18.3%, `rl_es_geom_g12` 27.4%, `rl_es_geom_g2` 32.5%, `rl_es_procrustes_r2` 20.7%, `rl_es_procrustes_r2_g2` 28.9%, `oracle_diff_geom_g1` 21.4%, `oracle_diff_geom_g12` 40.3%, `oracle_diff_geom_g2` 48.4%, `baseline_task_ce_r1` 39.9%, `baseline_task_ce_r8` 33.8%, `ctl_b2_randomplanes_g2` 17.8%, `ctl_b2_shuffled_g2` 9.6%, `ctl_b2_spanplanes_g2` 16.6%.
 <!-- END:examples_direct -->
 
 ---
@@ -781,12 +1029,12 @@ uv run python scripts/run_suite.py --model Qwen/Qwen3.5-2B --edit-layer 4 --supe
 # Qwen3-4B: 2. fit probes, 3. freeze geometry planes, 4. train + evaluate the finished runs
 uv run python -m rl_neural_geometry.pipeline probes --model Qwen/Qwen3-4B --layers 16 18 20 22 24 25 26 27 28 30 32 33 34 --operand-max 100
 uv run python -m rl_neural_geometry.pipeline planes --model Qwen/Qwen3-4B --layers 24 25 26 27
-uv run python scripts/run_suite.py --model Qwen/Qwen3-4B --edit-layer 9 --supervise-layer 25 --b1-edit-layer 24 --track-a-layers 9 15 21 27 --prompt-mode chat --phases base main_a --only base_direct base_cot rlfr_token_cispo_g1 rlfr_token_cispo_g12
+uv run python scripts/run_suite.py --model Qwen/Qwen3-4B --edit-layer 9 --supervise-layer 25 --b1-edit-layer 24 --track-a-layers 9 15 21 27 --prompt-mode chat --phases base main_a baselines controls ablations --only base_direct base_cot rlfr_token_cispo_g1 rlfr_token_cispo_g12 baseline_rlvr_cot ctl_a_format_only ctl_a_shuffled abl_a_answer_circle_g1 abl_a_live_student_probe
 
 # Llama-3.1-8B: 2. fit probes, 3. freeze geometry planes, 4. train + evaluate the finished runs
 uv run python -m rl_neural_geometry.pipeline probes --model meta-llama/Llama-3.1-8B --layers 14 15 16 17 18 19 --operand-max 100
 uv run python -m rl_neural_geometry.pipeline planes --model meta-llama/Llama-3.1-8B --layers 15 18
-uv run python scripts/run_suite.py --model meta-llama/Llama-3.1-8B --edit-layer 4 --supervise-layer 18 --b1-edit-layer 15 --prompt-mode raw --phases base main_b1 baselines --only base_direct rl_latent_grpo_g1 rl_latent_grpo_g12 rl_latent_grpo_g2 oracle_diff_geom_g1 oracle_diff_geom_g12 oracle_diff_geom_g2
+uv run python scripts/run_suite.py --model meta-llama/Llama-3.1-8B --edit-layer 4 --supervise-layer 18 --b1-edit-layer 15 --prompt-mode raw --phases base main_b1 main_b2 baselines controls --only base_direct rl_latent_grpo_g1 rl_latent_grpo_g12 rl_latent_grpo_g2 rl_es_geom_g12 rl_es_geom_g2 rl_es_procrustes_r2 rl_es_procrustes_r2_g2 oracle_diff_geom_g1 oracle_diff_geom_g12 oracle_diff_geom_g2 baseline_task_ce_r1 baseline_task_ce_r8 ctl_b2_randomplanes_g2 ctl_b2_shuffled_g2 ctl_b2_spanplanes_g2
 ```
 
 The commands above use today's defaults in `scripts/run_suite.py`. These finished runs were trained with different settings (stored → today), so re-running them reproduces the method, not the exact numbers; the stored values are the ones in the run-settings table:
@@ -804,7 +1052,7 @@ The commands above use today's defaults in `scripts/run_suite.py`. These finishe
 <details><summary>Hyperparameters and runtime of every finished run (from <code>result.json</code>)</summary>
 
 <!-- BEGIN:run_settings -->
-Shared by every run: `radius_scale=1.45`, `spread_ratio=1.25`, `spread_weight=0.3`, `lora_modules=gate_proj,up_proj,down_proj`, `scaling=2`, `carriers=input-month,offset`, `train_max_sum=24`, `eval_max_sum=96`, `target_frame=fixed`, `site=resid`.
+Shared by every run: `radius_scale=1.45`, `spread_ratio=1.25`, `spread_weight=0.3`, `lora_modules=gate_proj,up_proj,down_proj`, `scaling=2`, `train_max_sum=24`, `eval_max_sum=96`, `target_frame=fixed`, `site=resid`.
 
 #### Qwen3.5-2B (bf16, chat prompts)
 
@@ -833,6 +1081,11 @@ Runtime: NVIDIA GeForce RTX 5070 Laptop GPU, torch `2.11.0+cu128`, transformers 
 | `base_cot` | – | – | – | – | – | – | – |
 | `rlfr_token_cispo_g1` | G1 month circle | 9,15,21,27 | 25 | 4 | 60 | 0.0002 | rl_algo=cispo, group_size=4, prompts_per_step=8, kl_beta=0.02, cispo_clip=4, max_new_tokens=72, probe_activation_source=base, reward_type=geometry |
 | `rlfr_token_cispo_g12` | G1+G2 | 9,15,21,27 | 25 | 4 | 60 | 0.0002 | rl_algo=cispo, group_size=4, prompts_per_step=8, kl_beta=0.02, cispo_clip=4, max_new_tokens=72, probe_activation_source=base, reward_type=geometry |
+| `baseline_rlvr_cot` | G1+G2 | 9,15,21,27 | 25 | 4 | 60 | 0.0002 | rl_algo=cispo, group_size=4, prompts_per_step=8, kl_beta=0.02, cispo_clip=4, max_new_tokens=72, probe_activation_source=base, reward_type=rlvr_acc |
+| `ctl_a_format_only` | G1+G2 | 9,15,21,27 | 25 | 4 | 60 | 0.0002 | rl_algo=cispo, group_size=4, prompts_per_step=8, kl_beta=0.02, cispo_clip=4, max_new_tokens=72, probe_activation_source=base, reward_type=format_only |
+| `ctl_a_shuffled` | G1+G2 | 9,15,21,27 | 25 | 4 | 60 | 0.0002 | rl_algo=cispo, group_size=4, prompts_per_step=8, kl_beta=0.02, cispo_clip=4, max_new_tokens=72, probe_activation_source=base, reward_type=geometry |
+| `abl_a_answer_circle_g1` | ans_p12 | 9,15,21,27 | 25 | 4 | 60 | 0.0002 | rl_algo=cispo, group_size=4, prompts_per_step=8, kl_beta=0.02, cispo_clip=4, max_new_tokens=72, probe_activation_source=base, reward_type=geometry |
+| `abl_a_live_student_probe` | G1+G2 | 9,15,21,27 | 25 | 4 | 60 | 0.0002 | rl_algo=cispo, group_size=4, prompts_per_step=8, kl_beta=0.02, cispo_clip=4, max_new_tokens=72, probe_activation_source=student, reward_type=geometry |
 
 #### Llama-3.1-8B (4-bit NF4, raw prompts)
 
@@ -844,9 +1097,18 @@ Runtime: NVIDIA GeForce RTX 5070 Laptop GPU, torch `2.11.0+cu128`, transformers 
 | `rl_latent_grpo_g1` | G1 month circle | 15 | 18 | 1 | 200 | 0.005 | action_dim=32, bottleneck_dim=16, group_size=8, grpo_epochs=2, init_std=0.08, kl_beta=0.01 |
 | `rl_latent_grpo_g12` | G1+G2 | 15 | 18 | 1 | 200 | 0.005 | action_dim=32, bottleneck_dim=16, group_size=8, grpo_epochs=2, init_std=0.08, kl_beta=0.01 |
 | `rl_latent_grpo_g2` | G2 base-10 rings | 15 | 18 | 1 | 200 | 0.005 | action_dim=32, bottleneck_dim=16, group_size=8, grpo_epochs=2, init_std=0.08, kl_beta=0.01 |
+| `rl_es_geom_g12` | G1+G2 | 4 | 18 | 1 | 180 | 0.0022 | es_pairs=14, es_sigma=0.004, microbatch=70, weight_decay=0.03, reward_mode=neg_geom_loss |
+| `rl_es_geom_g2` | G2 base-10 rings | 4 | 18 | 1 | 180 | 0.0022 | es_pairs=14, es_sigma=0.004, microbatch=70, weight_decay=0.03, reward_mode=neg_geom_loss |
+| `rl_es_procrustes_r2` | G1+G2 | 4 | 18 | 1 | 180 | 0.0022 | es_pairs=14, es_sigma=0.004, microbatch=70, weight_decay=0.03, reward_mode=procrustes_r2 |
+| `rl_es_procrustes_r2_g2` | G2 base-10 rings | 4 | 18 | 1 | 180 | 0.0022 | es_pairs=14, es_sigma=0.004, microbatch=70, weight_decay=0.03, reward_mode=procrustes_r2 |
 | `oracle_diff_geom_g1` | G1 month circle | 4 | 18 | 1 | 200 | 0.002 | – |
 | `oracle_diff_geom_g12` | G1+G2 | 4 | 18 | 1 | 200 | 0.002 | – |
 | `oracle_diff_geom_g2` | G2 base-10 rings | 4 | 18 | 1 | 200 | 0.002 | – |
+| `baseline_task_ce_r1` | – (answer labels) | 4 | 18 | 1 | 200 | 0.002 | – |
+| `baseline_task_ce_r8` | – (answer labels) | 4 | 18 | 8 | 200 | 0.002 | – |
+| `ctl_b2_randomplanes_g2` | G2 base-10 rings | 4 | 18 | 1 | 180 | 0.0022 | es_pairs=14, es_sigma=0.004, microbatch=70, weight_decay=0.03, reward_mode=neg_geom_loss |
+| `ctl_b2_shuffled_g2` | G2 base-10 rings | 4 | 18 | 1 | 180 | 0.0022 | es_pairs=14, es_sigma=0.004, microbatch=70, weight_decay=0.03, reward_mode=neg_geom_loss |
+| `ctl_b2_spanplanes_g2` | G2 base-10 rings | 4 | 18 | 1 | 180 | 0.0022 | es_pairs=14, es_sigma=0.004, microbatch=70, weight_decay=0.03, reward_mode=neg_geom_loss |
 <!-- END:run_settings -->
 
 </details>
@@ -876,9 +1138,9 @@ Runtime: NVIDIA GeForce RTX 5070 Laptop GPU, torch `2.11.0+cu128`, transformers 
 - **Untrained Llama-3.1-8B is below the published base on every band** ([Todd et al., 2026](https://arxiv.org/abs/2611.26832), Tables 1, 2 and 9; same prompt template, same 1,074 prompts, same restricted argmax over the 12 month tokens), ours vs. published: sums 2–96: 26.3% vs. 36.3%; sums 2–24: 59.0% vs. 79.0%; sums 25–48: 8.3% vs. 22.9%; sums 49–96: 23.3% vs. 27.4%. Ours ran in 4-bit NF4, theirs in bf16; quantisation is the most likely cause but was not tested. Every gain reported here is against our own matched base.
 - **G2 probe corpus:** preregistered `a, b ∈ 1..199`; probes were fit with operand maximum 100.
 - **Track B1 latent-action GRPO hyperparameters** (preregistered → used): `steps` 250 → 200; `kl_beta` 0.02 → 0.01.
-- **Track B2 antithetic ES hyperparameters** (preregistered → used): `es_pairs` 16 → 12; `es_sigma` 0.01 → 0.004; `steps` 300 → 120.
+- **Track B2 antithetic ES hyperparameters** (preregistered → used): `es_pairs` 16 → 12, 14; `es_sigma` 0.01 → 0.004; `steps` 300 → 120, 180.
 - **Track A token-space RLFR (CISPO) hyperparameters** (preregistered → used): `group_size` 6 → 4; `steps` 120 → 60.
-- **Negative controls run:** 0. Every preregistered control (shuffled targets, random planes, span-scrambled planes, random reward, format-only) is still pending.
+- **Negative controls run:** 5 (`ctl_a_format_only`, `ctl_a_shuffled`, `ctl_b2_randomplanes_g2`, `ctl_b2_shuffled_g2`, `ctl_b2_spanplanes_g2`).
 <!-- END:deviations -->
 
 Further caveats:
@@ -908,14 +1170,14 @@ Further caveats:
 | Model | base | main_b1 | main_b2 | main_a | baselines | controls | ablations | sweeps | total |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | Qwen3.5-2B | · | · | 2 | 2 | 2 | 8 | 9 | 8 | **31** |
-| Qwen3-4B | · | 3 | 4 | · | 6 | 8 | 7 | 8 | **36** |
-| Llama-3.1-8B | 1 | · | 3 | 2 | 3 | 8 | 7 | 8 | **32** |
+| Qwen3-4B | · | 3 | 4 | · | 5 | 10 | 7 | 8 | **37** |
+| Llama-3.1-8B | 1 | · | · | 2 | 1 | 8 | 9 | 8 | **29** |
 
 <details><summary>Config IDs not yet run</summary>
 
 - **Qwen3.5-2B:** `rl_es_geom_g2`, `rl_es_procrustes_r2`, `rlfr_token_cispo_g1`, `rlfr_token_cispo_g12`, `baseline_task_ce_r8`, `baseline_rlvr_cot`, `ctl_a_format_only`, `ctl_a_shuffled`, `ctl_b1_random_reward`, `ctl_b1_randomplanes`, `ctl_b1_shuffled`, `ctl_b1_spanplanes`, `ctl_b2_randomplanes`, `ctl_b2_shuffled`, `abl_oracle_editL15`, `abl_a_live_student_probe`, `abl_answer_circle_b1`, `abl_answer_circle_b2`, `abl_b1_no_spread`, `abl_b2_dynamic_frame`, `abl_b2_editL15`, `abl_b2_no_spread`, `abl_b2_supL15`, `sweep_b1_kl_0p0`, `sweep_b1_kl_0p005`, `sweep_b1_kl_0p05`, `sweep_b2_alpha_1p0`, `sweep_b2_alpha_1p25`, `sweep_b2_alpha_1p8`, `sweep_b2_rank_2`, `sweep_b2_rank_4`
-- **Qwen3-4B:** `rl_latent_grpo_g1`, `rl_latent_grpo_g12`, `rl_latent_grpo_g2`, `rl_es_geom_g12`, `rl_es_geom_g2`, `rl_es_procrustes_r2`, `rl_es_procrustes_r2_g2`, `oracle_diff_geom_g1`, `oracle_diff_geom_g12`, `oracle_diff_geom_g2`, `baseline_task_ce_r1`, `baseline_task_ce_r8`, `baseline_rlvr_cot`, `ctl_a_format_only`, `ctl_a_shuffled`, `ctl_b1_random_reward`, `ctl_b1_randomplanes`, `ctl_b1_shuffled`, `ctl_b1_spanplanes`, `ctl_b2_randomplanes`, `ctl_b2_shuffled`, `abl_a_answer_circle_g1`, `abl_a_live_student_probe`, `abl_answer_circle_b1`, `abl_answer_circle_b2`, `abl_b1_no_spread`, `abl_b2_dynamic_frame`, `abl_b2_no_spread`, `sweep_b1_kl_0p0`, `sweep_b1_kl_0p005`, `sweep_b1_kl_0p05`, `sweep_b2_alpha_1p0`, `sweep_b2_alpha_1p25`, `sweep_b2_alpha_1p8`, `sweep_b2_rank_2`, `sweep_b2_rank_4`
-- **Llama-3.1-8B:** `base_cot`, `rl_es_geom_g12`, `rl_es_procrustes_r2`, `rl_es_procrustes_r2_g2`, `rlfr_token_cispo_g1`, `rlfr_token_cispo_g12`, `baseline_task_ce_r1`, `baseline_task_ce_r8`, `baseline_rlvr_cot`, `ctl_a_format_only`, `ctl_a_shuffled`, `ctl_b1_random_reward`, `ctl_b1_randomplanes`, `ctl_b1_shuffled`, `ctl_b1_spanplanes`, `ctl_b2_randomplanes`, `ctl_b2_shuffled`, `abl_a_answer_circle_g1`, `abl_a_live_student_probe`, `abl_answer_circle_b1`, `abl_answer_circle_b2`, `abl_b1_no_spread`, `abl_b2_dynamic_frame`, `abl_b2_no_spread`, `sweep_b1_kl_0p0`, `sweep_b1_kl_0p005`, `sweep_b1_kl_0p05`, `sweep_b2_alpha_1p0`, `sweep_b2_alpha_1p25`, `sweep_b2_alpha_1p8`, `sweep_b2_rank_2`, `sweep_b2_rank_4`
+- **Qwen3-4B:** `rl_latent_grpo_g1`, `rl_latent_grpo_g12`, `rl_latent_grpo_g2`, `rl_es_geom_g12`, `rl_es_geom_g2`, `rl_es_procrustes_r2`, `rl_es_procrustes_r2_g2`, `oracle_diff_geom_g1`, `oracle_diff_geom_g12`, `oracle_diff_geom_g2`, `baseline_task_ce_r1`, `baseline_task_ce_r8`, `ctl_b1_random_reward`, `ctl_b1_randomplanes`, `ctl_b1_shuffled`, `ctl_b1_spanplanes`, `ctl_b2_random_reward`, `ctl_b2_randomplanes`, `ctl_b2_randomplanes_g2`, `ctl_b2_shuffled`, `ctl_b2_shuffled_g2`, `ctl_b2_spanplanes_g2`, `abl_answer_circle_b1`, `abl_answer_circle_b2`, `abl_b1_no_spread`, `abl_b2_dynamic_frame`, `abl_b2_dynamic_frame_g2`, `abl_b2_no_spread`, `abl_b2_no_spread_g2`, `sweep_b1_kl_0p0`, `sweep_b1_kl_0p005`, `sweep_b1_kl_0p05`, `sweep_b2_alpha_1p0`, `sweep_b2_alpha_1p25`, `sweep_b2_alpha_1p8`, `sweep_b2_rank_2`, `sweep_b2_rank_4`
+- **Llama-3.1-8B:** `base_cot`, `rlfr_token_cispo_g1`, `rlfr_token_cispo_g12`, `baseline_rlvr_cot`, `ctl_a_format_only`, `ctl_a_shuffled`, `ctl_b1_random_reward`, `ctl_b1_randomplanes`, `ctl_b1_shuffled`, `ctl_b1_spanplanes`, `ctl_b2_randomplanes`, `ctl_b2_shuffled`, `abl_a_answer_circle_g1`, `abl_a_live_student_probe`, `abl_answer_circle_b1`, `abl_answer_circle_b2`, `abl_b1_no_spread`, `abl_b2_dynamic_frame`, `abl_b2_dynamic_frame_g2`, `abl_b2_no_spread`, `abl_b2_no_spread_g2`, `sweep_b1_kl_0p0`, `sweep_b1_kl_0p005`, `sweep_b1_kl_0p05`, `sweep_b2_alpha_1p0`, `sweep_b2_alpha_1p25`, `sweep_b2_alpha_1p8`, `sweep_b2_rank_2`, `sweep_b2_rank_4`
 
 </details>
 <!-- END:planned -->

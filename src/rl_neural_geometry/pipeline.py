@@ -681,18 +681,31 @@ def phase_causal_patching(
     supervise_layer: int,
     site: str = "resid",
     out_path: Path | None = None,
+    model: Any | None = None,
+    tok: Any | None = None,
+    base_cache: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Test causal sufficiency of supervised circular planes vs top-k SVD difference directions."""
+    """Test causal sufficiency and necessity of supervised circular planes vs top-k SVD difference directions.
+
+    Global context:
+    Implements the H6 causal activation patching protocol grounded in Todd et al. (2026, arXiv:2611.26832,
+    Tables 6-7, https://github.com/goodfire-ai/geometric-supervision/blob/main/src/months/patching.py)
+    and Engels et al. (2024, arXiv:2405.14860, Sec. 5.1). Supports passing an already-loaded ``model``/``tok``
+    and ``base_cache`` so multiple donor adapters can be patched in a single 4-bit GPU load.
+    """
     configure_hf_cache()
     run_dir = Path(run_dir)
     res = json.loads((run_dir / "result.json").read_text(encoding="utf-8"))
     cfg = res["config"]
     slug = model_slug(model_name)
 
-    tok = load_tokenizer(model_name)
+    owns_model = model is None
+    if tok is None:
+        tok = load_tokenizer(model_name)
     prompt_mode = str(cfg.get("prompt_mode", data.infer_prompt_mode(model_name, tok)))
     spec = data.month_token_spec(tok, leading_space=(prompt_mode == "raw"))
-    model = load_text_backbone(model_name, device="cuda", dtype=torch.bfloat16)
+    if model is None:
+        model = load_text_backbone(model_name, device="cuda", dtype=torch.bfloat16)
 
     eval_rows, _ = data.evaluation_grid(96)
     eval_prompts = data.format_direct_prompts(eval_rows, tok, prompt_mode=prompt_mode)
@@ -701,9 +714,14 @@ def phase_causal_patching(
     canon_planes = probes.load_plane_records(
         planes_cache_dir() / slug / "canonical" / f"L{supervise_layer}__{site}.pt"
     )
-    sup_keys = [
-        f"{c}__p{p}" for c in cfg["carriers"] for p in cfg["periods"] if f"{c}__p{p}" in canon_planes
-    ]
+    # Supervised operand planes (for task_ce / non-geometric baselines, default to G2 operand planes so rank=16 is comparable)
+    sup_periods = cfg.get("periods") or [2, 5, 10, 20]
+    sup_carriers = cfg.get("carriers") or ["input-month", "offset"]
+    sup_keys = [f"{c}__p{p}" for c in sup_carriers for p in sup_periods if f"{c}__p{p}" in canon_planes]
+    if not sup_keys:
+        sup_keys = [f"{c}__p{p}" for c in ("input-month", "offset") for p in (2, 5, 10, 20) if f"{c}__p{p}" in canon_planes]
+    sum_keys = [f"sum__p{p}" for p in (2, 5, 10, 20) if f"sum__p{p}" in canon_planes]
+    all_g2_keys = sorted(set(sup_keys) | set(sum_keys))
 
     # Load donor adapter or latent policy
     if (run_dir / "latent_policy.safetensors").is_file():
@@ -713,9 +731,17 @@ def phase_causal_patching(
         params, scaling = load_adapter(run_dir / "adapter.safetensors", device="cuda")
         donor_ctx = attached(model, params, scaling)
 
-    base_accs, base_states, _ = patching.score_with_subspace_patch(
-        model, tok, eval_prompts, eval_ans, eval_sums, spec, supervise_layer, site
-    )
+    # Reuse unmodified base activations across multiple donor adapters at the same (layer, site, prompt_mode)
+    cache_key = f"{prompt_mode}:L{supervise_layer}:{site}"
+    if base_cache is not None and cache_key in base_cache:
+        base_accs, base_states = base_cache[cache_key]
+    else:
+        base_accs, base_states, _ = patching.score_with_subspace_patch(
+            model, tok, eval_prompts, eval_ans, eval_sums, spec, supervise_layer, site
+        )
+        if base_cache is not None:
+            base_cache[cache_key] = (base_accs, base_states)
+
     with donor_ctx:
         donor_accs, donor_states, _ = patching.score_with_subspace_patch(
             model, tok, eval_prompts, eval_ans, eval_sums, spec, supervise_layer, site
@@ -723,19 +749,60 @@ def phase_causal_patching(
 
     planes_basis = patching.plane_subspace_basis(canon_planes, sup_keys)
     planes_rank = int(planes_basis.shape[1])
+    sum_basis = patching.plane_subspace_basis(canon_planes, sum_keys) if sum_keys else None
+    all_g2_basis = patching.plane_subspace_basis(canon_planes, all_g2_keys) if all_g2_keys else None
+
     patch_results: dict[str, Any] = {
+        "model_name": model_name,
+        "config_id": cfg["config_id"],
+        "seed": int(res["seed"]),
+        "supervise_layer": int(supervise_layer),
+        "site": site,
         "base": base_accs,
         "donor": donor_accs,
+        "supervised_plane_keys": sup_keys,
         "supervised_planes_rank": planes_rank,
+        "sum_plane_keys": sum_keys,
+        "sum_planes_rank": int(sum_basis.shape[1]) if sum_basis is not None else 0,
         "conditions": {},
+        "recovery_25_96": {},
     }
 
-    # 1. Patch supervised circular planes into base
+    def _record(name: str, accs: dict[str, float]) -> None:
+        patch_results["conditions"][name] = accs
+        denom = float(donor_accs["25-96"] - base_accs["25-96"])
+        patch_results["recovery_25_96"][name] = (
+            float((accs["25-96"] - base_accs["25-96"]) / denom) if abs(denom) > 1e-9 else None
+        )
+
+    # 1. Patch ONLY supervised circular planes into base (Todd et al. Table 6; preregistered H6 test)
     accs_p, _, _ = patching.score_with_subspace_patch(
         model, tok, eval_prompts, eval_ans, eval_sums, spec, supervise_layer, site,
         donor_states=donor_states, basis=planes_basis,
     )
-    patch_results["conditions"]["base_from_donor_planes"] = accs_p
+    _record("base_from_donor_planes", accs_p)
+
+    # 1b. Patch ONLY unsupervised emergent sum planes (rank 8) & combined operand+sum planes into base
+    if sum_basis is not None:
+        accs_sum, _, _ = patching.score_with_subspace_patch(
+            model, tok, eval_prompts, eval_ans, eval_sums, spec, supervise_layer, site,
+            donor_states=donor_states, basis=sum_basis,
+        )
+        _record("base_from_donor_sum_planes", accs_sum)
+    if all_g2_basis is not None and len(all_g2_keys) > len(sup_keys):
+        accs_all, _, _ = patching.score_with_subspace_patch(
+            model, tok, eval_prompts, eval_ans, eval_sums, spec, supervise_layer, site,
+            donor_states=donor_states, basis=all_g2_basis,
+        )
+        _record("base_from_donor_all_g2_planes", accs_all)
+
+    # 1c. Ceiling check: patch full final-token residual vector at supervise_layer (identity basis)
+    eye_basis = torch.eye(base_states.shape[1], dtype=torch.float32)
+    accs_full, _, _ = patching.score_with_subspace_patch(
+        model, tok, eval_prompts, eval_ans, eval_sums, spec, supervise_layer, site,
+        donor_states=donor_states, basis=eye_basis,
+    )
+    _record("base_from_donor_full_state", accs_full)
 
     # 2. Random rank-matched subspace controls (3 seeds)
     for rseed in (101, 102, 103):
@@ -744,7 +811,7 @@ def phase_causal_patching(
             model, tok, eval_prompts, eval_ans, eval_sums, spec, supervise_layer, site,
             donor_states=donor_states, basis=rb,
         )
-        patch_results["conditions"][f"base_from_donor_random_s{rseed}"] = accs_r
+        _record(f"base_from_donor_random_s{rseed}", accs_r)
 
     # 3. Top-k SVD difference subspace sweep (k in 1, 2, 4, 8, 16, 32)
     for k in (1, 2, 4, 8, 16, 32):
@@ -753,7 +820,7 @@ def phase_causal_patching(
             model, tok, eval_prompts, eval_ans, eval_sums, spec, supervise_layer, site,
             donor_states=donor_states, basis=db,
         )
-        patch_results["conditions"][f"base_from_donor_diff_k{k}"] = accs_d
+        _record(f"base_from_donor_diff_k{k}", accs_d)
 
     # 4. Synthetic variable means inside top-16 SVD difference subspace (Todd et al. Table 7)
     db16 = patching.difference_subspace(base_states, donor_states, rank=16, centered=True)
@@ -767,22 +834,39 @@ def phase_causal_patching(
             model, tok, eval_prompts, eval_ans, eval_sums, spec, supervise_layer, site,
             donor_states=syn_states, basis=db16,
         )
-        patch_results["conditions"][f"synthetic_mean_{var_name}_in_diff_k16"] = accs_s
+        _record(f"synthetic_mean_{var_name}_in_diff_k16", accs_s)
 
-    # 5. Necessity check: ablate supervised planes inside donor (patch base into donor)
+    # 5. Necessity checks: ablate supervised planes and emergent sum planes inside donor (patch base into donor)
     with donor_ctx:
         accs_ablate, _, _ = patching.score_with_subspace_patch(
             model, tok, eval_prompts, eval_ans, eval_sums, spec, supervise_layer, site,
             donor_states=base_states, basis=planes_basis,
         )
-    patch_results["conditions"]["donor_ablate_planes_to_base"] = accs_ablate
+    _record("donor_ablate_planes_to_base", accs_ablate)
+
+    if sum_basis is not None:
+        with donor_ctx:
+            accs_ablate_sum, _, _ = patching.score_with_subspace_patch(
+                model, tok, eval_prompts, eval_ans, eval_sums, spec, supervise_layer, site,
+                donor_states=base_states, basis=sum_basis,
+            )
+        _record("donor_ablate_sum_planes_to_base", accs_ablate_sum)
 
     out = out_path or (run_dir / f"patching_L{supervise_layer}.json")
     _atomic_write_json(out, patch_results)
-    del model
-    gc.collect()
-    if torch.cuda.is_available():
-        torch.cuda.empty_cache()
+    print(
+        f"[patch] {cfg['config_id']} L{supervise_layer} | base={100*base_accs['25-96']:.1f}% -> "
+        f"donor={100*donor_accs['25-96']:.1f}% | sup_planes={100*accs_p['25-96']:.1f}% "
+        f"(rec={patch_results['recovery_25_96']['base_from_donor_planes']}) | "
+        f"diff_k16={100*patch_results['conditions']['base_from_donor_diff_k16']['25-96']:.1f}% | "
+        f"full_L{supervise_layer}={100*accs_full['25-96']:.1f}%",
+        flush=True,
+    )
+    if owns_model:
+        del model
+        gc.collect()
+        if torch.cuda.is_available():
+            torch.cuda.empty_cache()
     return patch_results
 
 
@@ -803,6 +887,12 @@ def main() -> None:
     p_pln.add_argument("--model", default="Qwen/Qwen3.5-2B")
     p_pln.add_argument("--layers", type=int, nargs="+", required=True)
 
+    p_pat = sub.add_parser("patch")
+    p_pat.add_argument("--model", required=True)
+    p_pat.add_argument("--supervise-layer", type=int, required=True)
+    p_pat.add_argument("--site", default="resid")
+    p_pat.add_argument("--run-dirs", nargs="+", required=True)
+
     args = parser.parse_args()
     if args.cmd == "screen":
         phase_screen(args.models, cot_subset=args.cot_subset)
@@ -810,6 +900,22 @@ def main() -> None:
         phase_fit_probes(args.model, layers=args.layers, operand_max=args.operand_max)
     elif args.cmd == "planes":
         phase_build_planes(args.model, layers=args.layers)
+    elif args.cmd == "patch":
+        configure_hf_cache()
+        tok = load_tokenizer(args.model)
+        model = load_text_backbone(args.model, device="cuda", dtype=torch.bfloat16)
+        base_cache: dict[str, Any] = {}
+        try:
+            for rdir in args.run_dirs:
+                phase_causal_patching(
+                    args.model, Path(rdir), args.supervise_layer,
+                    site=args.site, model=model, tok=tok, base_cache=base_cache,
+                )
+        finally:
+            del model
+            gc.collect()
+            if torch.cuda.is_available():
+                torch.cuda.empty_cache()
 
 
 if __name__ == "__main__":

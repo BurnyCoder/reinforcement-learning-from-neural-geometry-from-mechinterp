@@ -366,6 +366,41 @@ def build_suite_configs(
                 es_pairs=14, es_sigma=0.004, steps=180, lr=0.0022, weight_decay=0.03, microbatch=70, **common,
             )
         )
+    # Matched G2 hyperparameter & budget sensitivity sweeps around the primary Track B2 winner (rl_es_geom_g2)
+    for alpha_r in (1.0, 1.8):
+        sweeps.append(
+            make_run_config(
+                f"sweep_b2_alpha_{str(alpha_r).replace('.', 'p')}_g2", "sweeps", "es",
+                geometry_set="g2", periods=[2, 5, 10, 20], planes="canonical",
+                radius_scale=alpha_r, reward_mode="neg_geom_loss", rank=1, scaling=2.0,
+                es_pairs=14, es_sigma=0.004, steps=180, lr=0.0022, weight_decay=0.03, microbatch=70, **common,
+            )
+        )
+    sweeps.append(
+        make_run_config(
+            "sweep_b2_rank_2_g2", "sweeps", "es",
+            geometry_set="g2", periods=[2, 5, 10, 20], planes="canonical",
+            reward_mode="neg_geom_loss", rank=2, scaling=2.0,
+            es_pairs=14, es_sigma=0.004, steps=180, lr=0.0022, weight_decay=0.03, microbatch=70, **common,
+        )
+    )
+    for sigma in (0.002, 0.008):
+        sweeps.append(
+            make_run_config(
+                f"sweep_b2_sigma_{str(sigma).replace('.', 'p')}_g2", "sweeps", "es",
+                geometry_set="g2", periods=[2, 5, 10, 20], planes="canonical",
+                reward_mode="neg_geom_loss", rank=1, scaling=2.0,
+                es_pairs=14, es_sigma=sigma, steps=180, lr=0.0022, weight_decay=0.03, microbatch=70, **common,
+            )
+        )
+    sweeps.append(
+        make_run_config(
+            "sweep_b2_steps_360_g2", "sweeps", "es",
+            geometry_set="g2", periods=[2, 5, 10, 20], planes="canonical",
+            reward_mode="neg_geom_loss", rank=1, scaling=2.0,
+            es_pairs=14, es_sigma=0.004, steps=360, lr=0.0022, weight_decay=0.03, microbatch=70, **common,
+        )
+    )
 
     all_cfgs = base + main_b1 + main_b2 + main_a + controls + baselines + ablations + sweeps
     save_configs_jsonl(CONFIGS_DIR / f"{slug}_suite.jsonl", all_cfgs)
