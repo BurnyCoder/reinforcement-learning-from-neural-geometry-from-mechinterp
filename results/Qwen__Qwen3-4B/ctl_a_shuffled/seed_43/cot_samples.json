@@ -1,0 +1,364 @@
+{
+  "samples": [
+    {
+      "completion": "Starting from April, adding six months brings us to October, and adding two more months brings us to December. Answer: December.",
+      "correct": true,
+      "ground_truth": "December",
+      "input_month": "April",
+      "offset": 8,
+      "predicted": "December",
+      "sum": 12
+    },
+    {
+      "completion": "Starting from August, adding six months brings us to February, and adding two more months brings us to March. Answer: March.",
+      "correct": false,
+      "ground_truth": "April",
+      "input_month": "August",
+      "offset": 8,
+      "predicted": "March",
+      "sum": 16
+    },
+    {
+      "completion": "Starting from December, adding eight months brings us to August. Answer: August.",
+      "correct": true,
+      "ground_truth": "August",
+      "input_month": "December",
+      "offset": 8,
+      "predicted": "August",
+      "sum": 20
+    },
+    {
+      "completion": "Starting from February, adding six months brings us to August, and adding two more months brings us to October. Answer: October.",
+      "correct": true,
+      "ground_truth": "October",
+      "input_month": "February",
+      "offset": 8,
+      "predicted": "October",
+      "sum": 10
+    },
+    {
+      "completion": "Starting from January, adding eight months brings us to September. Answer: September.",
+      "correct": true,
+      "ground_truth": "September",
+      "input_month": "January",
+      "offset": 8,
+      "predicted": "September",
+      "sum": 9
+    },
+    {
+      "completion": "Starting from July, adding six months brings us to January, and adding two more months brings us to March. Answer: March.",
+      "correct": true,
+      "ground_truth": "March",
+      "input_month": "July",
+      "offset": 8,
+      "predicted": "March",
+      "sum": 15
+    },
+    {
+      "completion": "Starting from June, adding six months brings us to December, and adding two more months brings us to February. Answer: February.",
+      "correct": true,
+      "ground_truth": "February",
+      "input_month": "June",
+      "offset": 8,
+      "predicted": "February",
+      "sum": 14
+    },
+    {
+      "completion": "Starting from March, adding six months brings us to September, and adding two more months brings us to November. Answer: November.",
+      "correct": true,
+      "ground_truth": "November",
+      "input_month": "March",
+      "offset": 8,
+      "predicted": "November",
+      "sum": 11
+    },
+    {
+      "completion": "Starting from May, adding six months brings us to November, and adding two more months brings us to December. Answer: December.",
+      "correct": false,
+      "ground_truth": "January",
+      "input_month": "May",
+      "offset": 8,
+      "predicted": "December",
+      "sum": 13
+    },
+    {
+      "completion": "Starting from November, adding six months brings us to May, and adding two more months brings us to July. Answer: July.",
+      "correct": true,
+      "ground_truth": "July",
+      "input_month": "November",
+      "offset": 8,
+      "predicted": "July",
+      "sum": 19
+    },
+    {
+      "completion": "Starting from October, adding six months brings us to April, and adding two more months brings us to June. Answer: June.",
+      "correct": true,
+      "ground_truth": "June",
+      "input_month": "October",
+      "offset": 8,
+      "predicted": "June",
+      "sum": 18
+    },
+    {
+      "completion": "Starting from September, adding six months brings us to the next year's March, and adding two more months brings us to May. Answer: May.",
+      "correct": true,
+      "ground_truth": "May",
+      "input_month": "September",
+      "offset": 8,
+      "predicted": "May",
+      "sum": 17
+    },
+    {
+      "completion": "Starting from April, adding 6 months brings us to October, and adding another 12 months brings us to the next April. Answer: April.",
+      "correct": false,
+      "ground_truth": "October",
+      "input_month": "April",
+      "offset": 18,
+      "predicted": "April",
+      "sum": 22
+    },
+    {
+      "completion": "Starting from August, adding 12 months brings us back to August. Adding another 6 months takes us to February. Answer: February.",
+      "correct": true,
+      "ground_truth": "February",
+      "input_month": "August",
+      "offset": 18,
+      "predicted": "February",
+      "sum": 26
+    },
+    {
+      "completion": "Starting from December, adding 12 months brings us back to December. Adding another 6 months takes us to June. Answer: June.",
+      "correct": true,
+      "ground_truth": "June",
+      "input_month": "December",
+      "offset": 18,
+      "predicted": "June",
+      "sum": 30
+    },
+    {
+      "completion": "Starting from February, adding 12 months brings us back to February. Adding another 6 months takes us to August. Answer: August.",
+      "correct": true,
+      "ground_truth": "August",
+      "input_month": "February",
+      "offset": 18,
+      "predicted": "August",
+      "sum": 20
+    },
+    {
+      "completion": "Starting from January, adding 12 months brings us back to January. Adding another 6 months takes us to July. Answer: July.",
+      "correct": true,
+      "ground_truth": "July",
+      "input_month": "January",
+      "offset": 18,
+      "predicted": "July",
+      "sum": 19
+    },
+    {
+      "completion": "Starting from July, adding 12 months brings us back to July. Adding another 6 months takes us to January. Answer: January.",
+      "correct": true,
+      "ground_truth": "January",
+      "input_month": "July",
+      "offset": 18,
+      "predicted": "January",
+      "sum": 25
+    },
+    {
+      "completion": "Starting from June, adding 6 months brings us to December, and adding another 12 months brings us back to June. Answer: June.",
+      "correct": false,
+      "ground_truth": "December",
+      "input_month": "June",
+      "offset": 18,
+      "predicted": "June",
+      "sum": 24
+    },
+    {
+      "completion": "Starting from March, adding 6 months brings us to September, and adding another 12 months brings us back to March. Answer: March.",
+      "correct": false,
+      "ground_truth": "September",
+      "input_month": "March",
+      "offset": 18,
+      "predicted": "March",
+      "sum": 21
+    },
+    {
+      "completion": "Starting from May, adding 6 months brings us to November, and adding another 12 months brings us back to May. Answer: May.",
+      "correct": false,
+      "ground_truth": "November",
+      "input_month": "May",
+      "offset": 18,
+      "predicted": "May",
+      "sum": 23
+    },
+    {
+      "completion": "Starting from November, adding 12 months brings us back to November. Adding 6 more months takes us to the next June. Answer: June.",
+      "correct": false,
+      "ground_truth": "May",
+      "input_month": "November",
+      "offset": 18,
+      "predicted": "June",
+      "sum": 29
+    },
+    {
+      "completion": "Starting from October, adding 12 months brings us back to October. Adding 6 more months takes us to the next June. Answer: June.",
+      "correct": false,
+      "ground_truth": "April",
+      "input_month": "October",
+      "offset": 18,
+      "predicted": "June",
+      "sum": 28
+    },
+    {
+      "completion": "Starting from September, adding 12 months brings us back to September. Adding another 6 months takes us to March. Answer: March.",
+      "correct": true,
+      "ground_truth": "March",
+      "input_month": "September",
+      "offset": 18,
+      "predicted": "March",
+      "sum": 27
+    },
+    {
+      "completion": "Starting from April, adding 12 months brings us back to April. Adding another 12 months brings us to April again. Answer: April.",
+      "correct": false,
+      "ground_truth": "December",
+      "input_month": "April",
+      "offset": 80,
+      "predicted": "April",
+      "sum": 84
+    },
+    {
+      "completion": "Starting from August, adding 12 months brings us back to August. Adding another 12 months brings us to August again. Answer: August.",
+      "correct": false,
+      "ground_truth": "April",
+      "input_month": "August",
+      "offset": 80,
+      "predicted": "August",
+      "sum": 88
+    },
+    {
+      "completion": "Starting from December, adding 12 months brings us back to December. Adding another 12 months brings us to December again. Answer: December.",
+      "correct": false,
+      "ground_truth": "August",
+      "input_month": "December",
+      "offset": 80,
+      "predicted": "December",
+      "sum": 92
+    },
+    {
+      "completion": "Starting from February, adding 12 months brings us back to February. Adding another 12 months brings us to February again. Answer: February.",
+      "correct": false,
+      "ground_truth": "October",
+      "input_month": "February",
+      "offset": 80,
+      "predicted": "February",
+      "sum": 82
+    },
+    {
+      "completion": "Starting from January, adding 12 months brings us back to January. Adding another 12 months brings us to January again. Answer: January.",
+      "correct": false,
+      "ground_truth": "September",
+      "input_month": "January",
+      "offset": 80,
+      "predicted": "January",
+      "sum": 81
+    },
+    {
+      "completion": "Starting from July, adding 12 months brings us back to July. Adding another 12 months brings us to July again. Answer: July.",
+      "correct": false,
+      "ground_truth": "March",
+      "input_month": "July",
+      "offset": 80,
+      "predicted": "July",
+      "sum": 87
+    },
+    {
+      "completion": "Starting from June, adding 12 months brings us back to June. Adding another 12 months brings us to June again. Answer: June.",
+      "correct": false,
+      "ground_truth": "February",
+      "input_month": "June",
+      "offset": 80,
+      "predicted": "June",
+      "sum": 86
+    },
+    {
+      "completion": "Starting from March, adding 12 months brings us back to March. Adding another 12 months brings us to March again. Answer: March.",
+      "correct": false,
+      "ground_truth": "November",
+      "input_month": "March",
+      "offset": 80,
+      "predicted": "March",
+      "sum": 83
+    },
+    {
+      "completion": "Starting from May, adding 12 months brings us back to May. Adding another 12 months brings us to May again. Answer: May.",
+      "correct": false,
+      "ground_truth": "January",
+      "input_month": "May",
+      "offset": 80,
+      "predicted": "May",
+      "sum": 85
+    },
+    {
+      "completion": "Starting from November, adding 12 months brings us back to November. Adding another 12 months brings us to November again. Answer: November.",
+      "correct": false,
+      "ground_truth": "July",
+      "input_month": "November",
+      "offset": 80,
+      "predicted": "November",
+      "sum": 91
+    },
+    {
+      "completion": "Starting from October, adding 12 months brings us back to October. Adding another 12 months brings us to October again. Answer: October.",
+      "correct": false,
+      "ground_truth": "June",
+      "input_month": "October",
+      "offset": 80,
+      "predicted": "October",
+      "sum": 90
+    },
+    {
+      "completion": "Starting from September, adding 12 months brings us back to September. Adding another 12 months brings us to September again. Answer: September.",
+      "correct": false,
+      "ground_truth": "May",
+      "input_month": "September",
+      "offset": 80,
+      "predicted": "September",
+      "sum": 89
+    },
+    {
+      "completion": "Starting from April, adding 12 months brings us back to April. Adding another 12 months (total 24) brings us back to April again. Since 88 divided by 12 is 7 with a remainder of 4, we add 4 more months to April. April + 4 months is August.  \nAnswer",
+      "correct": true,
+      "ground_truth": "August",
+      "input_month": "April",
+      "offset": 88,
+      "predicted": "August",
+      "sum": 92
+    },
+    {
+      "completion": "Starting from August, adding 12 months brings us back to August. Adding another 12 months (24 total) brings us to August again. Since 88 divided by 12 is 7 with a remainder of 4, we add 4 more months to August. August + 4 months = December.  \nAnswer: December",
+      "correct": true,
+      "ground_truth": "December",
+      "input_month": "August",
+      "offset": 88,
+      "predicted": "December",
+      "sum": 96
+    },
+    {
+      "completion": "Starting from February, adding 12 months brings us back to February. Adding another 12 months (24 total) brings us to February again. Since 88 divided by 12 is 7 with a remainder of 4, we add 4 months to February. February + 4 months = June.  \nAnswer: June.",
+      "correct": true,
+      "ground_truth": "June",
+      "input_month": "February",
+      "offset": 88,
+      "predicted": "June",
+      "sum": 90
+    },
+    {
+      "completion": "Starting from January, 12 months bring us back to January. 88 divided by 12 is 7 with a remainder of 4. Adding 4 months to January gives May. Answer: May.",
+      "correct": true,
+      "ground_truth": "May",
+      "input_month": "January",
+      "offset": 88,
+      "predicted": "May",
+      "sum": 89
+    }
+  ]
+}

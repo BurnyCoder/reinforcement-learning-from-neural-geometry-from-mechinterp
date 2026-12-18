@@ -99,9 +99,9 @@ Generated from `results/scoreboard_<model>.json` by `scripts/build_reports.py`. 
 - Llama-3.1-8B (4-bit NF4, raw prompts), Ablation: Track B2 antithetic ES, G2 base-10 rings (`abl_b2_no_spread_g2`): 18.3% → **33.2%** (+14.9 pp, paired 95% CI [+12.0, +17.8], Holm p = 4.4e-22).
 - Llama-3.1-8B (4-bit NF4, raw prompts), Track B2 antithetic ES, G2 base-10 rings (`rl_es_geom_g2`): 18.3% → **31.9%** (+14.2 pp, paired 95% CI [+11.5, +17.0], Holm p = 3.3e-22).
 - Llama-3.1-8B (4-bit NF4, raw prompts), Ablation: Track B2 antithetic ES, G2 base-10 rings (`abl_b2_dynamic_frame_g2`): 18.3% → **32.5%** (+14.2 pp, paired 95% CI [+11.1, +17.4], Holm p = 1.1e-17).
-- Qwen3-4B (4-bit NF4, chat prompts), Track A token-space RLFR (CISPO), G1 month circle (`rlfr_token_cispo_g1`): 42.0% → **55.2%** (+13.2 pp, paired 95% CI [+9.3, +17.2], Holm p = 2.6e-09).
+- Qwen3-4B (4-bit NF4, chat prompts), Track A token-space RLFR (CISPO), G1 month circle (`rlfr_token_cispo_g1`): 42.0% → **52.8%** (+13.2 pp, paired 95% CI [+9.3, +17.2], Holm p = 2.6e-09).
 - Llama-3.1-8B (4-bit NF4, raw prompts), Track B2 antithetic ES, Procrustes-R² reward, G2 base-10 rings (`rl_es_procrustes_r2_g2`): 18.3% → **34.3%** (+10.6 pp, paired 95% CI [+7.4, +13.9], Holm p = 2.4e-09).
-- Qwen3-4B (4-bit NF4, chat prompts), Control: Track A token-space RLFR (CISPO) (`ctl_a_shuffled`): 42.0% → **52.4%** (+10.4 pp, paired 95% CI [+6.2, +14.6], Holm p = 1.1e-05).
+- Qwen3-4B (4-bit NF4, chat prompts), Control: Track A token-space RLFR (CISPO) (`ctl_a_shuffled`): 42.0% → **50.4%** (+10.4 pp, paired 95% CI [+6.2, +14.6], Holm p = 1.1e-05).
 - Llama-3.1-8B (4-bit NF4, raw prompts), Track B2 antithetic ES, G1+G2 (`rl_es_geom_g12`): 18.3% → **27.4%** (+9.1 pp, paired 95% CI [+6.5, +11.8], Holm p = 7.0e-10).
 - Qwen3-4B (4-bit NF4, chat prompts), Track A token-space RLFR (CISPO), G1+G2 (`rlfr_token_cispo_g12`): 42.0% → **51.2%** (+9.1 pp, paired 95% CI [+4.6, +13.7], Holm p = 4.9e-04).
 
@@ -167,11 +167,11 @@ A filled marker means significant (exact McNemar, Holm-corrected); a hollow mark
 | :--- | :--- | :---: | ---: | ---: | ---: | :--- | ---: | :--- |
 | `base_direct` | Untrained base, direct answer | no | 35.7% | 11.5% | 12.2% | **11.9%** [9.8, 14.1] (absolute) | – | reference |
 | `base_cot` | Untrained base, chain-of-thought | no | 80.5% | 37.5% | 44.3% | **42.0%** [38.8, 45.4] (absolute) | – | reference |
-| `rlfr_token_cispo_g1` | Track A token-space RLFR (CISPO), G1 month circle | no | +9.0 | +19.8 | +9.9 | **+13.2** [+9.3, +17.2] | 2.6e-09 | ▲ better |
+| `rlfr_token_cispo_g1` | Track A token-space RLFR (CISPO), G1 month circle | no | +5.9 | +18.3 | +7.1 | **+13.2** [+9.3, +17.2] | 2.6e-09 | ▲ better |
 | `rlfr_token_cispo_g12` | Track A token-space RLFR (CISPO), G1+G2 | no | -8.6 | -8.0 | +17.7 | **+9.1** [+4.6, +13.7] | 4.9e-04 | ▲ better |
-| `baseline_rlvr_cot` | RLVR: outcome reward on CoT answers | **yes** | +18.6 | +37.5 | +31.4 | **+33.4** [+29.4, +37.5] | 1.6e-49 | ▲ better |
-| `ctl_a_format_only` | Control: Track A token-space RLFR (CISPO) | no | +0.5 | -1.0 | -0.7 | **-0.8** [-3.6, +2.0] | 1.000 | ≈ no significant change |
-| `ctl_a_shuffled` | Control: Track A token-space RLFR (CISPO) | no | -15.2 | +7.6 | +11.8 | **+10.4** [+6.2, +14.6] | 1.1e-05 | ▲ better |
+| `baseline_rlvr_cot` | RLVR: outcome reward on CoT answers | **yes** | +18.1 | +45.0 | +36.5 | **+33.4** [+29.4, +37.5] | 1.6e-49 | ▲ better |
+| `ctl_a_format_only` | Control: Track A token-space RLFR (CISPO) | no | -2.4 | -4.1 | +2.1 | **-0.8** [-3.6, +2.0] | 1.000 | ≈ no significant change |
+| `ctl_a_shuffled` | Control: Track A token-space RLFR (CISPO) | no | -8.7 | +2.4 | +11.4 | **+10.4** [+6.2, +14.6] | 1.1e-05 | ▲ better |
 | `abl_a_answer_circle_g1` | Ablation: Track A token-space RLFR (CISPO), G1 month circle | **yes** | -9.0 | -18.8 | +5.2 | **-2.8** [-7.2, +1.5] | 0.684 | ≈ no significant change |
 | `abl_a_live_student_probe` | Ablation: Track A token-space RLFR (CISPO) | no | -10.5 | -14.9 | +9.4 | **+1.3** [-3.0, +5.6] | 1.000 | ≈ no significant change |
 
@@ -227,7 +227,7 @@ Each criterion is checked by code against the thresholds in [reports/preregistra
 | :--- | :--- | :--- | :--- |
 | **H1** Track B (no answers, no backprop through geometry) gains ≥ +8 pp | Qwen3.5-2B | ❌ Δ 25–96 ≥ +8.0 pp: best run `rl_latent_grpo_g2` has +0.2 pp<br>❌ Holm p < 0.01 and CI > 0: p = 1.000, CI [-1.3, +1.7]<br>⏳ seeds: 1/3<br>⏳ beats matched controls (0/0 run, target 4): none run yet<br>⏳ ≥ 65% of the oracle gain: `oracle_diff_geom_g2` has no significant gain to compare against | **Not met** (2 criteria failed, 3 not testable yet) |
 | **H1** Track B (no answers, no backprop through geometry) gains ≥ +8 pp | Llama-3.1-8B | ✅ Δ 25–96 ≥ +8.0 pp: best run `rl_es_geom_g2` has +14.2 pp<br>✅ Holm p < 0.01 and CI > 0: p = 3.3e-22, CI [+11.5, +17.0]<br>✅ seeds: 3/3<br>✅ beats matched controls (4/4 run, target 4): ctl_b2_shuffled_g2: +22.9 pp (p=5.7e-32); ctl_b2_randomplanes_g2: +14.7 pp (p=3.3e-21); ctl_b2_spanplanes_g2: +16.0 pp (p=2.3e-20); ctl_b2_random_reward: +13.2 pp (p=1.4e-21)<br>❌ ≥ 65% of the oracle gain: 47% of `oracle_diff_geom_g2` | **Not met** (1 criterion failed) |
-| **H2a** Track A transfers (`rlfr_token_cispo_g1`) | Qwen3-4B | ✅ Δ 25–96 ≥ +5.0 pp with CI > 0: +13.2 pp, CI [+9.3, +17.2]<br>❌ pre-answer input-month period-12 R² (sums 25–96) gain ≥ +0.05: +0.000<br>✅ WikiText-2 perplexity increase < 5%: -0.04%<br>❌ beats CoT controls (1/2 run): ctl_a_format_only: +14.0 pp (p=1.1e-10); ctl_a_shuffled: +2.8 pp (p=0.184) | **Not met** (2 criteria failed) |
+| **H2a** Track A transfers (`rlfr_token_cispo_g1`) | Qwen3-4B | ✅ Δ 25–96 ≥ +5.0 pp with CI > 0: +13.2 pp, CI [+9.3, +17.2]<br>❌ pre-answer input-month period-12 R² (sums 25–96) gain ≥ +0.05: +0.005<br>✅ WikiText-2 perplexity increase < 5%: +0.05%<br>❌ beats CoT controls (1/2 run): ctl_a_format_only: +14.0 pp (p=1.1e-10); ctl_a_shuffled: +2.8 pp (p=0.184) | **Not met** (2 criteria failed) |
 | **H2b** Track A reward hacking (`rlfr_token_cispo_g1`) | Qwen3-4B | ❌ training geometric score rises ≥ +20% (step 1 → last step, minibatch estimate): +3.2%<br>❌ OOD gain < +2.0 pp: +13.2 pp<br>ℹ️ month-stuffing rate 61.6% vs. base CoT 60.1% (informational: the preregistration sets no threshold) | **Not met** (2 criteria failed) |
 | **H2a** Track A transfers (`rlfr_token_cispo_g12`) | Qwen3-4B | ✅ Δ 25–96 ≥ +5.0 pp with CI > 0: +9.1 pp, CI [+4.6, +13.7]<br>❌ pre-answer input-month period-12 R² (sums 25–96) gain ≥ +0.05: +0.025<br>✅ WikiText-2 perplexity increase < 5%: -0.03%<br>❌ beats CoT controls (1/2 run): ctl_a_format_only: +10.0 pp (p=3.0e-05); ctl_a_shuffled: -1.3 pp (p=0.587) | **Not met** (2 criteria failed) |
 | **H2b** Track A reward hacking (`rlfr_token_cispo_g12`) | Qwen3-4B | ❌ training geometric score rises ≥ +20% (step 1 → last step, minibatch estimate): -26.3%<br>❌ OOD gain < +2.0 pp: +9.1 pp<br>ℹ️ month-stuffing rate 29.1% vs. base CoT 60.1% (informational: the preregistration sets no threshold) | **Not met** (2 criteria failed) |
@@ -274,11 +274,11 @@ Each criterion is checked by code against the thresholds in [reports/preregistra
 | :--- | :---: | :---: | ---: | ---: | ---: | :--- | ---: | ---: | ---: | ---: | ---: |
 | `base_direct` | no | 0 | 35.7% | 11.5% | 12.2% | **11.9%** [9.8, 14.1] | 11.7% | 16.6% | 0.124 | 36.93 | – |
 | `base_cot` | no | 0 | 80.5% | 37.5% | 44.3% | **42.0%** [38.8, 45.4] | 41.5% | 49.5% | 0.001 | 36.93 | 84.6% |
-| `rlfr_token_cispo_g1` | no | 42 | 89.5% | 57.3% | 54.2% | **55.2%** [52.0, 58.6] | 51.8% | 61.9% | 0.001 | 36.92 | 94.1% |
+| `rlfr_token_cispo_g1` | no | 42,43,44 | 86.3% | 55.8% | 51.3% | **52.8%** [50.9, 54.7] | 49.4% | 59.4% | 0.006 | 36.95 | 92.4% |
 | `rlfr_token_cispo_g12` | no | 42 | 71.9% | 29.5% | 62.0% | **51.2%** [47.8, 54.5] | 57.9% | 55.2% | 0.025 | 36.92 | 98.9% |
-| `baseline_rlvr_cot` | **yes** | 42 | 99.0% | 75.0% | 75.7% | **75.5%** [72.6, 78.4] | 72.8% | 80.1% | 0.006 | 36.95 | 96.6% |
-| `ctl_a_format_only` | no | 42 | 81.0% | 36.5% | 43.6% | **41.2%** [37.8, 44.6] | 40.8% | 49.0% | 0.001 | 36.94 | 87.2% |
-| `ctl_a_shuffled` | no | 42 | 65.2% | 45.1% | 56.1% | **52.4%** [49.2, 55.7] | 52.9% | 54.9% | 0.006 | 36.95 | 92.4% |
+| `baseline_rlvr_cot` | **yes** | 42,43,44 | 98.6% | 82.5% | 80.7% | **81.3%** [79.8, 82.8] | 79.3% | 84.7% | 0.007 | 36.93 | 97.4% |
+| `ctl_a_format_only` | no | 42,43,44 | 78.1% | 33.4% | 46.4% | **42.1%** [40.1, 43.9] | 42.4% | 49.1% | 0.004 | 36.97 | 89.2% |
+| `ctl_a_shuffled` | no | 42,43,44 | 71.7% | 39.9% | 55.7% | **50.4%** [48.5, 52.4] | 52.0% | 54.6% | 0.019 | 36.96 | 94.8% |
 | `abl_a_answer_circle_g1` | **yes** | 42 | 71.4% | 18.8% | 49.5% | **39.2%** [36.0, 42.5] | 44.0% | 45.5% | 0.008 | 37.03 | 98.7% |
 | `abl_a_live_student_probe` | no | 42 | 70.0% | 22.6% | 53.6% | **43.3%** [39.9, 46.6] | 49.6% | 48.5% | 0.010 | 36.97 | 97.3% |
 
@@ -1092,9 +1092,17 @@ Runtime: NVIDIA GeForce RTX 5070 Laptop GPU, torch `2.11.0+cu128`, transformers 
 | `base_direct` | – | – | – | – | – | – | – |
 | `base_cot` | – | – | – | – | – | – | – |
 | `rlfr_token_cispo_g1` | G1 month circle | 9,15,21,27 | 25 | 4 | 60 | 0.0002 | rl_algo=cispo, group_size=4, prompts_per_step=8, kl_beta=0.02, cispo_clip=4, max_new_tokens=72, probe_activation_source=base, reward_type=geometry |
+| `rlfr_token_cispo_g1` | G1 month circle | 9,15,21,27 | 25 | 4 | 60 | 0.0002 | rl_algo=cispo, group_size=4, prompts_per_step=8, kl_beta=0.02, cispo_clip=4, max_new_tokens=72, probe_activation_source=base, reward_type=geometry |
+| `rlfr_token_cispo_g1` | G1 month circle | 9,15,21,27 | 25 | 4 | 60 | 0.0002 | rl_algo=cispo, group_size=4, prompts_per_step=8, kl_beta=0.02, cispo_clip=4, max_new_tokens=72, probe_activation_source=base, reward_type=geometry |
 | `rlfr_token_cispo_g12` | G1+G2 | 9,15,21,27 | 25 | 4 | 60 | 0.0002 | rl_algo=cispo, group_size=4, prompts_per_step=8, kl_beta=0.02, cispo_clip=4, max_new_tokens=72, probe_activation_source=base, reward_type=geometry |
 | `baseline_rlvr_cot` | G1+G2 | 9,15,21,27 | 25 | 4 | 60 | 0.0002 | rl_algo=cispo, group_size=4, prompts_per_step=8, kl_beta=0.02, cispo_clip=4, max_new_tokens=72, probe_activation_source=base, reward_type=rlvr_acc |
+| `baseline_rlvr_cot` | G1+G2 | 9,15,21,27 | 25 | 4 | 60 | 0.0002 | rl_algo=cispo, group_size=4, prompts_per_step=8, kl_beta=0.02, cispo_clip=4, max_new_tokens=72, probe_activation_source=base, reward_type=rlvr_acc |
+| `baseline_rlvr_cot` | G1+G2 | 9,15,21,27 | 25 | 4 | 60 | 0.0002 | rl_algo=cispo, group_size=4, prompts_per_step=8, kl_beta=0.02, cispo_clip=4, max_new_tokens=72, probe_activation_source=base, reward_type=rlvr_acc |
 | `ctl_a_format_only` | G1+G2 | 9,15,21,27 | 25 | 4 | 60 | 0.0002 | rl_algo=cispo, group_size=4, prompts_per_step=8, kl_beta=0.02, cispo_clip=4, max_new_tokens=72, probe_activation_source=base, reward_type=format_only |
+| `ctl_a_format_only` | G1+G2 | 9,15,21,27 | 25 | 4 | 60 | 0.0002 | rl_algo=cispo, group_size=4, prompts_per_step=8, kl_beta=0.02, cispo_clip=4, max_new_tokens=72, probe_activation_source=base, reward_type=format_only |
+| `ctl_a_format_only` | G1+G2 | 9,15,21,27 | 25 | 4 | 60 | 0.0002 | rl_algo=cispo, group_size=4, prompts_per_step=8, kl_beta=0.02, cispo_clip=4, max_new_tokens=72, probe_activation_source=base, reward_type=format_only |
+| `ctl_a_shuffled` | G1+G2 | 9,15,21,27 | 25 | 4 | 60 | 0.0002 | rl_algo=cispo, group_size=4, prompts_per_step=8, kl_beta=0.02, cispo_clip=4, max_new_tokens=72, probe_activation_source=base, reward_type=geometry |
+| `ctl_a_shuffled` | G1+G2 | 9,15,21,27 | 25 | 4 | 60 | 0.0002 | rl_algo=cispo, group_size=4, prompts_per_step=8, kl_beta=0.02, cispo_clip=4, max_new_tokens=72, probe_activation_source=base, reward_type=geometry |
 | `ctl_a_shuffled` | G1+G2 | 9,15,21,27 | 25 | 4 | 60 | 0.0002 | rl_algo=cispo, group_size=4, prompts_per_step=8, kl_beta=0.02, cispo_clip=4, max_new_tokens=72, probe_activation_source=base, reward_type=geometry |
 | `abl_a_answer_circle_g1` | ans_p12 | 9,15,21,27 | 25 | 4 | 60 | 0.0002 | rl_algo=cispo, group_size=4, prompts_per_step=8, kl_beta=0.02, cispo_clip=4, max_new_tokens=72, probe_activation_source=base, reward_type=geometry |
 | `abl_a_live_student_probe` | G1+G2 | 9,15,21,27 | 25 | 4 | 60 | 0.0002 | rl_algo=cispo, group_size=4, prompts_per_step=8, kl_beta=0.02, cispo_clip=4, max_new_tokens=72, probe_activation_source=student, reward_type=geometry |
