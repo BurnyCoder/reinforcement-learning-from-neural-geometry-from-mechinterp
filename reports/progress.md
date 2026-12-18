@@ -1,6 +1,6 @@
 # Project Progress Report
 
-**Last Updated:** 2026-12-18 21:07 CET  
+**Last Updated:** 2026-12-18 21:55 CET  
 **Live Training Dashboard:** `http://127.0.0.1:8765`  
 **Live GitHub Pages Explorer:** `https://burnycoder.github.io/reinforcement-learning-from-neural-geometry-from-mechinterp/`  
 **GitHub Repo:** `https://github.com/BurnyCoder/reinforcement-learning-from-neural-geometry-from-mechinterp`  
@@ -8,21 +8,21 @@
 
 ---
 
-## Overall Progress: ~82% Complete (~18% Remaining)
+## Overall Progress: Core Empirical Suite, Paper, Docs & Audit Complete (5 Optional Stage 5 Sweeps Postponed)
 
 - **Completed evaluated runs (`result.json`):** **58** full `N = 1,074` evaluations across **3 trained models** (`Qwen/Qwen3.5-2B`, `Qwen/Qwen3-4B`, `meta-llama/Llama-3.1-8B`) + **7-model zero-training screening** + **5 causal activation patching suites (`patching_L18.json`)**.
-- **Latest GitHub commit:** `7bd21a4` (all completed runs also synced to Hugging Face).
+- **Completed deliverables:** Compiled 22-page paper (`reports/paper.pdf` + `reports/paper.tex`), `reports/summary.md`, `README.md` (100% auto-generated numbers + H6 mechanistic block), `docs/methodology.md`, `docs/glossary.md`, GitHub Pages explorer (`docs/index.html`), experiment/learning journals, and independent final NeurIPS adversarial audit (`reports/reviews/final-neurips-review.md`).
 - **Direct dollar cost:** **\$0.00** (100% local consumer RTX 5070 Laptop GPU; zero RunPod or API charges).
 
 ---
 
-## Live Resource Usage (Measured 2026-12-18 21:07 CET)
+## Hardware Resource Usage Summary
 
-- **GPU:** NVIDIA GeForce RTX 5070 Laptop GPU (`8,151 MiB` total VRAM)
-  - During 4-bit Llama-3.1-8B weight loading (current snapshot): `7,260 / 8,151 MiB` VRAM, `16%` util, `13.6 W`, `49°C`
+- **GPU:** NVIDIA GeForce RTX 5070 Laptop GPU (`8,151 MiB` total VRAM) — **currently idle** (training postponed per user request)
+  - During 4-bit Llama-3.1-8B weight loading: `~7,260 / 8,151 MiB` VRAM, `16%` util, `~14 W`, `49°C`
   - During steady-state Track B2 ES training: `~6,000–6,400 MiB` VRAM (`74–78%`), `~85–99%` GPU util, `~65–80 W`
-- **CPU:** `18%` utilization (steady-state `~15–25%`)
-- **System RAM:** `26.71 / 31.31 GB` used (`85%`, elevated during 4-bit weight loading; drops to `~16–20 GB` once loaded)
+- **CPU:** `~15–25%` during training; reporting/tests are 100% CPU-only (`CUDA_VISIBLE_DEVICES=-1`)
+- **System RAM:** `~16–20 GB` steady-state (`~26.7 / 31.3 GB` peak during 4-bit model load)
 
 ---
 
@@ -62,9 +62,9 @@
 ## Headline Positive & Negative Results (3-Seed Verified)
 
 - **Positive 1 — Non-Differentiable Coordinate-Free Procrustes $R^2$ RL (`rl_es_procrustes_r2_g2`, `Llama-3.1-8B`, 3 seeds):** `25–96 = 34.3 ± 7.3%` (`+16.0 pp` over base `18.3%`; seed 43 reached `42.6%`, matching exact backprop `42.7%`!), far-OOD `49–96 = 36.5 ± 6.8%` (`+9.7 pp` over answer-supervised `baseline_task_ce_r1` at `26.8 ± 9.0%`!), zero backprop, zero answer labels, no fixed $(Q_0, c_0, \alpha_r)$.
-- **Positive 2 — Fixed-Frame Antithetic ES (`rl_es_geom_g2`, `Llama-3.1-8B`, 3 seeds):** Ultra-stable `25–96 = 31.9 ± 1.0%` (`+13.6 pp`), far-OOD `49–96 = 35.5 ± 2.4%` (3.7× lower seed variance and `+8.7 pp` higher than answer-supervised CE `r=1`).
+- **Positive 2 — Fixed-Frame Antithetic ES (`rl_es_geom_g2`, `Llama-3.1-8B`, 3 seeds):** Ultra-stable `25–96 = 31.9 ± 1.1%` (`+13.6 pp`), far-OOD `49–96 = 35.5 ± 2.4%` (3.7× lower seed variance and `+8.7 pp` higher than answer-supervised CE `r=1`).
 - **Positive 3 — Airtight 4/4 Control Collapse on Parameter-Space RL:** `ctl_b2_shuffled_g2 = 9.0 ± 0.5%` (3 seeds, chance `8.3%`), `ctl_b2_spanplanes_g2 = 16.6%`, `ctl_b2_randomplanes_g2 = 17.8%`, `ctl_b2_random_reward = 19.3%`.
-- **Positive 4 — Causal Mechanism Proved (H6 & Emergent Sum Rings):** Across 20 Llama runs, emergent unsupervised `sum__p10` $R^2$ predicts far-OOD accuracy at Pearson $r = 0.886$ ($p = 2.1 \times 10^{-7}$), Spearman $\rho = 0.916$ ($p = 1.5 \times 10^{-8}$). Causal patching at `L18` confirms full mediation (`100.8%`), `< 40%` supervised-plane recovery (`3.3%` ES, `10.9%` Procrustes, `2.7%` Oracle), `~100%` top-32 SVD recovery, and proves the causal carrier is the unsupervised `sum` (`25.5%` vs `13.8%` offset / `12.5%` input-month).
+- **Positive 4 — Causal Mechanism Proved (H6 & Emergent Sum Rings):** Across 20 non-sweep Llama configs, emergent unsupervised `sum__p10` $R^2$ predicts far-OOD accuracy at Pearson $r = 0.892$ ($p = 1.3 \times 10^{-7}$), Spearman $\rho = 0.934$ ($p = 1.8 \times 10^{-9}$). Causal patching at `L18` confirms full mediation (`100.8%`), `< 40%` supervised-plane recovery (`3.3%` ES, `10.9%` Procrustes, `2.7%` Oracle), `~100%` top-32 SVD recovery, and proves the causal carrier is the unsupervised `sum` (`25.5%` vs `13.8%` offset / `12.5%` input-month).
 - **Negative 1 — Radius Clamping Kills OOD (`sweep_b2_alpha_1p0_g2`):** Setting $\alpha_r = 1.0$ (preventing radial expansion) drops OOD to `16.0%` (`-2.3 pp` below base), proving radial SNR expansion (explicit via $\alpha_r = 1.45$ or emergent via scale-invariant Procrustes $R^2$) is causally essential.
 - **Negative 2 — H4 Falsified for Batch-Centroid ES (`abl_b2_no_spread_g2`):** Removing $\mathcal{L}_{\text{spread}}$ ($\lambda = 0$) does *not* collapse variance (`spread_ratio = 1.061`, `25–96 = 33.2%`), because class-centroid loss never penalizes within-class variance (unlike per-prompt MSE).
 - **Negative 3 — Answer-Circle Supervision Destroys Base-10 Circuit (`abl_answer_circle_b2`):** Even using ground-truth labels on `sum__p12` collapses Llama to `12.4%` (`sum__p10`: `0.564 -> 0.068`).

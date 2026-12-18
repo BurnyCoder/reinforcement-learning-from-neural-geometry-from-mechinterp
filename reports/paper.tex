@@ -246,7 +246,7 @@ Table~\ref{tab:llama} reports the complete direct-prompt suite on 4-bit NF4 \tex
 
 \begin{table}[t]
 \centering
-\caption{\textbf{Main results on \texttt{meta-llama/Llama-3.1-8B} (4-bit NF4, raw prompts, $L4 \to L18$, $N=\NumEvalPrompts{}$).} Output-free runs (\textbf{Labels = No}) never observe sums or answers. $\Delta$ and Holm-corrected exact paired McNemar $p$ compare $25\text{--}96$ OOD accuracy against \texttt{base\_direct}. \texttt{sum\_\_p10} $R^2$ measures emergent unsupervised sum-circle quality on held-out $25\text{--}96$ prompts.}
+\caption{\textbf{Main results on \texttt{meta-llama/Llama-3.1-8B} (4-bit NF4, raw prompts, $L4 \to L18$, $N=\NumEvalPrompts{}$).} Output-free runs (\textbf{Labels = No}) never observe sums or answers. $\Delta$ reports the mean accuracy change across seeds on sums $25\text{--}96$ vs.\ \texttt{base\_direct}, and Holm $p$ reports the canonical seed-42 exact paired McNemar test with within-model Holm-Bonferroni correction. \texttt{sum\_\_p10} $R^2$ measures emergent unsupervised sum-circle quality on held-out $25\text{--}96$ prompts.}
 \label{tab:llama}
 \small
 \resizebox{\textwidth}{!}{%
@@ -336,7 +336,7 @@ Table~\ref{tab:qwen4} and Figure~\ref{fig:double_dissoc} present the full Track 
 
 \begin{table}[t]
 \centering
-\caption{\textbf{Track A token-space CoT RLFR on \texttt{Qwen/Qwen3-4B} (4-bit NF4, chat prompts, $N=\NumEvalPrompts{}$).} All CoT methods are compared against \texttt{base\_cot} via exact paired McNemar with Holm correction.}
+\caption{\textbf{Track A token-space CoT RLFR on \texttt{Qwen/Qwen3-4B} (4-bit NF4, chat prompts, $N=\NumEvalPrompts{}$).} $\Delta$ reports the mean accuracy change across seeds vs.\ \texttt{base\_cot}, with canonical seed-42 exact paired McNemar Holm $p$.}
 \label{tab:qwen4}
 \small
 \resizebox{\textwidth}{!}{%
@@ -353,7 +353,7 @@ Config ID & Labels & Seeds & 2--24 & 25--48 & 49--96 & \textbf{25--96} & 37--96 
 \begin{figure}[t]
   \centering
   \includegraphics[width=\textwidth]{../results/figures/paper/double_dissociation.png}
-  \caption{\textbf{Paradigm double dissociation between Track A (token-space CoT RLFR) and Track B2 (parameter-space direct ES).} Left: In CoT token space, a shuffled-angle control still elicits $+10.4$~pp OOD via spurious template regularization while hurting in-range $2\text{--}24$ by $-15.2$~pp. Right: In direct parameter space, every falsification control collapses at or below base while zero-label ES beats answer-supervised Cross-Entropy on far-OOD $49\text{--}96$.}
+  \caption{\textbf{Paradigm double dissociation between Track A (token-space CoT RLFR) and Track B2 (parameter-space direct ES).} Left: In CoT token space, a shuffled-angle control still elicits noisy \QwenFourCtlShufADelta{} OOD via spurious template regularization while degrading in-range $2\text{--}24$ accuracy (\QwenFourBaseCotInRange{} $\to$ \QwenFourCtlShufAInRangeSd{}). Right: In direct parameter space, every falsification control collapses at or below base while zero-label ES beats answer-supervised Cross-Entropy on far-OOD $49\text{--}96$.}
   \label{fig:double_dissoc}
 \end{figure}
 

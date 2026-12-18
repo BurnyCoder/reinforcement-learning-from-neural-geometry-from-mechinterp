@@ -99,7 +99,9 @@ def draw_delta_dotplot(ax: plt.Axes, ctx: Ctx, fontsize: float = 9.0) -> None:
             if ci:
                 ax.plot([100 * ci["ci_low"], 100 * ci["ci_high"]], [y, y], color=col, lw=2.2, alpha=0.8)
             ax.scatter([d], [y], s=70, marker="s" if r["uses_output_labels"] else "o", facecolors=col if sig else "white", edgecolors=col, lw=2, zorder=3)
-            labels.append(f"{r['config_id']}{' †' if r['uses_output_labels'] else ''}")
+            labels.append(
+                f"{r['config_id']}{' (3s)' if int(r['n_seeds']) > 1 else ''}{' †' if r['uses_output_labels'] else ''}"
+            )
             ys.append(y)
             y += 1
         y += 0.8  # gap between model groups
@@ -109,8 +111,9 @@ def draw_delta_dotplot(ax: plt.Axes, ctx: Ctx, fontsize: float = 9.0) -> None:
     for y0, name in seps:
         ax.text(1.0, y0 - 0.55, name, transform=ax.get_yaxis_transform(), ha="right", va="bottom", fontsize=fontsize + 1, fontweight="bold", color="#222")
     ax.invert_yaxis()
-    ax.set_xlabel("Δ accuracy on held-out sums 25–96 vs. matched untrained base (pp); bars = paired 95% bootstrap CI", fontsize=fontsize)
-    ax.set_title(f"Gain over the untrained base, all {len(labels)} trained runs", fontsize=fontsize + 2, fontweight="bold", pad=3.2 * fontsize)
+    ax.set_xlabel("Mean Δ accuracy on held-out sums 25–96 vs. matched base (pp); bars = paired 95% prompt-bootstrap CI", fontsize=fontsize)
+    n_trained_runs = sum(int(r["n_seeds"]) for m in ctx.models for r in ctx.boards[m] if r.get("mcnemar_vs_base"))
+    ax.set_title(f"Gain over untrained base, all {len(labels)} trained configs ({n_trained_runs} runs)", fontsize=fontsize + 2, fontweight="bold", pad=3.2 * fontsize)
     handles = [
         Line2D([], [], marker="o", ls="", color="#555", markerfacecolor="#555", ms=8, label=f"significant (exact McNemar, Holm α = {ALPHA})"),
         Line2D([], [], marker="o", ls="", color="#555", markerfacecolor="white", ms=8, label="not significant"),
@@ -238,8 +241,10 @@ def takeaways(ctx: Ctx) -> list[str]:
             else ""
         )
         ctl_note = f"{len(ctls)} negative controls evaluated{b2_str}"
-    seed_note = f"up to {max_seeds} seed{'s' if max_seeds != 1 else ''}/config"
-    lines.append(f"Evidence: {seed_note}; {ctl_note}.")
+    n_patch = len(list(ctx.results_root.rglob("patching*.json")))
+    patch_note = f"; {n_patch} H6 causal patching suites" if n_patch else ""
+    seed_note = f"{len(ctx.runs)} runs (up to {max_seeds} seed{'s' if max_seeds != 1 else ''}/config)"
+    lines.append(f"Evidence: {seed_note}; {ctl_note}{patch_note}.")
     return lines
 
 
@@ -290,11 +295,16 @@ def _circle_pair(ctx: Ctx, axes) -> None:
         plane_key = "input-month__p12"
     for ax, cid in zip(axes, (best["base_ref"], best["config_id"])):
         run = ctx.run(m, cid)
+        row = ctx.row(m, cid)
         panel = month_circle_panel(run, plane_key=plane_key) if run else None
         if panel:
             viz._draw_month_circle(ax, panel, plane_key=plane_key)
             r2_str = f" · R²={panel['r2_ood']:.3f}" if panel.get("r2_ood") is not None else ""
-            ax.set_title(f"{short(m)} · {cid}\nOOD acc {pct(panel['acc_ood'])}{r2_str}", fontsize=9.5, fontweight="bold")
+            if row and int(row["n_seeds"]) > 1:
+                acc_str = f"s42 {pct(panel['acc_ood'])} (3s {pct(row['acc_25_96']['mean'])})"
+            else:
+                acc_str = f"OOD {pct(panel['acc_ood'])}"
+            ax.set_title(f"{short(m)} · {cid}\n{acc_str}{r2_str}", fontsize=9.0, fontweight="bold")
     plane_desc = "emergent unsupervised sum mod-10 circle (never in reward!)" if plane_key == "sum__p10" else "input-month period-12 circle"
     axes[0].text(0.0, -0.22, f"Shown: best label-free RL run vs. base on {plane_desc}.", transform=axes[0].transAxes, fontsize=8, color="#555")
 
@@ -348,12 +358,12 @@ def poster(ctx: Ctx, out_png: Path) -> Path:
     ], fs=14.5, width=52)
     pair = left[2].subgridspec(1, 2, wspace=0.32)
     _circle_pair(ctx, [fig.add_subplot(pair[0]), fig.add_subplot(pair[1])])
-    mid = cols[1].subgridspec(2, 1, height_ratios=[1.62, 1.0], hspace=0.40)
-    draw_delta_dotplot(fig.add_subplot(mid[0]), ctx, fontsize=13)
+    mid = cols[1].subgridspec(2, 1, height_ratios=[1.72, 0.96], hspace=0.40)
+    draw_delta_dotplot(fig.add_subplot(mid[0]), ctx, fontsize=10.5)
     acc = mid[1].subgridspec(1, len(ctx.models), wspace=0.42)
     accuracy_by_sum_panels(ctx, [fig.add_subplot(acc[i]) for i in range(len(ctx.models))], fontsize=11.5)
-    right = cols[2].subgridspec(3, 1, height_ratios=[0.66, 1.32, 1.22], hspace=0.22)
-    text_panel(fig.add_subplot(right[0]), "Key results (auto-generated)", ["• " + t for t in takeaways(ctx)], fs=13.5, width=64)
+    right = cols[2].subgridspec(3, 1, height_ratios=[0.76, 1.28, 1.20], hspace=0.26)
+    text_panel(fig.add_subplot(right[0]), "Key results (auto-generated)", ["• " + t for t in takeaways(ctx)], fs=13.0, width=66)
     hyp = []
     for line in hypotheses_block(ctx).splitlines()[2:]:
         cells = [c.strip() for c in line.strip("|").split("|")]

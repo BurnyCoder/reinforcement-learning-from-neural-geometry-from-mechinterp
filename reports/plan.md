@@ -2,9 +2,13 @@
 
 **Author:** Libor "Burny" Burian  
 **Date Initialized:** 2026-11-28  
+**Last Updated:** 2026-12-18 (Core empirical suite completed — 58 full `N = 1,074` runs + 5 H6 causal patching suites + 7-model screen + compiled 22-page `reports/paper.pdf`; 5 remaining Stage 5 sensitivity sweeps explicitly postponed)  
 **Repository:** https://github.com/BurnyCoder/reinforcement-learning-from-neural-geometry-from-mechinterp  
 **Hugging Face Adapters:** https://huggingface.co/BurnyCoder/rl-neural-geometry-months-adapters  
-**Hugging Face Results:** https://huggingface.co/datasets/BurnyCoder/rl-neural-geometry-months-results
+**Hugging Face Results:** https://huggingface.co/datasets/BurnyCoder/rl-neural-geometry-months-results  
+**Completed Deliverables:** [reports/paper.pdf](paper.pdf) · [reports/summary.md](summary.md) · [reports/progress.md](progress.md) · [reports/reviews/final-neurips-review.md](reviews/final-neurips-review.md) · [reports/experiments/experiments.md](experiments/experiments.md)
+
+> **Execution Status Note (2026-12-18):** Steps 1–11 below have been executed through full 3-seed replications on all headline configurations, all matched negative controls, H4/H5 ablations, radius-clamping discovery, and 5 H6 causal subspace activation patching suites at `L18`, resulting in **58 complete `N = 1,074` runs** across `Qwen/Qwen3.5-2B` (10 runs, bf16), `Qwen/Qwen3-4B` (17 runs, 4-bit NF4), and `meta-llama/Llama-3.1-8B` (31 runs + 5 `patching_L18.json` suites, 4-bit NF4), plus the 7-model zero-training screening. Per our preregistered Phase 0 screening findings (readout-circuit threshold on `Qwen3.5-2B` and low untrained direct accuracy on `< 4B` models), headline multi-seed replications and causal patching focused on `Llama-3.1-8B` (Track B) and `Qwen3-4B` (Track A). Five remaining Stage 5 `Llama-3.1-8B` hyperparameter sweeps (`alpha=1.8`, `rank=2`, `sigma=0.002/0.008`, `steps=360`) were explicitly postponed for future compute (with checkpoint preserved in `RLNG_CACHE_DIR`). The original Nov 28 plan is preserved verbatim below for preregistration provenance.
 
 ---
 

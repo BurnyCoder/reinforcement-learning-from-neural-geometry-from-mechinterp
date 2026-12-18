@@ -30,26 +30,28 @@ Data passes through five stages, each kept separate from the others. Models eval
      - **G2** (`canonical`): the addition-probe planes.
      - **G1+G2**: the canonical set, where the input-month period-12 plane is whichever probe (calendar or addition) fits the base model's training prompts better (`pipeline.phase_build_planes`).
    - Output: planes go to the cache directory; a report goes to `results/planes/<model>_planes_report.json`.
-4. **Training and evaluation (`scripts/run_suite.py` → `pipeline.run_single_experiment`).**
-   - The runner builds the configs (`build_suite_configs`, written to `configs/<model>_suite.jsonl`), loads the model once and runs each requested phase and config.
+4. **Training, evaluation, and causal patching (`scripts/run_suite.py` → `pipeline.run_single_experiment`; `pipeline patch`).**
+   - The runner builds the configs (`build_suite_configs`, written to `configs/<model>_suite.jsonl`), loads the model once and runs each requested phase and config (supports multi-seed execution via `--seeds`).
    - Methods:
      - Track B1: latent-action GRPO, `trainers/rl_latent_grpo.py`
-     - Track B2: antithetic ES on LoRA, `trainers/rl_es.py`
-     - Track A: CISPO on chain-of-thought rollouts with the reward read through the frozen base model and a k3 KL penalty, `trainers/rl_token_rlfr.py`
-     - the differentiable-geometry oracle and the supervised task cross-entropy baseline, `trainers/supervised.py`
+     - Track B2: antithetic ES on LoRA (`neg_geom_loss` fixed-frame, dynamic-frame, and coordinate-free non-differentiable `procrustes_r2`), `trainers/rl_es.py`
+     - Track A: CISPO on chain-of-thought rollouts with the reward read through the frozen base model (`RLFR-Base`, ablated against live `RLFR-Student`) and a k3 KL penalty, `trainers/rl_token_rlfr.py`
+     - the differentiable-geometry oracle (`oracle_diff_geom`) and supervised baselines (`baseline_task_ce`, `baseline_rlvr_cot`), `trainers/supervised.py` / `trainers/rl_token_rlfr.py`
    - Every trainer checkpoints atomically to `checkpoint_latest.pt` and resumes from it.
    - Evaluation covers all evaluation prompts: direct argmax over month tokens, and for chain-of-thought runs, the parsed final answer.
-   - Also measured: Procrustes R² of every plane on held-out prompts, reward-hacking diagnostics and WikiText-2 perplexity.
+   - Also measured: Procrustes R² of every plane (including the emergent unsupervised `sum__p10` plane) on held-out prompts, OOD operand radii, reward-hacking diagnostics and WikiText-2 perplexity.
    - Outputs per run: `result.json`, `predictions.npz` (plus `cot_predictions.npz` and `cot_samples.json` for chain-of-thought), `geometry.json`, `telemetry.jsonl` and `adapter.safetensors`, under `results/<model>/<config_id>/seed_<n>/`.
-5. **Reporting (`scripts/build_reports.py`, CPU only).**
-   - Rebuilds the scoreboards:
-     - percentile bootstrap CI on accuracy, and paired bootstrap CI on Δ vs. the matched base
-     - exact McNemar test vs. the matched base
+5. **Causal subspace activation patching (`python -m rl_neural_geometry.pipeline patch`, H6).**
+   - Implements [Todd et al. (2026)](https://arxiv.org/abs/2611.26832) Tables 6–7 (`patching.py`; `pipeline.phase_causal_patching`), executed across five `Llama-3.1-8B` donors (`rl_es_geom_g2`, `rl_es_procrustes_r2_g2`, `oracle_diff_geom_g2`, `baseline_task_ce_r1`, and negative control `ctl_b2_shuffled_g2`) at `L18`.
+   - Captures base and donor residual states on all 1,074 prompts, computes the centered activation difference SVD on held-out sums `25`–`96`, and runs full-state, supervised-plane ($r=16$), sum-plane, random-orthonormal-control (3 seeds), top-$k$ SVD difference ($k \in \{1, 2, 4, 8, 16, 32\}$), synthetic per-`sum` / per-`offset` / per-`input_month` mean-vector, and donor-ablation patches.
+   - Writes `patching_L<layer>.json` into each donor's run directory; `readme_blocks.hypotheses_block` and `readme_blocks.mechanistic_block` check H6 automatically.
+6. **Reporting & manuscript generation (`scripts/build_reports.py`, CPU only).**
+   - Rebuilds the scoreboards (`reporting.py`):
+     - prompt-level percentile bootstrap CI on accuracy (seed-averaged prompt scores for multi-seed configs so prompts are never pseudo-replicated), and paired bootstrap CI on mean Δ vs. the matched base
+     - exact McNemar test vs. the matched base on canonical seed 42
      - Holm–Bonferroni correction within each model
-   - Also rebuilds every figure, the GIF flipbooks, the poster, the X/Twitter overview, the architecture diagram, the GitHub Pages explorer data, and every generated block of the README.
-   - `--check` exits non-zero if the README is stale.
-
-**Causal activation patching is not run yet.** The code exists (`patching.py`; `pipeline.phase_causal_patching`, after Todd et al., Tables 6–7) but has no CLI subcommand. Hypothesis H6 stays pending until it is run.
+   - Rebuilds every per-model figure, summary graphic, GIF flipbook, poster, X/Twitter overview, architecture diagram, GitHub Pages explorer data (`docs/`), every generated block of `README.md`, and all LaTeX macros, `booktabs` tables, and publication figures (`paper_artifacts.py`) compiled into [reports/paper.pdf](../reports/paper.pdf).
+   - `--check` exits non-zero if `README.md` is stale.
 
 ## 2. Anti-leakage guarantees enforced in code
 

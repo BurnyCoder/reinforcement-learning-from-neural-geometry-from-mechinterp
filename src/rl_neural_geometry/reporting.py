@@ -76,19 +76,26 @@ def build_scoreboard(results_root: Path = RESULTS_DIR, model_filter: str | None 
             }
 
         ood_hits_list = [h for r in runs if (h := _load_ood_hits(Path(r["_run_dir"]), is_cot)) is not None]
+        # Prompt-level seed-averaged accuracy avoids pseudo-replicating identical prompts across seeds (N=864 prompts).
+        avg_hits = (
+            np.mean(ood_hits_list, axis=0) if len(ood_hits_list) > 1 else (ood_hits_list[0] if ood_hits_list else None)
+        )
         pooled_ci = (
-            evaluate.bootstrap_accuracy_ci(np.concatenate(ood_hits_list))
-            if ood_hits_list
+            evaluate.bootstrap_accuracy_ci(avg_hits)
+            if avg_hits is not None
             else runs[0].get("primary_ood_ci")
         )
 
-        # Paired McNemar on seed 42 (or first common seed) against matched base of the SAME model
+        # Paired McNemar on canonical seed 42 (binary prompt hits) + paired bootstrap CI on seed-averaged prompt hits
+        # so delta_vs_base_ci and mean_delta_25_96 match the multi-seed mean accuracy shown in tables and figures.
         mcnemar = None
-        delta_ci = None  # paired-bootstrap CI of (run - matched base) on the same seed/prompts as McNemar
+        delta_ci = None
+        mean_delta_25_96 = None
         ref_hits = base_cot_hits.get(mname) if is_cot else base_direct_hits.get(mname)
         if ref_hits is not None and ood_hits_list and len(ood_hits_list[0]) == len(ref_hits) and cid not in ("base_direct", "base_cot"):
             mcnemar = evaluate.paired_mcnemar_test(ood_hits_list[0], ref_hits)
-            delta_ci = evaluate.paired_bootstrap_delta_ci(ood_hits_list[0], ref_hits)
+            delta_ci = evaluate.paired_bootstrap_delta_ci(avg_hits, ref_hits)
+            mean_delta_25_96 = float(delta_ci["delta"])
 
         ppls = [float(r["perplexity"]["perplexity"]) for r in runs if r.get("perplexity") and r["perplexity"].get("perplexity")]
         r2_p12 = []
@@ -113,6 +120,7 @@ def build_scoreboard(results_root: Path = RESULTS_DIR, model_filter: str | None 
             "acc_2_96": band_stats("2-96"),
             "pooled_ood_ci": pooled_ci,
             "mcnemar_vs_base": mcnemar,
+            "mean_delta_25_96": mean_delta_25_96,
             "base_ref": ("base_cot" if is_cot else "base_direct") if mcnemar else None,
             "delta_vs_base_ci": delta_ci,
             "r2_month_p12_ood": float(np.mean(r2_p12)) if r2_p12 else None,

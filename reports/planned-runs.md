@@ -1,9 +1,27 @@
 # Planned Run Matrix
 
-**Date:** 2026-11-28  
-**Hardware:** Local NVIDIA GeForce RTX 5070 Laptop (8 GB VRAM, CUDA 12.8+), 32 GB RAM, `D:\rl-neural-geometry-cache\`  
-**Primary Model:** `Qwen/Qwen3.5-2B` (text decoder backbone in unquantized `bfloat16`; 24 layers, `hidden_size=2048`, 18 `linear_attention` Gated DeltaNet + 6 `full_attention` layers at indices `3, 7, 11, 15, 19, 23`).  
-**Companion Models:** `Qwen/Qwen3.5-0.8B` (`bfloat16`), `Qwen/Qwen3.5-2B-Base` (`bfloat16`), `Qwen/Qwen3-1.7B` (`bfloat16`, pure Transformer).  
+**Date Initialized:** 2026-11-28 (Pre-run preregistered matrix; preserved below for provenance)  
+**Execution Ledger Updated:** 2026-12-18 (**58 complete `N = 1,074` runs across 40 unique configs + 5 H6 causal patching suites + 7-model screen**; see [reports/progress.md](progress.md) and [README.md](../README.md) for auto-generated live numbers, and [reports/paper.pdf](paper.pdf) for full analysis)  
+**Hardware:** Local NVIDIA GeForce RTX 5070 Laptop (8 GB VRAM, CUDA 12.8+), 32 GB RAM, `D:\rl-neural-geometry-cache\`
+
+## Executed Summary vs. Original Matrix (2026-12-18)
+
+| Stage | Models Executed | Completed Runs | Key Outcomes / Status |
+| :--- | :--- | :---: | :--- |
+| **Stage 0 (Screening & Probes)** | 7 models screened (`Qwen3.5-0.8B/2B`, `Qwen3-1.7B/4B/8B`, `Qwen2.5-7B-Instruct`, `Llama-3.1-8B`); probes & planes locked on 3 models | 7 screened + 3 probe/plane sets | **Done.** Discovered `L15` `full_attention` routing cliff on `Qwen3.5`; selected `L4->L16` (`Qwen3.5-2B`), `L9/15/21/27->L25` (`Qwen3-4B`), `L4->L18` (`Llama-3.1-8B`). |
+| **Stage 1 (Main RL Tracks)** | `Qwen3.5-2B` (B1/B2), `Qwen3-4B` (Track A, 3 seeds on `g1`), `Llama-3.1-8B` (B1/B2, 3 seeds on `rl_es_geom_g2` & `rl_es_procrustes_r2_g2`) | 19 runs (12 configs) | **Done.** `Llama-3.1-8B` Track B2 (`rl_es_procrustes_r2_g2`: 34.3±7.3%, `rl_es_geom_g2`: 31.9±1.1% vs 18.3% base); `Qwen3-4B` Track A (`rlfr_token_cispo_g1`: 52.8±2.1% vs 42.0% base); Track B1 & `Qwen3.5-2B` negative. |
+| **Stage 2 (Falsification Controls)** | `Llama-3.1-8B` (4 matched G2 controls; 3 seeds on `ctl_b2_shuffled_g2`), `Qwen3-4B` (2 CoT controls, 3 seeds each) | 12 runs (6 configs) | **Done.** 4/4 `Llama` B2 controls fail (`ctl_b2_shuffled_g2` collapses to 9.0±0.5% chance). On `Qwen3-4B`, `ctl_a_format_only` stays flat (42.1±3.7%) while `ctl_a_shuffled` is high-variance (50.4±7.5%) and hurts in-range. |
+| **Stage 3 (Oracles & Supervised Baselines)** | `Qwen3.5-2B`, `Qwen3-4B` (3 seeds `rlvr_cot`), `Llama-3.1-8B` (3 seeds `oracle_g2`, `ce_r1`; 1 seed `ce_r8`, `oracle_g1/g12`) | 16 runs (10 configs) | **Done.** Label-free `Llama` B2 ES & Procrustes $R^2$ both beat answer-supervised `ce_r1` and `ce_r8` on far-OOD sums `49–96`. |
+| **Stage 4 (Ablations & H6 Causal Patching)** | `Qwen3-4B` (`live_student_probe`, `answer_circle_g1`), `Llama-3.1-8B` (`no_spread_g2`, `dynamic_frame_g2`, `answer_circle_b2`) + 5 `patching_L18.json` donors | 5 ablation runs + 5 H6 patching suites | **Done.** H4 falsified for batch-centroid ES (`33.2%`, no collapse); H5 met; H6 met across all 4 positive donors + causal-harm confirmation on `ctl_b2_shuffled_g2`; `RLFR-Student` probe-drift collapse confirmed. |
+| **Stage 5 (Sensitivity Sweeps)** | `Llama-3.1-8B` (`sweep_b2_alpha_1p0_g2` completed; 5 sweeps postponed) | 1 completed / 5 postponed | **Paused by user (2026-12-18).** `alpha_r=1.0` collapsed OOD to 16.0% (radius `0.727x`), proving causal necessity of radial expansion. Remaining 5 sweeps preserved for future resumption. |
+| **Untrained Bases** | All 3 models (`base_direct`, `base_cot`) | 5 runs (5 configs) | **Done.** Total = **58 completed runs** (plus 5 patching suites & 7-model screen). |
+
+---
+
+## Original Pre-Run Matrix (2026-11-28, Preserved for Provenance)
+
+**Primary Model (Preregistered):** `Qwen/Qwen3.5-2B` (text decoder backbone in unquantized `bfloat16`; 24 layers, `hidden_size=2048`, 18 `linear_attention` Gated DeltaNet + 6 `full_attention` layers at indices `3, 7, 11, 15, 19, 23`).  
+**Companion Models (Preregistered):** `Qwen/Qwen3.5-0.8B` (`bfloat16`), `Qwen/Qwen3.5-2B-Base` (`bfloat16`), `Qwen/Qwen3-1.7B` (`bfloat16`, pure Transformer).  
 **Exact Layer Selection:** `(edit_layer, supervise_layer)` is fixed during Phase 0 zero-training screening based on peak base-model probe $R^2$ (expected `edit_layer` $\in [2, 6]$, `supervise_layer` $\in [12, 18]$ on 24-layer `Qwen3.5-2B`), then locked prior to training.
 
 ---
