@@ -99,7 +99,7 @@ def _fmt_pct_sd(stat: dict[str, float] | None, n_seeds: int) -> str:
     if not stat or math.isnan(stat["mean"]):
         return "--"
     if n_seeds > 1:
-        return f"${100.0 * stat['mean']:.1f} \\pm {100.0 * stat['std']:.1f}$\\%"
+        return f"\\ensuremath{{{100.0 * stat['mean']:.1f} \\pm {100.0 * stat['std']:.1f}}}\\%"
     return f"{100.0 * stat['mean']:.1f}\\%"
 
 
@@ -107,7 +107,7 @@ def _fmt_pp(val: float | None) -> str:
     if val is None or (isinstance(val, float) and math.isnan(val)):
         return "--"
     sign = "+" if val >= 0 else ""
-    return f"${sign}{100.0 * val:.1f}$~pp"
+    return f"\\ensuremath{{{sign}{100.0 * val:.1f}}}~pp"
 
 
 def _fmt_p_tex(p: float | None) -> str:
@@ -214,12 +214,21 @@ def write_paper_macros(ctx: Ctx, out_tex: Path = REPORTS_DIR / "paper_generated_
             n_seeds = int(row["n_seeds"])
             add(f"{pfx}Seeds", str(n_seeds))
             add(f"{pfx}InRange", _fmt_pct(row["acc_2_24"]["mean"]))
+            add(f"{pfx}InRangeSd", _fmt_pct_sd(row["acc_2_24"], n_seeds))
             add(f"{pfx}NearOOD", _fmt_pct(row["acc_25_48"]["mean"]))
+            add(f"{pfx}NearOODSd", _fmt_pct_sd(row["acc_25_48"], n_seeds))
             add(f"{pfx}FarOOD", _fmt_pct(row["acc_49_96"]["mean"]))
+            add(f"{pfx}FarOODSd", _fmt_pct_sd(row["acc_49_96"], n_seeds))
             add(f"{pfx}OOD", _fmt_pct(row["acc_25_96"]["mean"]))
             add(f"{pfx}OODSd", _fmt_pct_sd(row["acc_25_96"], n_seeds))
             add(f"{pfx}LockedOOD", _fmt_pct(row["acc_37_96"]["mean"]))
+            add(f"{pfx}LockedOODSd", _fmt_pct_sd(row["acc_37_96"], n_seeds))
             add(f"{pfx}All", _fmt_pct(row["acc_2_96"]["mean"]))
+            add(f"{pfx}AllSd", _fmt_pct_sd(row["acc_2_96"], n_seeds))
+            base_ref = ctx.row(m, row["base_ref"]) if row.get("base_ref") else None
+            if base_ref is not None:
+                add(f"{pfx}MeanDelta", _fmt_pp(row["acc_25_96"]["mean"] - base_ref["acc_25_96"]["mean"]))
+                add(f"{pfx}FarMeanDelta", _fmt_pp(row["acc_49_96"]["mean"] - base_ref["acc_49_96"]["mean"]))
             add(f"{pfx}PPL", _fmt_f2(row["ppl_mean"]))
             add(f"{pfx}FmtRate", _fmt_pct(row["cot_format_rate"]))
             add(f"{pfx}SumPten", _fmt_f3(_mean_geom_plane(ctx, m, row["config_id"], "sum__p10", "25-96")))
@@ -237,7 +246,7 @@ def write_paper_macros(ctx: Ctx, out_tex: Path = REPORTS_DIR / "paper_generated_
                 add(f"{pfx}CohenH", f"{mc['cohen_h']:.3f}")
             dci = row.get("delta_vs_base_ci")
             if dci:
-                add(f"{pfx}DeltaCi", f"$[{100.0*dci['ci_low']:+.1f}, {100.0*dci['ci_high']:+.1f}]$~pp")
+                add(f"{pfx}DeltaCi", f"\\ensuremath{{[{100.0*dci['ci_low']:+.1f}, {100.0*dci['ci_high']:+.1f}]}}~pp")
 
     # Key head-to-head paired tests (Llama B2 vs controls, vs Task CE on 49-96 & 37-96; Qwen3-4B vs controls)
     llama = "meta-llama/Llama-3.1-8B"
@@ -276,8 +285,9 @@ def write_paper_macros(ctx: Ctx, out_tex: Path = REPORTS_DIR / "paper_generated_
             add(f"{name}Pval", "--")
             add(f"{name}CohenH", "--")
 
-    # Oracle gain recovery fraction for Llama rl_es_geom_g2 (25-96 and 49-96)
+    # Oracle gain recovery fractions for Llama rl_es_geom_g2 and rl_es_procrustes_r2_g2 (3-seed means)
     r_es = ctx.row(llama, "rl_es_geom_g2")
+    r_pr = ctx.row(llama, "rl_es_procrustes_r2_g2")
     r_or = ctx.row(llama, "oracle_diff_geom_g2")
     r_bs = ctx.row(llama, "base_direct")
     if r_es and r_or and r_bs:
@@ -287,6 +297,68 @@ def write_paper_macros(ctx: Ctx, out_tex: Path = REPORTS_DIR / "paper_generated_
         d_or_49 = r_or["acc_49_96"]["mean"] - r_bs["acc_49_96"]["mean"]
         add("LlamaEsOracleRecOOD", _fmt_pct(d_es_25 / d_or_25 if abs(d_or_25) > 1e-9 else None))
         add("LlamaEsOracleRecFarOOD", _fmt_pct(d_es_49 / d_or_49 if abs(d_or_49) > 1e-9 else None))
+    if r_pr and r_or and r_bs:
+        d_pr_25 = r_pr["acc_25_96"]["mean"] - r_bs["acc_25_96"]["mean"]
+        d_or_25 = r_or["acc_25_96"]["mean"] - r_bs["acc_25_96"]["mean"]
+        d_pr_49 = r_pr["acc_49_96"]["mean"] - r_bs["acc_49_96"]["mean"]
+        d_or_49 = r_or["acc_49_96"]["mean"] - r_bs["acc_49_96"]["mean"]
+        add("LlamaProcOracleRecOOD", _fmt_pct(d_pr_25 / d_or_25 if abs(d_or_25) > 1e-9 else None))
+        add("LlamaProcOracleRecFarOOD", _fmt_pct(d_pr_49 / d_or_49 if abs(d_or_49) > 1e-9 else None))
+
+    # Mean OOD operand radial expansion ratio (r_meas / base_r0) across the 8 G2 operand planes
+    g2_op_planes = (
+        "input-month__p2", "input-month__p5", "input-month__p10", "input-month__p20",
+        "offset__p2", "offset__p5", "offset__p10", "offset__p20",
+    )
+    for cid, mname in (
+        ("base_direct", "LlamaBaseDirectRadRatio"),
+        ("sweep_b2_alpha_1p0_g2", "LlamaSweepAlphaOneRadRatio"),
+        ("rl_es_geom_g2", "LlamaEsGtwoRadRatio"),
+        ("rl_es_procrustes_r2_g2", "LlamaEsProcGtwoRadRatio"),
+        ("oracle_diff_geom_g2", "LlamaOracleGtwoRadRatio"),
+        ("abl_b2_no_spread_g2", "LlamaAblNoSpreadRadRatio"),
+        ("abl_b2_dynamic_frame_g2", "LlamaAblDynFrameRadRatio"),
+    ):
+        run_obj = ctx.run(llama, cid)
+        if not run_obj:
+            continue
+        gp = Path(run_obj["_run_dir"]) / "geometry.json"
+        if not gp.is_file():
+            continue
+        c2d = json.loads(gp.read_text(encoding="utf-8")).get("direct", {}).get("centroids_2d", {})
+        ratios = []
+        for pk in g2_op_planes:
+            rec = c2d.get(pk)
+            if not rec:
+                continue
+            pts = np.asarray(rec["centroids"], dtype=float)
+            r_meas = float(np.sqrt(np.mean(np.sum((pts - pts.mean(0, keepdims=True)) ** 2, axis=1))))
+            ratios.append(r_meas / float(rec["base_radius"]))
+        if ratios:
+            add(mname, f"\\ensuremath{{{float(np.mean(ratios)):.3f}\\times}}")
+
+    # Spread ratio at final step for H4 no-spread ablation
+    abl_ns = ctx.run(llama, "abl_b2_no_spread_g2")
+    if abl_ns and abl_ns.get("history"):
+        sr_val = abl_ns["history"][-1].get("mean_spread_ratio")
+        if sr_val is not None and not math.isnan(float(sr_val)):
+            add("LlamaAblNoSpreadRatio", f"{float(sr_val):.3f}")
+
+    # Individual seed callout macros (eliminates every last hand-typed experimental number in paper.tex)
+    def _seed_band(model_n: str, cid: str, seed: int, band: str) -> float | None:
+        for r in ctx.runs:
+            if r["config"]["model_name"] == model_n and r["config_id"] == cid and int(r["seed"]) == seed:
+                return float(r["bands"][band]["accuracy"])
+        return None
+
+    add("LlamaProcGtwoSeedFortyThreeOOD", _fmt_pct(_seed_band(llama, "rl_es_procrustes_r2_g2", 43, "25-96")))
+    add("LlamaOracleGtwoSeedFortyThreeOOD", _fmt_pct(_seed_band(llama, "oracle_diff_geom_g2", 43, "25-96")))
+    add("LlamaCeOneSeedFortyFourFarOOD", _fmt_pct(_seed_band(llama, "baseline_task_ce_r1", 44, "49-96")))
+    q4_shuf_seeds = [_seed_band(qwen4, "ctl_a_shuffled", s, "25-96") for s in (42, 43, 44)]
+    if all(v is not None for v in q4_shuf_seeds):
+        add("QwenFourCtlShufASeedListOOD", " / ".join(_fmt_pct(v) for v in q4_shuf_seeds))
+    else:
+        add("QwenFourCtlShufASeedListOOD", "--")
 
     # Emergent unsupervised sum__p10 R^2 vs far-OOD accuracy correlation across all non-sweep Llama runs
     if ctx.boards.get(llama):
@@ -567,10 +639,13 @@ def build_paper_figures(ctx: Ctx, out_dir: Path = RESULTS_DIR / "figures" / "pap
             "oracle_diff_geom_g1": (7, 5),
             "oracle_diff_geom_g12": (7, 2),
             "oracle_diff_geom_g2": (-105, -2),
-            "rl_es_geom_g2": (7, 3),
+            "rl_es_geom_g2": (-86, -8),
             "rl_es_geom_g12": (7, 4),
-            "rl_es_procrustes_r2_g2": (7, 3),
+            "rl_es_procrustes_r2_g2": (8, 5),
             "rl_es_procrustes_r2": (7, -8),
+            "abl_b2_no_spread_g2": (-118, 5),
+            "abl_b2_dynamic_frame_g2": (8, -9),
+            "abl_answer_circle_b2": (7, 3),
             "rl_latent_grpo_g2": (7, -2),
             "rl_latent_grpo_g1": (7, -11),
             "rl_latent_grpo_g12": (7, -11),
@@ -601,7 +676,8 @@ def build_paper_figures(ctx: Ctx, out_dir: Path = RESULTS_DIR / "figures" / "pap
             Line2D([], [], marker="o", ls="", color="#009E73", ms=8, markeredgecolor="#111", label="Track B2 ES RL (label-free)"),
             Line2D([], [], marker="o", ls="", color="#CC79A7", ms=8, markeredgecolor="#111", label="Diff Oracle (label-free)"),
             Line2D([], [], marker="o", ls="", color="#0072B2", ms=8, markeredgecolor="#111", label="Track B1 Latent GRPO (label-free)"),
-            Line2D([], [], marker="s", ls="", color="#D55E00", ms=8, markeredgecolor="#111", label="Task CE (uses answer labels†)"),
+            Line2D([], [], marker="o", ls="", color="#E69F00", ms=8, markeredgecolor="#111", label="Ablations (label-free)"),
+            Line2D([], [], marker="s", ls="", color="#D55E00", ms=8, markeredgecolor="#111", label="Task CE / Ans-Circle (labels†)"),
             Line2D([], [], marker="X", ls="", color="#d73a49", ms=8, markeredgecolor="#111", label="Negative Controls"),
             Line2D([], [], marker="o", ls="", color="#666666", ms=8, markeredgecolor="#111", label="Untrained Base"),
             Line2D([], [], ls="--", color="#d73a49", lw=1.0, label="Chance (8.3%)"),
@@ -686,5 +762,77 @@ def build_paper_figures(ctx: Ctx, out_dir: Path = RESULTS_DIR / "figures" / "pap
         fig.savefig(p3, dpi=200, bbox_inches="tight")
         plt.close(fig)
         written.append(p3)
+
+    # 4. 3-Seed Replication Mean +/- SD + Individual Seed Dots (Llama-3.1-8B & Qwen3-4B)
+    llama_3s = [
+        ("ctl_b2_shuffled_g2", "Shuffled\nControl"),
+        ("rl_es_geom_g2", "ES −L_geom\n(Label-Free)"),
+        ("rl_es_procrustes_r2_g2", "ES Procrustes R²\n(Coord-Free)"),
+        ("baseline_task_ce_r1", "Task CE r=1\n(Labels†)"),
+        ("oracle_diff_geom_g2", "Diff Oracle\n(Upper Bound)"),
+    ]
+    qwen4_3s = [
+        ("ctl_a_format_only", "Format-Only\nControl"),
+        ("ctl_a_shuffled", "Shuffled-Angle\nControl"),
+        ("rlfr_token_cispo_g1", "RLFR-Base G1\n(Label-Free)"),
+        ("baseline_rlvr_cot", "RLVR CoT\n(Labels†)"),
+    ]
+    has_l3 = all((ctx.row(llama, cid) or {}).get("n_seeds", 0) >= 3 for cid, _ in llama_3s)
+    has_q3 = all((ctx.row(qwen4, cid) or {}).get("n_seeds", 0) >= 3 for cid, _ in qwen4_3s)
+    if has_l3 and has_q3:
+        fig, (ax_l, ax_q) = plt.subplots(1, 2, figsize=(13.2, 4.9))
+        # Left: Llama-3.1-8B 3-seed OOD (25-96) and Far-OOD (49-96) with individual seed dots
+        xl = np.arange(len(llama_3s))
+        w = 0.34
+        for offset_x, band, lbl, col in ((-w / 2, "25-96", "Primary OOD (25–96)", "#1f78b4"), (w / 2, "49-96", "Far-OOD (49–96)", "#33a02c")):
+            means, sds = [], []
+            for idx_c, (cid, _) in enumerate(llama_3s):
+                vals = [100.0 * r["bands"][band]["accuracy"] for r in ctx.runs if r["config"]["model_name"] == llama and r["config_id"] == cid]
+                means.append(float(np.mean(vals)))
+                sds.append(float(np.std(vals, ddof=1)) if len(vals) > 1 else 0.0)
+                jitter = np.linspace(-0.07, 0.07, len(vals))
+                ax_l.scatter(idx_c + offset_x + jitter, vals, color="#111", s=26, zorder=5, alpha=0.85)
+            ax_l.bar(xl + offset_x, means, yerr=sds, width=w, color=col, edgecolor="#111", lw=0.7, capsize=4, alpha=0.88, label=lbl, zorder=3)
+        base_l = ctx.row(llama, "base_direct")
+        if base_l:
+            ax_l.axhline(100.0 * base_l["acc_25_96"]["mean"], color="#555", ls="--", lw=1.1, label=f"Base 25–96 ({100*base_l['acc_25_96']['mean']:.1f}%)")
+            ax_l.axhline(100.0 * base_l["acc_49_96"]["mean"], color="#2b8cbe", ls=":", lw=1.1, label=f"Base 49–96 ({100*base_l['acc_49_96']['mean']:.1f}%)")
+        ax_l.axhline(100.0 / 12.0, color="#d73a49", ls="-.", lw=1.0, alpha=0.7, label="Chance (8.3%)")
+        ax_l.set_xticks(xl)
+        ax_l.set_xticklabels([l for _, l in llama_3s], fontsize=8.4)
+        ax_l.set_ylabel("Accuracy (%, 3-Seed Mean ± SD + Individual Seeds)")
+        ax_l.set_ylim(0, 62)
+        ax_l.set_title("Llama-3.1-8B (Direct Track B2, Seeds 42/43/44)\nLabel-Free ES Beats CE on Far-OOD; Shuffled = Chance", fontsize=9.8, fontweight="bold")
+        ax_l.legend(fontsize=7.4, frameon=True, loc="upper left")
+        viz._style_ax(ax_l)
+
+        # Right: Qwen3-4B 3-seed In-Range (2-24) and Primary OOD (25-96) with individual seed dots
+        xq = np.arange(len(qwen4_3s))
+        for offset_x, band, lbl, col in ((-w / 2, "2-24", "In-Range (2–24)", "#a6cee3"), (w / 2, "25-96", "Primary OOD (25–96)", "#e69f00")):
+            means, sds = [], []
+            for idx_c, (cid, _) in enumerate(qwen4_3s):
+                vals = [100.0 * r["bands"][band]["accuracy"] for r in ctx.runs if r["config"]["model_name"] == qwen4 and r["config_id"] == cid]
+                means.append(float(np.mean(vals)))
+                sds.append(float(np.std(vals, ddof=1)) if len(vals) > 1 else 0.0)
+                jitter = np.linspace(-0.07, 0.07, len(vals))
+                ax_q.scatter(idx_c + offset_x + jitter, vals, color="#111", s=26, zorder=5, alpha=0.85)
+            ax_q.bar(xq + offset_x, means, yerr=sds, width=w, color=col, edgecolor="#111", lw=0.7, capsize=4, alpha=0.9, label=lbl, zorder=3)
+        base_q = ctx.row(qwen4, "base_cot")
+        if base_q:
+            ax_q.axhline(100.0 * base_q["acc_25_96"]["mean"], color="#555", ls="--", lw=1.1, label=f"Base CoT 25–96 ({100*base_q['acc_25_96']['mean']:.1f}%)")
+            ax_q.axhline(100.0 * base_q["acc_2_24"]["mean"], color="#1f78b4", ls=":", lw=1.1, label=f"Base CoT 2–24 ({100*base_q['acc_2_24']['mean']:.1f}%)")
+        ax_q.set_xticks(xq)
+        ax_q.set_xticklabels([l for _, l in qwen4_3s], fontsize=8.4)
+        ax_q.set_ylabel("Accuracy (%, 3-Seed Mean ± SD + Individual Seeds)")
+        ax_q.set_ylim(0, 108)
+        ax_q.set_title("Qwen3-4B (CoT Track A, Seeds 42/43/44)\nG1 RLFR Is Stable; Shuffled Control Is Noisy & Hurts 2–24", fontsize=9.8, fontweight="bold")
+        ax_q.legend(fontsize=7.4, frameon=True, loc="upper left")
+        viz._style_ax(ax_q)
+
+        fig.tight_layout()
+        p4 = out_dir / "multiseed_comparison.png"
+        fig.savefig(p4, dpi=200, bbox_inches="tight")
+        plt.close(fig)
+        written.append(p4)
 
     return written

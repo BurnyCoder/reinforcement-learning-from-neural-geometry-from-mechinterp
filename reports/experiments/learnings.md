@@ -52,3 +52,15 @@
 ## Learning 12 — Windows TLS/Xet & ES Checkpoint-Resume Engineering Hardening
 - **TLS / HF Sync:** Resolved Windows `schannel` root-check failures via `git config http.sslBackend openssl` and `HF_HUB_DISABLE_XET=1` (full verified TLS via `certifi`).
 - **Mid-Point Audit Fixes (`c0b5284`):** Rewriting `telemetry.jsonl` from `ckpt["history"]` upon ES checkpoint resume eliminated duplicate step rows after OS restarts; matching ES controls and ablations 1:1 to the winning `G2` geometry set closed the M2 comparability gap flagged in `reports/reviews/midpoint-review.md`.
+
+## Learning 13 — H6 Causal Subspace Patching Proves the Unsupervised `sum` Carrier Mechanism
+- Patching full `L18` final-token states recovers `100.8%` (`rl_es_geom_g2`) and `103.3%` (`rl_es_procrustes_r2_g2`), while patching ONLY the 16-dim supervised operand planes recovers just `3.3%` and `10.9%` (matching random controls at `18.7–18.9%`), confirming **H6** and replicating Todd et al. Table 6 for zero-backprop RL. Top-16 SVD recovers `62.6%`/`55.4%`, top-32 SVD ($\le 0.78\%$ of `d=4096`) recovers `~100%`, and synthetic per-`sum` means inside `diff_k16` recover `25.5%` (vs `13.8%` offset and `12.5%` input-month), proving zero-label operand RL drives downstream accuracy via an emergent low-rank representation of the never-supervised sum.
+
+## Learning 14 — Spontaneous Radial SNR Expansion (`0.803× -> 1.116×`) vs. Radius-Clamping Collapse (`alpha_r = 1.0 -> 16.0%`)
+- Clamping target radius to $\alpha_r = 1.0$ (`sweep_b2_alpha_1p0_g2`) shrank OOD operand circles to `0.727×` of in-range `base_r0` and dropped OOD accuracy to `16.0%` (`-2.3 pp` below base). By contrast, scale-invariant Procrustes $R^2$ (`rl_es_procrustes_r2_g2`) spontaneously expanded OOD operand radii to `1.116×` without any target radius hyperparameter, achieving `34.3 ± 7.3%` OOD (`36.5 ± 6.8%` far-OOD) across 3 seeds.
+
+## Learning 15 — Resolution of H4 (Batch-Centroid ES vs. Per-Prompt MSE Variance Collapse) & Answer-Circle Collapse
+- Setting $\lambda = 0$ (`abl_b2_no_spread_g2`) yielded `33.2%` OOD with `spread_ratio = 1.061` (no collapse), cleanly contrasting class-centroid ES against per-prompt MSE (Todd et al. Eq. 13). Meanwhile, directly supervising a `sum__p12` answer circle with output labels (`abl_answer_circle_b2`) destroyed `sum__p10` (`0.564 -> 0.068`) and collapsed OOD accuracy to `12.4%`.
+
+## Learning 16 — 3-Seed Variance Contrast Across Both Backbones
+- On `Llama-3.1-8B` (3 seeds `42/43/44`), both label-free ES (`35.5 ± 2.4%`) and coordinate-free Procrustes $R^2$ (`36.5 ± 6.8%`, reaching `42.6%` OOD on seed 43) beat output-supervised `baseline_task_ce_r1` (`26.8 ± 9.0%`, collapsing to `18.8%` on seed 44) on far-OOD `49–96`, while `ctl_b2_shuffled_g2` stays tightly at chance (`9.0 ± 0.5%`). On `Qwen3-4B`, `rlfr_token_cispo_g1` achieves stable `52.8 ± 2.1%` OOD (`86.3 ± 3.6%` in-range) vs flat `ctl_a_format_only` (`42.1 ± 3.7%`) and highly noisy `ctl_a_shuffled` (`50.4 ± 7.5%` OOD, `71.7 ± 10.9%` in-range).

@@ -1,10 +1,10 @@
 # Experiments Summary Log — RL from Neural Geometry
 
-**Last Updated:** 2026-12-16  
-**Models Evaluated (Full `N = 1,074` Grid):**
+**Last Updated:** 2026-12-18  
+**Models Evaluated (Full `N = 1,074` Grid, 58 Total Runs + 5 Causal Patching Suites):**
 1. **`Qwen/Qwen3.5-2B`** (`bfloat16`, `3.76 GB` VRAM, 24 layers: 18 `linear_attention` Gated DeltaNet + 6 `full_attention` at `3, 7, 11, 15, 19, 23`, `d=2048`) — Hybrid sub-threshold diagnostic & mechanistic readout-circuit threshold study (`supervise_layer=16`, early `L4` vs late `L15`, 10 runs).
-2. **`Qwen/Qwen3-4B`** (4-bit NF4 `bf16` compute, `2.68 GB` VRAM, 36-layer pure Transformer, `d=2560`) — Primary **Track A (Token-Space Geometric RLFR)** backbone (`base_cot 25–96 = 42.0%`, `2–24 = 80.5%`, `L9/15/21/27 -> L25`, 9 runs).
-3. **`meta-llama/Llama-3.1-8B`** (4-bit NF4 `bf16` compute, `5.71 GB` VRAM, 32-layer pure Transformer, `d=4096`, raw prompt mode) — Primary **Track B1/B2 (Direct-Prompt Single-Token RL)** above-threshold backbone (`L4 -> L18` / `L15 -> L18`, 16+ runs). Matches the model family of [Todd et al. (2026, arXiv:2611.26832)](https://arxiv.org/abs/2611.26832) (untrained bf16 base `36.3%` on all 1,074 prompts, geometry LoRA `73.3%`, task LoRA `71.9%`; Tables 1, 2, and 9); our 4-bit NF4 base starts lower (`26.3%` on `2–96`, `18.3%` on `25–96`), so every gain is measured strictly against our own matched 4-bit base.
+2. **`Qwen/Qwen3-4B`** (4-bit NF4 `bf16` compute, `2.68 GB` VRAM, 36-layer pure Transformer, `d=2560`) — Primary **Track A (Token-Space Geometric RLFR)** backbone (`base_cot 25–96 = 42.0%`, `2–24 = 80.5%`, `L9/15/21/27 -> L25`, 17 runs including full 3-seed replication).
+3. **`meta-llama/Llama-3.1-8B`** (4-bit NF4 `bf16` compute, `5.71 GB` VRAM, 32-layer pure Transformer, `d=4096`, raw prompt mode) — Primary **Track B1/B2 (Direct-Prompt Single-Token RL)** above-threshold backbone (`L4 -> L18` / `L15 -> L18`, 31 runs including full 3-seed replication, all 4 matched controls, Stage 4B ablations, radial-clamping sweep, plus 5 H6 causal subspace patching suites). Matches the model family of [Todd et al. (2026, arXiv:2611.26832)](https://arxiv.org/abs/2611.26832) (untrained bf16 base `36.3%` on all 1,074 prompts, geometry LoRA `73.3%`, task LoRA `71.9%`; Tables 1, 2, and 9); our 4-bit NF4 base starts lower (`26.3%` on `2–96`, `18.3%` on `25–96`), so every gain is measured strictly against our own matched 4-bit base.
 
 ---
 
@@ -66,3 +66,4 @@
 - [stage1b_track_b2_and_oracle/experiment.md](stage1b_track_b2_and_oracle/experiment.md) & [stage1b_track_b2_and_oracle/learnings.md](stage1b_track_b2_and_oracle/learnings.md) — Track B2 Antithetic ES, non-differentiable Procrustes $R^2$, Differentiable Geometry Oracles, and emergent sum-ring amplification.
 - [stage1c_track_a_rlfr/experiment.md](stage1c_track_a_rlfr/experiment.md) & [stage1c_track_a_rlfr/learnings.md](stage1c_track_a_rlfr/learnings.md) — Track A Token-Space Geometric RLFR (`Qwen/Qwen3-4B`).
 - [stage2_controls_and_baselines/experiment.md](stage2_controls_and_baselines/experiment.md) & [stage2_controls_and_baselines/learnings.md](stage2_controls_and_baselines/learnings.md) — Complete Stage 2 falsification controls, Stage 3 reference baselines, paradigm double dissociation, and far-OOD superiority over Cross-Entropy.
+- [stage4_ablations_multiseed_patching/experiment.md](stage4_ablations_multiseed_patching/experiment.md) & [stage4_ablations_multiseed_patching/learnings.md](stage4_ablations_multiseed_patching/learnings.md) — H6 causal subspace activation patching (5 donors), H4/H5/answer-circle ablations, radial-clamping discovery (`alpha_r = 1.0`), and full 3-seed (`42/43/44`) replication on both `Llama-3.1-8B` and `Qwen3-4B`.

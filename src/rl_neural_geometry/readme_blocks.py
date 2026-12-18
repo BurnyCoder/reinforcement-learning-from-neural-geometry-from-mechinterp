@@ -320,10 +320,12 @@ def scoreboard_block(ctx: Ctx) -> str:
         for r in ctx.boards[m]:
             r2 = "–" if r["r2_month_p12_ood"] is None else f"{r['r2_month_p12_ood']:.3f}"
             ppl = "–" if r["ppl_mean"] is None else f"{r['ppl_mean']:.2f}"
+            ns = int(r["n_seeds"])
+            fmt_b = lambda s: f"{100*s['mean']:.1f}±{100*s['std']:.1f}%" if ns > 1 else pct(s["mean"])
             lines.append(
                 f"| `{r['config_id']}` | {'**yes**' if r['uses_output_labels'] else 'no'} | {','.join(map(str, r['seeds']))} | "
-                f"{pct(r['acc_2_24']['mean'])} | {pct(r['acc_25_48']['mean'])} | {pct(r['acc_49_96']['mean'])} | "
-                f"**{pct(r['acc_25_96']['mean'])}** {ci_pct(r['pooled_ood_ci'])} | {pct(r['acc_37_96']['mean'])} | {pct(r['acc_2_96']['mean'])} | "
+                f"{fmt_b(r['acc_2_24'])} | {fmt_b(r['acc_25_48'])} | {fmt_b(r['acc_49_96'])} | "
+                f"**{fmt_b(r['acc_25_96'])}** {ci_pct(r['pooled_ood_ci'])} | {fmt_b(r['acc_37_96'])} | {fmt_b(r['acc_2_96'])} | "
                 f"{r2} | {ppl} | {pct(r['cot_format_rate'])} |"
             )
         parts.append(f"#### {ctx.title(m)}\n\n{head}\n" + "\n".join(lines))
