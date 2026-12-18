@@ -42,6 +42,7 @@
         "n": 864
       },
       "mcnemar_vs_base": null,
+      "mean_delta_25_96": null,
       "base_ref": null,
       "delta_vs_base_ci": null,
       "r2_month_p12_ood": 0.5084264725806866,
@@ -89,6 +90,7 @@
         "n": 864
       },
       "mcnemar_vs_base": null,
+      "mean_delta_25_96": null,
       "base_ref": null,
       "delta_vs_base_ci": null,
       "r2_month_p12_ood": 0.057349319535858645,
@@ -145,6 +147,7 @@
         "cohen_h": -0.019484005684267225,
         "p_holm": 1.0
       },
+      "mean_delta_25_96": -0.005787037037037037,
       "base_ref": "base_direct",
       "delta_vs_base_ci": {
         "delta": -0.005787037037037037,
@@ -206,6 +209,7 @@
         "cohen_h": -0.07709529499742196,
         "p_holm": 0.17368382200086507
       },
+      "mean_delta_25_96": -0.02199074074074074,
       "base_ref": "base_direct",
       "delta_vs_base_ci": {
         "delta": -0.02199074074074074,
@@ -267,6 +271,7 @@
         "cohen_h": 0.007653575480668362,
         "p_holm": 1.0
       },
+      "mean_delta_25_96": 0.0023148148148148147,
       "base_ref": "base_direct",
       "delta_vs_base_ci": {
         "delta": 0.0023148148148148147,
@@ -328,6 +333,7 @@
         "cohen_h": 0.007653575480668362,
         "p_holm": 1.0
       },
+      "mean_delta_25_96": 0.0023148148148148147,
       "base_ref": "base_direct",
       "delta_vs_base_ci": {
         "delta": 0.0023148148148148147,
@@ -389,6 +395,7 @@
         "cohen_h": -0.06012682094196631,
         "p_holm": 0.6320536132476289
       },
+      "mean_delta_25_96": -0.017361111111111112,
       "base_ref": "base_direct",
       "delta_vs_base_ci": {
         "delta": -0.017361111111111112,
@@ -450,6 +457,7 @@
         "cohen_h": 0.048461480325432515,
         "p_holm": 1.0
       },
+      "mean_delta_25_96": 0.015046296296296295,
       "base_ref": "base_direct",
       "delta_vs_base_ci": {
         "delta": 0.015046296296296295,
@@ -511,6 +519,7 @@
         "cohen_h": 0.003836426705337348,
         "p_holm": 1.0
       },
+      "mean_delta_25_96": 0.0011574074074074073,
       "base_ref": "base_direct",
       "delta_vs_base_ci": {
         "delta": 0.0011574074074074073,
@@ -572,6 +581,7 @@
         "cohen_h": 0.14438697017366187,
         "p_holm": 0.018097364610599125
       },
+      "mean_delta_25_96": 0.047453703703703706,
       "base_ref": "base_direct",
       "delta_vs_base_ci": {
         "delta": 0.047453703703703706,
