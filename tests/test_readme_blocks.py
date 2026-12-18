@@ -161,3 +161,25 @@ def test_readme_relative_links_point_to_existing_files():
     targets = re.findall(r"\]\((?!https?://|#|mailto:)([^)\s]+)\)", text) + re.findall(r'src="(?!https?://)([^"]+)"', text)
     missing = [t for t in targets if not (README.parent / t.split("#")[0]).exists()]
     assert missing == []
+
+
+def test_multiseed_delta_matches_mean_accuracy_and_run_settings_deduplicated():
+    """Guard against seed-42 delta diverging from 3-seed mean accuracy or duplicate rows in run_settings."""
+    ctx = rb.load_context()
+    for m, rows in ctx.boards.items():
+        by_id = {r["config_id"]: r for r in rows}
+        for r in rows:
+            if r.get("base_ref") and r.get("mean_delta_25_96") is not None:
+                base = by_id[r["base_ref"]]
+                expected = r["acc_25_96"]["mean"] - base["acc_25_96"]["mean"]
+                assert abs(r["mean_delta_25_96"] - expected) < 1e-9, (m, r["config_id"])
+                assert abs(rb.delta(r) - expected) < 1e-9
+    rs = rb.run_settings_block(ctx)
+    # Within each model table, every config_id appears at most once (seeds are grouped into one column).
+    for section in rs.split("#### ")[1:]:
+        cids = re.findall(r"^\| `([^`]+)` \|", section, flags=re.M)
+        assert len(cids) == len(set(cids)), f"duplicate config rows in run_settings: {cids}"
+
+
+def test_readme_never_mentions_antigravity():
+    assert "antigravity" not in README.read_text(encoding="utf-8").lower()

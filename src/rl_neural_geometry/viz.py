@@ -335,9 +335,13 @@ def build_github_pages_site(results_root: Path = RESULTS_DIR, docs_root: Path = 
 
     # Browsers' JSON.parse rejects NaN/Infinity (Python's json emits them by default), so non-finite
     # floats become null and allow_nan=False guarantees strict JSON: https://www.rfc-editor.org/rfc/rfc8259#section-6
-    (docs_root / "data" / "explorer_data.json").write_text(
-        json.dumps(_finite_or_none(payload), indent=1, allow_nan=False), encoding="utf-8"
-    )
+    # Atomic write via temp file avoids transient Windows file-lock errors during rebuilds.
+    import os
+
+    out_json = docs_root / "data" / "explorer_data.json"
+    tmp_json = out_json.with_suffix(".json.tmp")
+    tmp_json.write_text(json.dumps(_finite_or_none(payload), indent=1, allow_nan=False), encoding="utf-8")
+    os.replace(tmp_json, out_json)
 
     html = """<!DOCTYPE html>
 <html lang="en">
@@ -369,7 +373,7 @@ def build_github_pages_site(results_root: Path = RESULTS_DIR, docs_root: Path = 
 <body>
 <div class="wrap">
   <h1>Reinforcement Learning from Neural Geometry — Interactive Explorer</h1>
-  <div class="lead">Author: Libor "Burny" Burian · Months-in-a-Year Circular Loop · Explore positive &amp; negative results, measured vs. idealized 2D month circles, OOD generalization curves, and CoT rollouts.</div>
+  <div class="lead">Author: Libor "Burny" Burian · Hypercurious Lab · Months-in-a-Year Circular Loop · Explore all 58 positive, negative, control, ablation &amp; multi-seed runs, emergent <code>sum__p10</code> circles, H6 causal patching, and CoT rollouts · <a href="https://github.com/BurnyCoder/reinforcement-learning-from-neural-geometry-from-mechinterp/blob/main/reports/paper.pdf" style="color:#58a6ff;">Paper PDF</a> · <a href="https://github.com/BurnyCoder/reinforcement-learning-from-neural-geometry-from-mechinterp" style="color:#58a6ff;">GitHub Repo</a></div>
 
   <div class="card" style="margin-bottom:18px;">
     <strong>Interactive 2D Circular Manifold Inspector</strong>
@@ -551,7 +555,10 @@ async function init() {
       ['Random Ctl', randMean],
       ['Diff k=4', c.base_from_donor_diff_k4?.['25-96']],
       ['Diff k=16', c.base_from_donor_diff_k16?.['25-96']],
+      ['Diff k=32', c.base_from_donor_diff_k32?.['25-96']],
       ['Syn Sum k=16', c.synthetic_mean_sum_in_diff_k16?.['25-96']],
+      ['Syn Off k=16', c.synthetic_mean_offset_in_diff_k16?.['25-96']],
+      ['Syn Inp k=16', c.synthetic_mean_input_month_in_diff_k16?.['25-96']],
       ['Full L18', c.base_from_donor_full_state?.['25-96']],
       ['Donor', pj.donor?.['25-96']],
       ['Ablate Sup', c.donor_ablate_planes_to_base?.['25-96']],

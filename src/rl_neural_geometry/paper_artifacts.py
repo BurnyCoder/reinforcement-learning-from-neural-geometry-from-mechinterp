@@ -240,7 +240,8 @@ def write_paper_macros(ctx: Ctx, out_tex: Path = REPORTS_DIR / "paper_generated_
                 add(f"{pfx}OODCi", f"[{100.0*ci['ci_low']:.1f}\\%, {100.0*ci['ci_high']:.1f}\\%]")
             mc = row.get("mcnemar_vs_base")
             if mc:
-                add(f"{pfx}Delta", _fmt_pp(mc["delta"]))
+                d_val = row.get("mean_delta_25_96")
+                add(f"{pfx}Delta", _fmt_pp(d_val if d_val is not None else mc["delta"]))
                 add(f"{pfx}Pval", _fmt_p_tex(mc["p_value"]))
                 add(f"{pfx}Pholm", _fmt_p_tex(mc.get("p_holm")))
                 add(f"{pfx}CohenH", f"{mc['cohen_h']:.3f}")
@@ -424,7 +425,8 @@ def _latex_model_table(ctx: Ctx, model: str, include_families: tuple[str, ...] |
         lab = r"\textbf{Yes}" if r["uses_output_labels"] else "No"
         mc = r.get("mcnemar_vs_base")
         p_str = _fmt_p_tex(mc.get("p_holm")) if mc else "--"
-        delta_str = _fmt_pp(mc["delta"]) if mc else "ref."
+        d_val = r.get("mean_delta_25_96")
+        delta_str = _fmt_pp(d_val if d_val is not None else mc["delta"]) if mc else "ref."
         if is_cot_table:
             extra_col = _fmt_pct(r["cot_format_rate"])
         else:

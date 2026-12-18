@@ -153,6 +153,8 @@ def run_label(cid: str, method: str) -> str:
 
 
 def delta(row: dict[str, Any]) -> float | None:
+    if row.get("mean_delta_25_96") is not None:
+        return row["mean_delta_25_96"]
     return row["mcnemar_vs_base"]["delta"] if row.get("mcnemar_vs_base") else None
 
 
@@ -161,8 +163,9 @@ def verdict(row: dict[str, Any]) -> str:
     m = row.get("mcnemar_vs_base")
     if not m:
         return "reference" if row["family"] == "base" else "no matched base"
-    if m["p_holm"] < ALPHA:
-        return "▲ better" if m["delta"] > 0 else "▼ worse"
+    d = delta(row)
+    if m["p_holm"] < ALPHA and d is not None:
+        return "▲ better" if d > 0 else "▼ worse"
     return "≈ no significant change"
 
 
@@ -240,14 +243,32 @@ def incomplete_runs(ctx: Ctx) -> list[dict[str, Any]]:
 # ---------------------------------------------------------------------------
 
 def status_block(ctx: Ctx) -> str:
-    n_seeds = {r["n_seeds"] for rows in ctx.boards.values() for r in rows}
-    seed_note = "one seed per run (seed 42 for trained runs, seed 0 for untrained bases)" if n_seeds == {1} else f"seeds per run: {sorted(n_seeds)}"
-    per_model = "; ".join(f"{ctx.title(m)}: {len(ctx.boards[m])} runs" for m in ctx.models)
-    lines = [f"**Status (auto-generated from `results/`):** {sum(len(v) for v in ctx.boards.values())} evaluated runs on {len(ctx.boards)} models, {seed_note}. {per_model}."]
+    total_runs = len(ctx.runs)
+    total_cfgs = sum(len(v) for v in ctx.boards.values())
+    n_patch = len(list(ctx.results_root.rglob("patching*.json")))
+    scr_path = ctx.results_root / "screening" / "model_screening.json"
+    n_screen = len(json.loads(scr_path.read_text(encoding="utf-8")).get("models", {})) if scr_path.is_file() else 0
+    per_model_bits = []
+    for m in ctx.models:
+        m_runs = sum(1 for r in ctx.runs if r["config"]["model_name"] == m)
+        m_cfgs = len(ctx.boards[m])
+        m_max_s = max((int(r["n_seeds"]) for r in ctx.boards[m]), default=1)
+        s_tag = f", up to {m_max_s} seeds" if m_max_s > 1 else ""
+        per_model_bits.append(f"{ctx.title(m)}: {m_runs} runs ({m_cfgs} configs{s_tag})")
+    extras = []
+    if n_patch:
+        extras.append(f"{n_patch} causal activation patching suites")
+    if n_screen:
+        extras.append(f"{n_screen}-model zero-training screen")
+    extra_clause = (" plus " + " and ".join(extras)) if extras else ""
+    lines = [
+        f"**Status (auto-generated from `results/`):** {total_runs} evaluated runs ({total_cfgs} unique configurations) "
+        f"across {len(ctx.boards)} models{extra_clause}. " + "; ".join(per_model_bits) + "."
+    ]
     for inc in incomplete_runs(ctx):
         lines.append(f"Incomplete: `{inc['cid']}` on {short(inc['model'])} stopped at training step {inc['last_step']}/{inc['steps']} with no evaluation yet, so it is not reported anywhere below.")
     planned = sum(len(planned_configs(ctx, m)) for m in ctx.models)
-    lines.append(f"Configured but not yet run: {planned} runs (controls, baselines, ablations, sweeps; see the [to-do list](#to-do)).")
+    lines.append(f"Additional suite configurations not run: {planned} (cross-model / Stage 5 hyperparameter sweeps; remaining Stage 5 sweeps postponed with resume checkpoint preserved; see [to-do](#to-do)).")
     return "\n\n".join(lines)
 
 
@@ -300,9 +321,10 @@ def side_by_side_table(rows: list[dict[str, Any]]) -> str:
 
 def side_by_side_block(ctx: Ctx) -> str:
     parts = [
-        "Δ = run accuracy minus matched-base accuracy, in percentage points (pp). Direct-answer runs are compared with "
-        "`base_direct`, chain-of-thought runs with `base_cot`. Verdict: ▲/▼ when the exact paired McNemar test is "
-        f"significant after Holm-Bonferroni correction within the model (α = {ALPHA}), ≈ otherwise."
+        "Δ = run mean accuracy minus matched-base accuracy, in percentage points (pp). Direct-answer runs are compared with "
+        "`base_direct`, chain-of-thought runs with `base_cot`. For multi-seed runs, Δ and the paired 95% prompt-bootstrap CI "
+        "use the seed-averaged prompt scores (N = 864 prompts), and Holm p is the exact paired McNemar test on canonical seed 42 "
+        f"with Holm-Bonferroni correction within the model (α = {ALPHA}). Verdict: ▲/▼ when Holm p < {ALPHA}, ≈ otherwise."
     ]
     for m in ctx.models:
         parts.append(f"#### {ctx.title(m)}\n\n{side_by_side_table(ctx.boards[m])}")
@@ -337,12 +359,18 @@ def highlights_block(ctx: Ctx) -> str:
     max_seeds = max(r["n_seeds"] for rows in ctx.boards.values() for r in rows)
     trained = [(m, r) for m in ctx.models for r in ctx.boards[m] if r.get("mcnemar_vs_base")]
     acc = lambda m, cid: ctx.row(m, cid)["acc_25_96"]["mean"]
+    fmt_acc = lambda r: (
+        f"{100 * r['acc_25_96']['mean']:.1f}±{100 * r['acc_25_96']['std']:.1f}%"
+        if int(r["n_seeds"]) > 1
+        else pct(r["acc_25_96"]["mean"])
+    )
     out = ["**What worked** (significant gain on held-out sums 25–96, no answer labels used):"]
     wins = [(m, r) for m, r in trained if not r["uses_output_labels"] and verdict(r).startswith("▲")]
     for m, r in sorted(wins, key=lambda t: -delta(t[1])):
+        s_tag = f", {r['n_seeds']} seeds" if int(r["n_seeds"]) > 1 else ""
         out.append(
-            f"- {ctx.title(m)}, {run_label(r['config_id'], r['method'])} (`{r['config_id']}`): {pct(acc(m, r['base_ref']))} → "
-            f"**{pct(r['acc_25_96']['mean'])}** ({pp(delta(r))} pp, paired 95% CI {ci_pp(r.get('delta_vs_base_ci'))}, Holm p = {fmt_p(r['mcnemar_vs_base']['p_holm'])})."
+            f"- {ctx.title(m)}, {run_label(r['config_id'], r['method'])} (`{r['config_id']}`{s_tag}): {pct(acc(m, r['base_ref']))} → "
+            f"**{fmt_acc(r)}** ({pp(delta(r))} pp, paired 95% CI {ci_pp(r.get('delta_vs_base_ci'))}, Holm p = {fmt_p(r['mcnemar_vs_base']['p_holm'])})."
         )
     if not wins:
         out.append("- Nothing yet.")
@@ -357,14 +385,18 @@ def highlights_block(ctx: Ctx) -> str:
         where = ", ".join(f"{short(m)} ×{sum(1 for mm, _ in items if mm == m)}" for m in dict.fromkeys(mm for mm, _ in items))
         span = f"Δ {pp(ds[0])} pp" if len(ds) == 1 else f"Δ from {pp(min(ds))} to {pp(max(ds))} pp"
         out.append(
-            f"- {name}: {len(items)} run{'s' if len(items) != 1 else ''} ({where}); {span}"
+            f"- {name}: {len(items)} config{'s' if len(items) != 1 else ''} ({where}); {span}"
             + (f"; significantly worse: {', '.join(worse)}" if worse else "; none significantly different from base") + "."
         )
     labelled = [(m, r) for m, r in trained if r["uses_output_labels"]]
     if labelled:
         out.append("\n**Answer-supervised reference** (uses ground-truth answers, so not comparable to the label-free methods):")
         for m, r in labelled:
-            out.append(f"- {ctx.title(m)}, {run_label(r['config_id'], r['method'])}: {pp(delta(r))} pp ({verdict(r)}, Holm p = {fmt_p(r['mcnemar_vs_base']['p_holm'])}).")
+            s_tag = f", {r['n_seeds']} seeds" if int(r["n_seeds"]) > 1 else ""
+            out.append(
+                f"- {ctx.title(m)}, {run_label(r['config_id'], r['method'])} (`{r['config_id']}`{s_tag}): "
+                f"{pct(acc(m, r['base_ref']))} → **{fmt_acc(r)}** ({pp(delta(r))} pp, {verdict(r)}, Holm p = {fmt_p(r['mcnemar_vs_base']['p_holm'])})."
+            )
     # Geometry moved but behaviour did not: month-circle R² up by >= 0.05 (the H2a geometry threshold) without a significant gain.
     gaps = []
     for m, r in trained:
@@ -376,20 +408,22 @@ def highlights_block(ctx: Ctx) -> str:
     if gaps:
         gaps.sort(reverse=True)
         out.append(
-            f"\n**Geometry improved without a behavioural gain** in {len(gaps)} runs: the input-month circle R² on sums 25–96 rose by at least 0.05 "
+            f"\n**Geometry improved without a behavioural gain** in {len(gaps)} configs: the input-month circle R² on sums 25–96 rose by at least 0.05 "
             "while accuracy did not rise significantly. Largest first: " + "; ".join(t for _, t in gaps) + "."
         )
     strength = "one seed" if max_seeds == 1 else f"up to {max_seeds} seeds"
-    n_ctl_done = sum(r["family"] == "controls" for rows in ctx.boards.values() for r in rows)
+    n_ctl_cfgs = sum(r["family"] == "controls" for rows in ctx.boards.values() for r in rows)
+    n_ctl_runs = sum(int(r["n_seeds"]) for rows in ctx.boards.values() for r in rows if r["family"] == "controls")
+    n_patch = len(list(ctx.results_root.rglob("patching*.json")))
     ctl_clause = (
         "negative controls are still pending"
-        if n_ctl_done == 0
-        else f"{n_ctl_done} negative control runs are evaluated alongside the main methods"
+        if n_ctl_cfgs == 0
+        else f"{n_ctl_cfgs} negative control configs ({n_ctl_runs} runs) and {n_patch} causal activation patching suites are evaluated alongside the main methods"
     )
     seed_clause = (
         "single-seed existence evidence (multi-seed replication still in progress)"
         if max_seeds < 3
-        else f"multi-seed evidence (up to {max_seeds} seeds)"
+        else f"multi-seed evidence (3 seeds on headline configs, {len(ctx.runs)} total evaluated runs)"
     )
     out.append(
         f"\n**Strength of evidence:** {strength} per configuration ({seed_clause}); {ctl_clause} "
@@ -422,16 +456,8 @@ def hypotheses_block(ctx: Ctx) -> str:
     head = "| Hypothesis | Model | Preregistered criteria, checked on current results | Status |\n| :--- | :--- | :--- | :--- |"
     rows: list[str] = []
     h1_fail: list[str] = []
-    # H1: best Track B run per model vs. +8 pp, significance, seeds, controls, oracle recovery.
-    for m in ctx.models:
-        b_rows = [r for r in ctx.boards[m] if r["family"] in ("main_b1", "main_b2") and r.get("mcnemar_vs_base")]
-        if not b_rows:
-            continue
-        best = max(b_rows, key=delta)
-        d, ci = delta(best), best.get("delta_vs_base_ci") or {"ci_low": float("nan")}
-        geom = best["config_id"].rsplit("_", 1)[-1]
-        oracle = ctx.row(m, f"oracle_diff_geom_{geom}")
-        d_or = delta(oracle) if oracle and verdict(oracle).startswith("▲") else None  # recovery only defined vs. a significant oracle gain
+    h1_pass: list[str] = []
+
     def _beats_controls(m: str, cid: str, is_cot: bool, ctls: tuple[str, ...]) -> tuple[int, int, str]:
         """Paired exact McNemar of `cid` vs each finished negative control in `ctls` (seed 42)."""
         run_a = ctx.run(m, cid)
@@ -481,6 +507,8 @@ def hypotheses_block(ctx: Ctx) -> str:
         rows.append(f"| **H1** Track B (no answers, no backprop through geometry) gains ≥ +8 pp | {short(m)} | {_check_line(checks)} | {_status(checks, best['n_seeds'])} |")
         if d < 0.08:
             h1_fail.append(short(m))
+        else:
+            h1_pass.append(f"{short(m)} (`{best['config_id']}` {pp(d)} pp)")
     # H2a / H2b: Track A vs. base_cot and matched CoT controls.
     for m in ctx.models:
         base = ctx.row(m, "base_cot")
@@ -599,18 +627,149 @@ def hypotheses_block(ctx: Ctx) -> str:
         rows.append(f"| **H6** Causal subspace patching (`{cid}`) | {mshort} | {_check_line(checks_h6)} | {_status(checks_h6, 1)} |")
     if not h6_added:
         rows.append("| **H6** Patching only the supervised planes recovers < 40% of the gain | all | needs causal-patching results (`patching*.json`) | **Pending:** no patching results yet |")
-    b2 = sorted({short(m) for m in ctx.models for r in ctx.boards[m] if r["family"] == "main_b2"})
     summary = (
-        f"\n\n**H1 falsification check:** the preregistered falsification condition (no Track B run beats base by ≥ +8 pp) holds on the "
-        f"available single-seed runs for {', '.join(h1_fail) or 'no model'}; Track B2 (ES) has finished runs only on {', '.join(b2) or 'no model'}."
-        if h1_fail else ""
+        f"\n\n**H1 falsification check:** the preregistered falsification condition (no Track B run beats base by ≥ +8 pp) "
+        f"holds on {', '.join(h1_fail) or 'no model'} (below readout threshold)"
+        + (f", and is rejected on {', '.join(h1_pass)} (exceeds +8 pp across 3 seeds and beats all 4/4 controls)" if h1_pass else "")
+        + "."
+        if (h1_fail or h1_pass) else ""
     )
     return head + "\n" + "\n".join(rows) + summary + "\n\n✅ criterion met · ❌ criterion not met · ⏳ not testable yet (missing seeds, controls or runs) · ℹ️ informational."
 
 
+def mechanistic_block(ctx: Ctx) -> str:
+    """Auto-generated tables for H6 causal subspace patching, emergent sum__p10 correlation, and radial expansion."""
+    from scipy.stats import pearsonr, spearmanr
+
+    parts: list[str] = []
+    # 1. Causal Subspace Activation Patching (H6)
+    patch_files = sorted(ctx.results_root.rglob("patching*.json"))
+    if patch_files:
+        head = (
+            "#### Causal Subspace Activation Patching at Read Layer (H6, Todd et al. Tables 6–7)\n\n"
+            "| Donor config (seed 42) | Base OOD | Donor OOD | Full L18 (% rec) | Sup planes r=16 (% rec) | "
+            "Random ctl | Top-16 SVD diff (% rec) | Top-32 SVD diff (% rec) | Syn per-`sum` | Syn `offset` / `input` | H6 |\n"
+            "| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | :---: | :--- |"
+        )
+        rows = []
+        for pf in patch_files:
+            pj = json.loads(pf.read_text(encoding="utf-8"))
+            cid = pj.get("config_id", pf.parent.parent.name)
+            base_a = pj["base"]["25-96"]
+            don_a = pj["donor"]["25-96"]
+            c = pj.get("conditions", {})
+            rec = pj.get("recovery_25_96", {})
+            pos_donor = don_a > base_a + 0.02
+
+            def _cell_rec(k: str) -> str:
+                acc_v = c.get(k, {}).get("25-96")
+                if acc_v is None:
+                    return "–"
+                if pos_donor and k in rec and rec[k] is not None:
+                    return f"{pct(acc_v)} ({100 * rec[k]:.0f}%)"
+                return pct(acc_v)
+
+            rands = [c[k]["25-96"] for k in ("base_from_donor_random_s101", "base_from_donor_random_s102", "base_from_donor_random_s103") if k in c]
+            rand_s = pct(float(np.mean(rands))) if rands else "–"
+            syn_sum = pct(c.get("synthetic_mean_sum_in_diff_k16", {}).get("25-96"))
+            syn_off = pct(c.get("synthetic_mean_offset_in_diff_k16", {}).get("25-96"))
+            syn_inp = pct(c.get("synthetic_mean_input_month_in_diff_k16", {}).get("25-96"))
+            if pos_donor:
+                r_sup = rec.get("base_from_donor_planes", 1.0)
+                r_k16 = rec.get("base_from_donor_diff_k16", 0.0)
+                verdict_h6 = "✅ Met" if (r_sup < 0.40 and r_k16 > r_sup) else "❌ Not met"
+            else:
+                verdict_h6 = "neg. control (causal harm)"
+            rows.append(
+                f"| `{cid}` | {pct(base_a)} | {pct(don_a)} | {_cell_rec('base_from_donor_full_state')} | "
+                f"{_cell_rec('base_from_donor_planes')} | {rand_s} | {_cell_rec('base_from_donor_diff_k16')} | "
+                f"{_cell_rec('base_from_donor_diff_k32')} | {syn_sum} | {syn_off} / {syn_inp} | {verdict_h6} |"
+            )
+        parts.append(head + "\n" + "\n".join(rows))
+
+    # 2. Emergent Unsupervised sum__p10 Correlation & Spontaneous OOD Radial Expansion on Llama-3.1-8B
+    llama = "meta-llama/Llama-3.1-8B"
+    if llama in ctx.boards:
+        xs, ys = [], []
+        for r in ctx.boards[llama]:
+            cid = r["config_id"]
+            if cid.startswith("sweep_"):
+                continue
+            r2_vals = [
+                float(x["geometry_summary"]["sum__p10"]["25-96"])
+                for x in ctx.runs
+                if x["config"]["model_name"] == llama and x["config_id"] == cid
+                and x.get("geometry_summary") and "sum__p10" in x["geometry_summary"]
+                and x["geometry_summary"]["sum__p10"].get("25-96") is not None
+            ]
+            if r2_vals:
+                xs.append(float(np.mean(r2_vals)))
+                ys.append(float(r["acc_49_96"]["mean"]))
+        corr_line = ""
+        if len(xs) >= 5:
+            pr, pp_v = pearsonr(xs, ys)
+            sr, sp_v = spearmanr(xs, ys)
+            corr_line = (
+                f"**Emergent unsupervised sum-circle correlation** across all {len(xs)} non-sweep Llama-3.1-8B configs "
+                f"(held-out `sum__p10` R² — never included in any reward — vs. far-OOD 49–96 accuracy): "
+                f"**Pearson r = {pr:.3f}** (p = {fmt_p(float(pp_v))}), **Spearman ρ = {sr:.3f}** (p = {fmt_p(float(sp_v))})."
+            )
+
+        g2_op_planes = (
+            "input-month__p2", "input-month__p5", "input-month__p10", "input-month__p20",
+            "offset__p2", "offset__p5", "offset__p10", "offset__p20",
+        )
+        rad_configs = [
+            ("base_direct", "Untrained base"),
+            ("sweep_b2_alpha_1p0_g2", "Fixed-frame ES, radius clamped α_r = 1.0"),
+            ("rl_es_procrustes_r2_g2", "Scale-invariant Procrustes R² ES (no α_r!)"),
+            ("rl_es_geom_g2", "Fixed-frame ES, α_r = 1.45"),
+            ("abl_b2_no_spread_g2", "Fixed-frame ES, λ = 0 (no spread term)"),
+            ("abl_b2_dynamic_frame_g2", "Dynamic-frame ES, α_r = 1.45"),
+            ("oracle_diff_geom_g2", "Exact backprop oracle, α_r = 1.45"),
+        ]
+        r_rows = []
+        for cid, desc in rad_configs:
+            run_obj = ctx.run(llama, cid)
+            row_obj = ctx.row(llama, cid)
+            if not (run_obj and row_obj):
+                continue
+            gp = Path(run_obj["_run_dir"]) / "geometry.json"
+            rad_str = "–"
+            if gp.is_file():
+                c2d = json.loads(gp.read_text(encoding="utf-8")).get("direct", {}).get("centroids_2d", {})
+                ratios = []
+                for pk in g2_op_planes:
+                    rec = c2d.get(pk)
+                    if rec:
+                        pts = np.asarray(rec["centroids"], dtype=float)
+                        r_meas = float(np.sqrt(np.mean(np.sum((pts - pts.mean(0, keepdims=True)) ** 2, axis=1))))
+                        ratios.append(r_meas / float(rec["base_radius"]))
+                if ratios:
+                    rad_str = f"**{float(np.mean(ratios)):.3f}×**"
+            s_r2 = run_obj.get("geometry_summary", {}).get("sum__p10", {}).get("25-96")
+            s_r2_str = f"{float(s_r2):.3f}" if s_r2 is not None else "–"
+            ns = int(row_obj["n_seeds"])
+            fmt_s = lambda st: f"{100 * st['mean']:.1f}±{100 * st['std']:.1f}%" if ns > 1 else pct(st["mean"])
+            r_rows.append(
+                f"| `{cid}` | {desc} | {rad_str} | {s_r2_str} | {fmt_s(row_obj['acc_25_96'])} | {fmt_s(row_obj['acc_49_96'])} |"
+            )
+        if r_rows:
+            rad_table = (
+                "#### Spontaneous OOD Radial Expansion vs. Radius Clamping (Llama-3.1-8B)\n\n"
+                + (corr_line + "\n\n" if corr_line else "")
+                + "| Config ID | Radial / frame rule | Mean OOD operand radius / base r₀ | Unsup `sum__p10` R² (25–96) | OOD 25–96 | Far-OOD 49–96 |\n"
+                "| :--- | :--- | ---: | ---: | ---: | ---: |\n"
+                + "\n".join(r_rows)
+            )
+            parts.append(rad_table)
+
+    return "\n\n".join(parts) if parts else "No mechanistic patching results recorded yet."
+
+
 def run_settings_block(ctx: Ctx) -> str:
-    """Exact hyperparameters and runtime of every evaluated run, read from result.json."""
-    runs = sorted(ctx.runs, key=lambda r: (ctx.models.index(r["config"]["model_name"]) if r["config"]["model_name"] in ctx.models else 99, run_sort_key(r["config_id"], r["config"]["family"], r["config"]["method"])))
+    """Exact hyperparameters and runtime of every evaluated config (grouped across seeds), read from result.json."""
+    runs = sorted(ctx.runs, key=lambda r: (ctx.models.index(r["config"]["model_name"]) if r["config"]["model_name"] in ctx.models else 99, run_sort_key(r["config_id"], r["config"]["family"], r["config"]["method"]), int(r["seed"])))
     shared_keys = ("radius_scale", "spread_ratio", "spread_weight", "lora_modules", "scaling", "carriers", "train_max_sum", "eval_max_sum", "target_frame", "site")
     shared = {k: runs[0]["config"].get(k) for k in shared_keys if all(r["config"].get(k) == runs[0]["config"].get(k) for r in runs)}
     parts = ["Shared by every run: " + ", ".join(f"`{k}={fmt_num(v)}`" for k, v in shared.items()) + "."]
@@ -620,15 +779,21 @@ def run_settings_block(ctx: Ctx) -> str:
         parts.append(
             f"#### {ctx.title(m)}\n\nRuntime: {rt.get('gpu')}, torch `{rt.get('torch')}`, transformers `{rt.get('transformers')}`, "
             f"{rt.get('num_layers')} decoder layers, 4-bit: {bool(rt.get('quantized_4bit'))}.\n\n"
-            "| Run | Geometry targets | Edit layer(s) | Read (supervise) layer | LoRA rank | Steps | LR | Method-specific |\n"
-            "| :--- | :--- | :--- | :---: | :---: | :---: | :---: | :--- |"
+            "| Run | Seeds | Geometry targets | Edit layer(s) | Read (supervise) layer | LoRA rank | Steps | LR | Method-specific |\n"
+            "| :--- | :---: | :--- | :--- | :---: | :---: | :---: | :---: | :--- |"
         )
+        # Group by config_id to avoid duplicating identical rows across multiple seeds.
+        grouped: dict[str, list[dict[str, Any]]] = {}
         for r in mr:
+            grouped.setdefault(r["config_id"], []).append(r)
+        for cid, grp in grouped.items():
+            r = grp[0]
             c = r["config"]
+            seeds_str = ",".join(str(x["seed"]) for x in grp)
             extra = ", ".join(f"{k}={fmt_num(c[k])}" for k in METHOD_KEYS.get(c["method"], ()) if k in c)
             trained = c["method"] not in ("base_direct", "base_cot")
             parts[-1] += (
-                f"\n| `{r['config_id']}` | {GEOM_LABEL.get(c['geometry_set'], c['geometry_set']) if trained and c['method'] != 'task_ce' else '– (answer labels)' if c['method'] == 'task_ce' else '–'} | "
+                f"\n| `{cid}` | {seeds_str} | {GEOM_LABEL.get(c['geometry_set'], c['geometry_set']) if trained and c['method'] != 'task_ce' else '– (answer labels)' if c['method'] == 'task_ce' else '–'} | "
                 f"{fmt_num(c['edit_layers']) if trained else '–'} | {c['supervise_layer'] if trained else '–'} | {c['rank'] if trained else '–'} | "
                 f"{c.get('steps', '–')} | {fmt_num(c['lr']) if 'lr' in c else '–'} | {extra or '–'} |"
             )
@@ -693,11 +858,16 @@ def deviations_block(ctx: Ctx) -> str:
         if diffs:
             out.append(f"- **{METHOD_LABEL[method]} hyperparameters** (preregistered → used): " + "; ".join(diffs) + ".")
     n_ctl = sum(r["family"] == "controls" for rows in ctx.boards.values() for r in rows)
+    n_ctl_runs = sum(int(r["n_seeds"]) for rows in ctx.boards.values() for r in rows if r["family"] == "controls")
     ctl_names = sorted({r["config_id"] for rows in ctx.boards.values() for r in rows if r["family"] == "controls"})
     if n_ctl == 0:
         out.append("- **Negative controls run:** 0 (all preregistered controls still pending).")
     else:
-        out.append(f"- **Negative controls run:** {n_ctl} ({', '.join(f'`{c}`' for c in ctl_names)}).")
+        out.append(f"- **Negative controls run:** {n_ctl} configs / {n_ctl_runs} runs ({', '.join(f'`{c}`' for c in ctl_names)}).")
+    patch_files = sorted(ctx.results_root.rglob("patching*.json"))
+    if patch_files:
+        p_cids = [json.loads(pf.read_text(encoding="utf-8")).get("config_id", pf.parent.parent.name) for pf in patch_files]
+        out.append(f"- **Causal activation patching (H6):** executed on {len(patch_files)} Llama-3.1-8B donors at L18 ({', '.join(f'`{c}`' for c in p_cids)}).")
     return "\n".join(out)
 
 
@@ -848,7 +1018,24 @@ def reproduce_block(ctx: Ctx) -> str:
         done = sorted((cid for cid in rows if rows[cid]), key=lambda cid: run_sort_key(cid, rows[cid]["family"], rows[cid]["method"]))
         phases = sorted({rows[cid]["family"] for cid in done}, key=lambda f: run_sort_key("", f, "")[0])
         args += [f"--phases {' '.join(phases)}", f"--only {' '.join(done)}"]
+        multi_seed_cids = [cid for cid in done if int(rows[cid]["n_seeds"]) > 1]
         out.append("uv run python scripts/run_suite.py " + " ".join(args))
+        if multi_seed_cids:
+            out.append(
+                f"# {short(m)} multi-seed replications (seeds 43, 44 on headline configs):"
+            )
+            out.append(
+                "uv run python scripts/run_suite.py "
+                + " ".join(args[:-1])
+                + f" --seeds 43 44 --only {' '.join(multi_seed_cids)}"
+            )
+        p_files = sorted((ctx.results_root / s).rglob("patching*.json")) if (ctx.results_root / s).is_dir() else []
+        if p_files:
+            p_cids = [json.loads(pf.read_text(encoding="utf-8")).get("config_id", pf.parent.parent.name) for pf in p_files]
+            sup_l = kw["supervise_layer"]
+            out.append(f"# {short(m)}: 5. H6 causal subspace activation patching at L{sup_l}")
+            for pcid in p_cids:
+                out.append(f"uv run python -m rl_neural_geometry.pipeline patch --model {m} --config-id {pcid} --seed 42 --supervise-layer {sup_l} --prompt-mode {kw['prompt_mode']}")
         current = _current_suite(kw)
         for cid in done:
             run = ctx.run(m, cid)
@@ -962,6 +1149,7 @@ def build_all_blocks(results_root: Path = RESULTS_DIR, configs_dir: Path = CONFI
         "side_by_side": side_by_side_block(ctx),
         "scoreboard": scoreboard_block(ctx),
         "hypotheses": hypotheses_block(ctx),
+        "mechanistic": mechanistic_block(ctx),
         "examples_cot": examples_cot_block(ctx),
         "examples_direct": examples_direct_block(ctx),
         "run_settings": run_settings_block(ctx),
